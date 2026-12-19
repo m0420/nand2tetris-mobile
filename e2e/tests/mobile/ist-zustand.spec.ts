@@ -17,7 +17,10 @@ const SEITEN = [
   { name: "about", sentinel: ".container" },
 ];
 
-const LAUF_KNOPF = 'button[data-tooltip^="Run"], button:text-is("Run")';
+// Lauf-Knopf der Runbar: "Run" (Standard), "Run Code"/"Run Test" (CPU),
+// "Translate all" (Assembler) und "Run" als Text (Compiler).
+const LAUF_KNOPF =
+  'button[data-tooltip^="Run"], button[data-tooltip="Translate all"], button:text-is("Run")';
 const EDITOR = '.monaco-editor textarea, textarea[data-testid^="editor-"]';
 const EDITOR_ZIEL = '.monaco-editor, textarea[data-testid^="editor-"]';
 const MARKER = "Q";
@@ -88,7 +91,9 @@ async function laufKnopf(page: Page): Promise<string> {
     .catch(() => undefined);
   const knopf = page.locator(LAUF_KNOPF).filter({ visible: true }).first();
   if ((await knopf.count()) === 0) {
-    return "nein (kein sichtbarer Lauf-Knopf)";
+    return (await page.locator(LAUF_KNOPF).count()) === 0
+      ? "nein (kein Lauf-Knopf auf der Seite)"
+      : "nein (Lauf-Knopf da, aber unsichtbar)";
   }
   const box = await knopf.boundingBox();
   const ansicht = page.viewportSize();
@@ -107,29 +112,51 @@ async function laufKnopf(page: Page): Promise<string> {
 
 async function inhaltZaehlen(page: Page): Promise<number> {
   const text = await page.evaluate(() => {
-    const zeilen = document.querySelector(".monaco-editor .view-lines");
+    // Seiten mit mehreren Editoren (CPU, VM) haben versteckte Tabs: nur den
+    // sichtbaren Editor lesen.
+    const sichtbar = (el: Element) => el.getBoundingClientRect().height > 0;
+    const zeilen = Array.from(
+      document.querySelectorAll(".monaco-editor .view-lines"),
+    ).find(sichtbar);
     if (zeilen) {
       return zeilen.textContent ?? "";
     }
-    const feld = document.querySelector<HTMLTextAreaElement>(
-      'textarea[data-testid^="editor-"]',
-    );
+    const feld = Array.from(
+      document.querySelectorAll<HTMLTextAreaElement>(
+        'textarea[data-testid^="editor-"]',
+      ),
+    ).find(sichtbar);
     return feld?.value ?? "";
   });
   return text.split(MARKER).length - 1;
 }
 
 async function editor(page: Page): Promise<string> {
-  await page
-    .locator(EDITOR)
+  const sichtbarerEditor = page.locator(EDITOR).filter({ visible: true });
+  await sichtbarerEditor
     .first()
     .waitFor({ state: "attached", timeout: 8_000 })
     .catch(() => undefined);
-  if ((await page.locator(EDITOR).count()) === 0) {
-    return "kein Editor";
+  if ((await sichtbarerEditor.count()) === 0) {
+    return "kein sichtbarer Editor";
   }
   const vorher = await inhaltZaehlen(page);
-  await page.locator(EDITOR_ZIEL).first().tap({ timeout: 5_000 });
+  try {
+    await page
+      .locator(EDITOR_ZIEL)
+      .filter({ visible: true })
+      .first()
+      .tap({ timeout: 5_000 });
+  } catch (fehler) {
+    // Die Ursache steht im Log, die Tabelle bekommt die Kurzform.
+    const volltext = String(fehler);
+    console.log(
+      `Editor nicht antippbar: ${volltext.split("\n").slice(0, 4).join(" | ")}`,
+    );
+    return volltext.includes("intercepts pointer events")
+      ? "nein (von anderem Element verdeckt)"
+      : "nein (nicht antippbar)";
+  }
   const fokussiert = await page.evaluate(() => {
     const aktiv = document.activeElement;
     return (
@@ -206,8 +233,9 @@ test("Ist-Zustand aller acht Seiten auf dem iPhone 15 @ist", { tag: "@ist" }, as
 }) => {
   test.setTimeout(600_000);
   const { baseURL } = test.info().project.use;
+  // configFile liegt in e2e/; das Ergebnis gehört ins Repo-Wurzelverzeichnis.
   const ausgabe = path.resolve(
-    test.info().config.rootDir,
+    path.dirname(test.info().config.configFile ?? ""),
     "..",
     "docs",
     "mobil",
@@ -231,14 +259,15 @@ test("Ist-Zustand aller acht Seiten auf dem iPhone 15 @ist", { tag: "@ist" }, as
     path.join(ausgabe, "BEFUNDE.md"),
     `# Ist-Zustand auf dem iPhone 15 (WebKit)
 
-Gemessen am ${datum} von \`e2e/tests/mobile/ist-zustand.spec.ts\` (Projekt \`iphone15\`, Tag \`@ist\`). Die Werte stammen aus Messungen im Browser, nicht aus Schätzungen. Die Screenshots der Seiten liegen in diesem Ordner.
+Gemessen am ${datum} von \`e2e/tests/mobile/ist-zustand.spec.ts\` (Projekt \`iphone15\`, Tag \`@ist\`). Die Werte stammen aus Messungen im Browser, nicht aus Schätzungen. Gemessen wird der Ausgangszustand: Standardprojekt, keine geöffneten Dateien, Hochformat. Die Screenshots der Seiten liegen in diesem Ordner.
 
 ## Messregeln
 
 - **Überlauf:** \`scrollWidth\` größer als \`innerWidth\` des Dokuments.
-- **Bedienelemente unter 44 × 44 px:** sichtbare Buttons, Links, Eingabefelder, Auswahlen, Summaries, Tabs, Menüpunkte und Elemente mit \`tabindex\`; ohne die internen Felder des Monaco-Editors. Angegeben als Anzahl zu Gesamtzahl.
-- **Lauf-Knopf:** erster sichtbarer Button mit Tooltip \`Run…\` oder Text \`Run\`. "ja" heißt, er liegt beim Laden ganz im Viewport (393 × 852 pt), ohne Scrollen.
-- **Editor:** Standardweg (Monaco). Antippen des Editors, dann Eingabe des Zeichens \`${MARKER}\`. "ja" heißt: Fokus und Zeichen erscheinen im Text.
+- **Bedienelemente unter 44 × 44 px:** sichtbare Buttons, Links, Eingabefelder, Auswahlen, Summaries, Tabs, Menüpunkte und Elemente mit \`tabindex\`; ohne die internen Felder des Monaco-Editors. Angegeben als "unter 44 × 44 px von Gesamtzahl".
+- **Lauf-Knopf:** erster sichtbarer Lauf-Knopf der Seite (Tooltip \`Run…\`, auf dem Assembler \`Translate all\`, oder Text \`Run\`). "ja" heißt: er liegt beim Laden ganz im Viewport (393 × 852 pt), ohne Scrollen.
+- **Editor:** erster sichtbarer Editor (Standardweg: Monaco). Antippen des Editors, dann Eingabe des Zeichens \`${MARKER}\`. "ja" heißt: Fokus und Zeichen erscheinen im Text. "von anderem Element verdeckt": die Mitte des Editors trifft ein anderes Element, Antippen ist nicht möglich.
+- **Überlauf** prüft das Dokument, wie in der Aufgabe festgelegt. Ein Überlauf, den \`overflow-x: hidden\` abschneidet, kann damit unentdeckt bleiben.
 
 ## Ergebnis
 

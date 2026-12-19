@@ -26,6 +26,9 @@ npm-debug.log*
 yarn-debug.log*
 yarn-error.log*
 .playwright-mcp
-docs
+docs/*
+!docs/aufgaben/
+!docs/mobil/
+web/.swc/
 .tmp
 .worktrees

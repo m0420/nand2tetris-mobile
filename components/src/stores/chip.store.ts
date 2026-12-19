@@ -326,7 +326,7 @@ export function makeChipStore(
       dispatch.current({ action: "updateChip" });
     },
 
-    async setProject(project: string) {
+    async setProject(project: string, chipName?: string) {
       storage["/chip/project"] = project;
       dispatch.current({ action: "setProject", payload: project });
 
@@ -341,7 +341,8 @@ export function makeChipStore(
       dispatch.current({ action: "setChips", payload });
 
       if (chips.length > 0) {
-        await this.loadChip(`${prefix}/${project}/${chips[0]}.hdl`, true);
+        const name = chipName ?? chips[0];
+        await this.loadChip(`${prefix}/${project}/${name}.hdl`, true);
       }
     },
 

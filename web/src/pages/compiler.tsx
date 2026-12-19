@@ -8,12 +8,20 @@ import {
 } from "@nand2tetris/components/stores/base/fs.js";
 import { BaseContext } from "@nand2tetris/components/stores/base.context";
 import { VmFile } from "@nand2tetris/simulator/test/vmtst";
-import { useCallback, useContext, useEffect, useRef, useState } from "react";
+import {
+  Fragment,
+  useCallback,
+  useContext,
+  useEffect,
+  useRef,
+  useState,
+} from "react";
 import { Link } from "react-router-dom";
 import { AppContext } from "../App.context";
 import { PageContext } from "../Page.context";
 import { Editor } from "../shell/editor";
 import { Panel } from "../shell/panel";
+import { Dock, SegmentedPage } from "../shell/segments";
 import { Tab, TabList } from "../shell/tabs";
 import URLs from "../urls";
 import "./compiler.scss";
@@ -27,6 +35,7 @@ export const Compiler = () => {
   const [selected, setSelected] = useState(0);
   const [suppressStatus, setSuppressStatus] = useState(false);
   const [editable, setEditable] = useState(false);
+  const [segment, setSegment] = useState("code");
 
   const redirectRef = useRef<HTMLAnchorElement>(null);
 
@@ -170,28 +179,45 @@ export const Compiler = () => {
     setEditable(true);
   }, [state.fs]);
 
-  return (
-    <div className="Page CompilerPage grid">
-      <input
-        type="file"
-        ref={loadRef}
-        webkitdirectory=""
-        onChange={onLoad}
-        style={{ display: "none" }}
-      ></input>
-      <Link
-        ref={redirectRef}
-        to={URLs["vm"].href}
-        style={{ display: "none" }}
-      />
-      {newFileDialogComponent}
-      <Panel
-        className="code"
-        header={
-          <>
-            <div>
-              <Trans>Source</Trans>
-            </div>
+  const names = Object.keys(state.files);
+  const noFiles = (
+    <p>
+      <Trans>No files are open. Load a folder of Jack files with 📂.</Trans>
+    </p>
+  );
+
+  const filesPanel = (
+    <Panel className="jack-files" header={<Trans>Files</Trans>}>
+      {names.length == 0 && noFiles}
+      <ul className="entry-list">
+        {names.map((file) => (
+          <li key={file}>
+            <button
+              type="button"
+              className="outline"
+              aria-current={file === state.selected || undefined}
+              onClick={() => {
+                onSelect(file);
+                setSegment("code");
+              }}
+            >
+              {file}.jack
+            </button>
+          </li>
+        ))}
+      </ul>
+    </Panel>
+  );
+
+  const codePanel = (
+    <Panel
+      className="code"
+      header={
+        <>
+          <div>
+            <Trans>Source</Trans>
+          </div>
+          <Dock>
             <div className="flex row flex-1">
               <button
                 data-tooltip={t`Open a folder containing Jack file(s)`}
@@ -231,36 +257,92 @@ export const Compiler = () => {
                 <Trans>Run</Trans>
               </button>
             </div>
-          </>
-        }
-      >
-        <TabList tabIndex={{ value: selected, set: setSelected }}>
-          {Object.keys(state.files).map((file) => (
-            <Tab
-              title={`${file}.jack`}
-              key={file}
-              onSelect={() => onSelect(file)}
-              style={{
-                backgroundColor: !state.compiled[file].valid
-                  ? "var(--compiler-err-color)"
-                  : undefined,
+          </Dock>
+        </>
+      }
+    >
+      <TabList tabIndex={{ value: selected, set: setSelected }}>
+        {Object.keys(state.files).map((file) => (
+          <Tab
+            title={`${file}.jack`}
+            key={file}
+            onSelect={() => onSelect(file)}
+            style={{
+              backgroundColor: !state.compiled[file].valid
+                ? "var(--compiler-err-color)"
+                : undefined,
+            }}
+          >
+            <Editor
+              value={state.files[file]}
+              path={file}
+              onChange={(source: string) => {
+                actions.writeFile(file, source);
               }}
-            >
-              <Editor
-                value={state.files[file]}
-                path={file}
-                onChange={(source: string) => {
-                  actions.writeFile(file, source);
-                }}
-                error={state.compiled[file].error}
-                language={"jack"}
-                disabled={!editable}
-              />
-            </Tab>
-          ))}
-        </TabList>
-      </Panel>
-    </div>
+              error={state.compiled[file].error}
+              language={"jack"}
+              disabled={!editable}
+            />
+          </Tab>
+        ))}
+      </TabList>
+    </Panel>
+  );
+
+  // What the compiler reports for each file, without the compiled code.
+  const outputPanel = (
+    <Panel className="jack-output" header={<Trans>Output</Trans>}>
+      {names.length == 0 && noFiles}
+      <dl>
+        {names.map((file) => {
+          const { valid, error } = state.compiled[file];
+          return (
+            <Fragment key={file}>
+              <dt>{file}.jack</dt>
+              <dd>{valid ? <Trans>No errors</Trans> : error?.message}</dd>
+            </Fragment>
+          );
+        })}
+      </dl>
+    </Panel>
+  );
+
+  return (
+    <>
+      <input
+        type="file"
+        ref={loadRef}
+        webkitdirectory=""
+        onChange={onLoad}
+        style={{ display: "none" }}
+      ></input>
+      <Link
+        ref={redirectRef}
+        to={URLs["vm"].href}
+        style={{ display: "none" }}
+      />
+      {newFileDialogComponent}
+      <SegmentedPage
+        className="Page CompilerPage grid"
+        active={segment}
+        onChange={setSegment}
+        segments={[
+          {
+            id: "files",
+            label: <Trans>Files</Trans>,
+            content: filesPanel,
+            mobileOnly: true,
+          },
+          { id: "code", label: <Trans>Code</Trans>, content: codePanel },
+          {
+            id: "output",
+            label: <Trans>Output</Trans>,
+            content: outputPanel,
+            mobileOnly: true,
+          },
+        ]}
+      />
+    </>
   );
 };
 

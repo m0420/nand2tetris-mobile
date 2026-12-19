@@ -29,6 +29,7 @@ import { AppContext } from "../App.context";
 import { Editor } from "./editor";
 import { isPath } from "./file_select";
 import { Panel } from "./panel";
+import { Dock } from "./segments";
 import { Tab, TabList } from "./tabs";
 
 const WARNING_KEY = "skipTestEditWarning";
@@ -50,6 +51,7 @@ export const TestPanel = ({
   speed,
   onSpeedChange,
   prefix,
+  docked = true,
 }: {
   runner: RefObject<Timer | undefined>;
   tst: [string, Dispatch<string>, Span | undefined];
@@ -67,6 +69,8 @@ export const TestPanel = ({
   speed?: RunSpeed;
   onSpeedChange?: (speed: number) => void;
   prefix?: ReactNode;
+  /** Whether the phone layout shows these run controls in the dock. */
+  docked?: boolean;
 }) => {
   const { fs, setStatus } = useContext(BaseContext);
   const { filePicker, tracking } = useContext(AppContext);
@@ -218,34 +222,36 @@ export const TestPanel = ({
           {editWarning}
           <div className="flex-1">
             {runner.current && (
-              <Runbar
-                prefix={
-                  <>
-                    {prefix}
-                    {showClear && (
-                      <button className="flex-0" onClick={clear}>
-                        <Trans>Clear</Trans>
-                      </button>
-                    )}
-                    {showLoad && (
-                      <button
-                        className="flex-0"
-                        onClick={loadTest}
-                        data-tooltip={t`Load a test script`}
-                        data-placement="bottom"
-                      >
-                        📂
-                      </button>
-                    )}
-                  </>
-                }
-                runner={runner.current}
-                outputLineCount={outputLineCount}
-                disabled={disabled}
-                overrideTooltips={overrideTooltips}
-                speed={speed}
-                onSpeedChange={onSpeedChange}
-              />
+              <Dock show={docked}>
+                <Runbar
+                  prefix={
+                    <>
+                      {prefix}
+                      {showClear && (
+                        <button className="flex-0" onClick={clear}>
+                          <Trans>Clear</Trans>
+                        </button>
+                      )}
+                      {showLoad && (
+                        <button
+                          className="flex-0"
+                          onClick={loadTest}
+                          data-tooltip={t`Load a test script`}
+                          data-placement="bottom"
+                        >
+                          📂
+                        </button>
+                      )}
+                    </>
+                  }
+                  runner={runner.current}
+                  outputLineCount={outputLineCount}
+                  disabled={disabled}
+                  overrideTooltips={overrideTooltips}
+                  speed={speed}
+                  onSpeedChange={onSpeedChange}
+                />
+              </Dock>
             )}
           </div>
         </>

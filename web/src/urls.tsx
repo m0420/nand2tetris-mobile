@@ -8,6 +8,9 @@ const VM = lazy(() => import("./pages/vm"));
 const Compiler = lazy(() => import("./pages/compiler"));
 const Util = lazy(() => import("./pages/util"));
 const About = lazy(() => import("./pages/about"));
+const Projects = lazy(() => import("./pages/projects"));
+const Learn = lazy(() => import("./pages/learn"));
+const More = lazy(() => import("./pages/more"));
 
 export const LAST_ROUTE_KEY = "lastRoute";
 
@@ -62,6 +65,9 @@ const URLs: Record<string, URL> = {
     target: <Util />,
   },
   about: { href: "/about", target: <About /> },
+  projects: { href: "/projects", target: <Projects /> },
+  learn: { href: "/learn", target: <Learn /> },
+  more: { href: "/more", target: <More /> },
 };
 
 export default URLs;

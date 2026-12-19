@@ -18,6 +18,7 @@ import { PageContext } from "../Page.context";
 import { Editor } from "../shell/editor";
 import { isPath } from "../shell/file_select";
 import { Panel } from "../shell/panel";
+import { Dock, SegmentedPage } from "../shell/segments";
 import { TestPanel } from "../shell/test_panel";
 import "./vm.scss";
 
@@ -56,6 +57,7 @@ const VM = () => {
   const [out, setOut] = useStateInitializer(state.files.out);
   const [cmp, setCmp] = useStateInitializer(state.files.cmp);
   const [path, setPath] = useState<string>();
+  const [segment, setSegment] = useState("code");
 
   useEffect(() => {
     setTool("vm");
@@ -209,26 +211,18 @@ const VM = () => {
 
   const stackRef = useRef<Rerenderable | undefined>(undefined);
 
-  return (
-    <div
-      className={`Page VmPage grid ${
-        state.config.screenScale == 0
-          ? "no-screen"
-          : state.config.screenScale == 2
-            ? "large-screen"
-            : "normal"
-      }`}
-    >
-      <Panel
-        className="program"
-        isEditorPanel={true}
-        header={
-          <>
-            <div className="flex-0" style={{ whiteSpace: "nowrap" }}>
-              <Trans>VM Code</Trans>
-            </div>
-            <div className="flex-1">
-              {runnersAssigned && vmRunner.current && (
+  const programPanel = (
+    <Panel
+      className="program"
+      isEditorPanel={true}
+      header={
+        <>
+          <div className="flex-0" style={{ whiteSpace: "nowrap" }}>
+            <Trans>VM Code</Trans>
+          </div>
+          <div className="flex-1">
+            {runnersAssigned && vmRunner.current && (
+              <Dock show={segment !== "test"}>
                 <Runbar
                   prefix={
                     <button
@@ -245,52 +239,63 @@ const VM = () => {
                   speed={state.config.speed}
                   onSpeedChange={(speed) => onSpeedChange(speed, false)}
                 />
-              )}
-            </div>
-          </>
-        }
-      >
-        <Editor
-          value={state.files.vm}
-          path={path ?? "vm"}
-          onChange={(source: string) => {
-            actions.setVm(source);
-          }}
-          language={"vm"}
-          highlight={state.vm.showHighlight ? state.vm.highlight : undefined}
-          highlightType={state.controls.valid ? "highlight" : "error"}
-          error={state.controls.error}
-        />
-      </Panel>
-      <Panel className="vm" header={<Trans>VM Structures</Trans>}>
-        <>
-          {state.vm.Stack.length > 0 && (
-            <VMStackFrame
-              statics={state.vm.Statics}
-              temp={state.vm.Temp}
-              frame={state.vm.Stack[0]}
-            />
-          )}
-          <CallStack
-            stack={state.vm.Stack}
-            addedSysInit={state.vm.AddedSysInit}
-          />
+              </Dock>
+            )}
+          </div>
         </>
-      </Panel>
-      <Panel className="display" style={{ gridArea: "display" }}>
-        <Screen
-          memory={state.vm.Screen}
-          showScaleControls={true}
-          scale={state.config.screenScale}
-          onScale={(scale) => {
-            dispatch.current({
-              action: "updateConfig",
-              payload: { screenScale: scale },
-            });
-          }}
+      }
+    >
+      <Editor
+        value={state.files.vm}
+        path={path ?? "vm"}
+        onChange={(source: string) => {
+          actions.setVm(source);
+        }}
+        language={"vm"}
+        highlight={state.vm.showHighlight ? state.vm.highlight : undefined}
+        highlightType={state.controls.valid ? "highlight" : "error"}
+        error={state.controls.error}
+      />
+    </Panel>
+  );
+
+  const vmPanel = (
+    <Panel className="vm" header={<Trans>VM Structures</Trans>}>
+      <>
+        {state.vm.Stack.length > 0 && (
+          <VMStackFrame
+            statics={state.vm.Statics}
+            temp={state.vm.Temp}
+            frame={state.vm.Stack[0]}
+          />
+        )}
+        <CallStack
+          stack={state.vm.Stack}
+          addedSysInit={state.vm.AddedSysInit}
         />
-        <Keyboard keyboard={state.vm.Keyboard} />
-      </Panel>
+      </>
+    </Panel>
+  );
+
+  const displayPanel = (
+    <Panel className="display" style={{ gridArea: "display" }}>
+      <Screen
+        memory={state.vm.Screen}
+        showScaleControls={true}
+        scale={state.config.screenScale}
+        onScale={(scale) => {
+          dispatch.current({
+            action: "updateConfig",
+            payload: { screenScale: scale },
+          });
+        }}
+      />
+      <Keyboard keyboard={state.vm.Keyboard} />
+    </Panel>
+  );
+
+  const memoryPanels = (
+    <div className="vm-memory">
       <Memory
         ref={stackRef}
         name="RAM"
@@ -338,22 +343,44 @@ const VM = () => {
           stackRef.current?.rerender();
         }}
       />
-
-      {runnersAssigned && (
-        <TestPanel
-          runner={testRunner}
-          tst={[tst, setTst, state.test.highlight]}
-          out={[out, setOut]}
-          cmp={[cmp, setCmp]}
-          setPath={setPath}
-          showClear={true}
-          defaultTst={DEFAULT_TEST}
-          speed={state.config.testSpeed}
-          onSpeedChange={(speed) => onSpeedChange(speed, true)}
-          disabled={!state.controls.valid}
-        />
-      )}
     </div>
+  );
+
+  const testPanel = runnersAssigned && (
+    <TestPanel
+      runner={testRunner}
+      docked={segment === "test"}
+      tst={[tst, setTst, state.test.highlight]}
+      out={[out, setOut]}
+      cmp={[cmp, setCmp]}
+      setPath={setPath}
+      showClear={true}
+      defaultTst={DEFAULT_TEST}
+      speed={state.config.testSpeed}
+      onSpeedChange={(speed) => onSpeedChange(speed, true)}
+      disabled={!state.controls.valid}
+    />
+  );
+
+  return (
+    <SegmentedPage
+      className={`Page VmPage grid ${
+        state.config.screenScale == 0
+          ? "no-screen"
+          : state.config.screenScale == 2
+            ? "large-screen"
+            : "normal"
+      }`}
+      active={segment}
+      onChange={setSegment}
+      segments={[
+        { id: "code", label: <Trans>Code</Trans>, content: programPanel },
+        { id: "stack", label: <Trans>Stack</Trans>, content: vmPanel },
+        { id: "memory", label: <Trans>Memory</Trans>, content: memoryPanels },
+        { id: "screen", label: <Trans>Screen</Trans>, content: displayPanel },
+        { id: "test", label: <Trans>Test</Trans>, content: testPanel },
+      ]}
+    />
   );
 };
 

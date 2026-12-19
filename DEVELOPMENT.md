@@ -61,6 +61,19 @@ Formatting and linting are fast, so run them after every change.
 
 `npm run check` builds `projects`, `runner`, `simulator`, and `components` before it type checks, because packages reference each other's `build/` output. The build makes the check slow, so a TypeScript language server in an editor gives faster feedback while iterating.
 
+## iOS App
+
+`web/ios/` is a [Capacitor](https://capacitorjs.com) shell around the web build. It needs Xcode.
+
+| Command | What it does |
+|---------|-------------|
+| `npm run build:ios -w web` | Builds `web/build` for the app: served from `/`, without the service worker |
+| `npm run ios:sync -w web` | Builds for the app and copies it into `web/ios/` |
+
+Build the libraries first (`npm run build`), then open `web/ios/App/App.xcodeproj` in Xcode or build it with `xcodebuild`. `N2T_BUNDLE_ID` sets the bundle identifier; the default is `local.nand2tetris.mobile`.
+
+Everything that differs between web and app belongs in `web/src/platform.ts`.
+
 ## Conventions
 
 - Put unit tests in `src/` beside their source as `*.test.ts` or `*.test.tsx`, not in a separate `tests/` directory.

@@ -21,14 +21,17 @@ function linguiExtract(): Plugin {
   };
 }
 
-export default defineConfig({
-  base: "/web-ide/",
+// `vite build --mode ios` builds the files the Capacitor app bundles. They are
+// served from the root and work offline without a service worker.
+export default defineConfig(({ mode }) => ({
+  base: mode === "ios" ? "/" : "/web-ide/",
   plugins: [
     react({
       plugins: [linguiSwcPlugin],
     }),
     linguiExtract(),
     lingui(),
+    mode !== "ios" &&
     VitePWA({
       // src/service-worker.ts is built to service-worker.js, the URL the CRA
       // build registered, so old installs update into the new worker.
@@ -61,10 +64,13 @@ export default defineConfig({
     environment: "jsdom",
     globals: true,
     setupFiles: ["./src/setupTests.ts"],
+    // Vitest hides passing files when it detects a coding agent; list them
+    // for everyone.
+    reporters: ["default"],
     exclude: ["build/**", "web-ide/**", "node_modules/**"],
   },
   build: {
     outDir: "build",
     sourcemap: false,
   },
-});
+}));

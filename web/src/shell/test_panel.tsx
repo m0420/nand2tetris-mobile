@@ -1,16 +1,13 @@
 import { isErr, unwrap } from "@davidsouther/jiffies/result.ts";
 import { t } from "@lingui/core/macro";
 import { Plural, Trans } from "@lingui/react/macro";
-import {
-  DecorationType,
-  DiffDisplay,
-  generateDiffs,
-} from "@nand2tetris/components/compare.js";
 import { useDialog } from "@nand2tetris/components/dialog";
+import { DiffTable } from "@nand2tetris/components/difftable.js";
 import { loadTestFiles } from "@nand2tetris/components/file_utils";
 import { useStateInitializer } from "@nand2tetris/components/react";
 import { Runbar, RunSpeed } from "@nand2tetris/components/runbar.js";
 import { BaseContext } from "@nand2tetris/components/stores/base.context.js";
+import { progressStore } from "@nand2tetris/components/stores/progress.store.js";
 import { Span } from "@nand2tetris/simulator/languages/base";
 import { CMP } from "@nand2tetris/simulator/languages/cmp.js";
 import { TST } from "@nand2tetris/simulator/languages/tst.js";
@@ -27,11 +24,14 @@ import {
 } from "react";
 import { AppContext } from "../App.context";
 import { Editor } from "./editor";
+import { animationsOn, feedbackFor, signal } from "./feedback";
+import "./feedback.scss";
 import { isPath } from "./file_select";
 import { Panel } from "./panel";
 import { Tab, TabList } from "./tabs";
 
 const WARNING_KEY = "skipTestEditWarning";
+const DIFF_TAB = 3;
 
 export const TestPanel = ({
   runner: baseRunner,
@@ -78,6 +78,7 @@ export const TestPanel = ({
       async reset(): Promise<void> {
         await baseRunner.current?.reset();
         setShowHighlight(true);
+        setPassedOut(undefined);
       }
 
       override finishFrame(): void {
@@ -87,6 +88,7 @@ export const TestPanel = ({
 
       async tick(): Promise<boolean> {
         setShowHighlight(true);
+        setPassedOut(undefined);
         return (await baseRunner.current?.tick()) ?? false;
       }
 
@@ -156,11 +158,25 @@ export const TestPanel = ({
 
   const outputLineCount = (out.match(/\n/g) ?? []).length;
 
-  const [diffDisplay, setDiffDisplay] = useState<DiffDisplay>();
+  const [tab, setTab] = useState(0);
 
+  // The output of the run that passed, which shows green.
+  const [passedOut, setPassedOut] = useState<string>();
+  const latestOut = useRef(out);
+  latestOut.current = out;
   useEffect(() => {
-    setDiffDisplay(generateDiffs(cmp, out));
-  }, [out, cmp]);
+    const subscription = progressStore(fs).events.subscribe((event) => {
+      if (feedbackFor(event).animation !== "greenRows") return;
+      setPassedOut(latestOut.current);
+      setTab(DIFF_TAB);
+    });
+    return () => subscription.unsubscribe();
+  }, [fs]);
+
+  const showDivergence = useCallback(() => {
+    signal({ type: "testStep", diverged: true });
+    setTab(DIFF_TAB);
+  }, []);
 
   const editWarning = (
     <dialog open={editDialog.isOpen}>
@@ -251,7 +267,7 @@ export const TestPanel = ({
         </>
       }
     >
-      <TabList>
+      <TabList tabIndex={{ value: tab, set: setTab }}>
         <Tab title={t`Test Script`} onSelect={() => setSelectedTestTab("tst")}>
           <Editor
             value={tst}
@@ -292,53 +308,29 @@ export const TestPanel = ({
           />
         </Tab>
         <Tab title={t`Diff Table`} onSelect={() => setSelectedTestTab("diff")}>
-          {out == "" && (
-            <p>
-              <Trans>Execute test script to compare output.</Trans>
-            </p>
-          )}
-          {(diffDisplay?.failureNum ?? 0) > 0 && (
-            <p>
-              <Plural
-                value={diffDisplay?.failureNum ?? 0}
-                one="# comparison failure. Scroll down for details"
-                other="# comparison failures. Scroll down for details"
-              />
-            </p>
-          )}
-          <Editor
-            value={diffDisplay?.text ?? ""}
-            onChange={() => {
-              return;
-            }}
-            language={""}
-            path="test.txt"
-            disabled={true}
-            lineNumberTransform={(i) => diffDisplay?.lineNumbers[i - 1] ?? ""}
-            customDecorations={diffDisplay?.decorations.map((decoration) => {
-              return {
-                span: decoration.span,
-                cssClass: decorationTypeToCss(decoration.type),
-              };
-            })}
+          <DiffTable
+            cmp={cmp}
+            out={out}
+            green={out !== "" && passedOut === out}
+            stagger={animationsOn()}
+            onDiverge={showDivergence}
+            zeroState={
+              <p>
+                <Trans>Execute test script to compare output.</Trans>
+              </p>
+            }
+            summary={(failures) => (
+              <p>
+                <Plural
+                  value={failures}
+                  one="# comparison failure. Expected on the left, actual on the right"
+                  other="# comparison failures. Expected on the left, actual on the right"
+                />
+              </p>
+            )}
           />
         </Tab>
       </TabList>
     </Panel>
   );
 };
-
-function decorationTypeToCss(type: DecorationType) {
-  switch (type) {
-    case "error-line":
-      return "diff-highlight-error-line";
-    case "error-cell":
-      return "diff-highlight-error-cell";
-    case "correct-line":
-      return "diff-highlight-correct-line";
-    case "correct-cell":
-      return "diff-highlight-correct-cell";
-    default:
-      return "";
-  }
-}

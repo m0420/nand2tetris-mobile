@@ -31,7 +31,8 @@ import {
 import { Action } from "@nand2tetris/simulator/types";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { CODEMIRROR_LANGUAGES } from "../languages/codemirror";
-import { HighlightType, type Decoration as SpanDecoration } from "./editor";
+import { HighlightType } from "./editor";
+import { signal } from "./feedback";
 import { allowedParts, PartPicker } from "./part_picker";
 import { SYMBOL_BAR_CLEARANCE, SymbolBar } from "./symbolbar";
 
@@ -66,7 +67,6 @@ function decorate(
   doc: Text,
   highlight: Span | number | undefined,
   highlightType: HighlightType,
-  custom: SpanDecoration[],
   error: CompilationError | undefined,
 ): DecorationSet {
   const ranges: Range<Decoration>[] = [];
@@ -88,15 +88,29 @@ function decorate(
     if (typeof highlight === "number") line(range.from, cssClass);
     else mark(range.from, range.to, cssClass);
   }
-  for (const { span, cssClass } of custom) {
-    mark(clamp(doc, span.start), clamp(doc, span.end), cssClass);
-  }
   if (error?.span) {
     const from = clamp(doc, error.span.start);
     line(from, "cm-errorLine");
     mark(from, clamp(doc, error.span.end), "cm-errorSpan");
   }
   return Decoration.set(ranges, true);
+}
+
+/** Scrolls the editor, never the page, so that `position` is on screen. */
+function reveal(view: EditorView, position: number, alwaysRecenter: boolean) {
+  view.requestMeasure({
+    key: "reveal",
+    read: () => view.lineBlockAt(position),
+    write: ({ top, bottom, height }) => {
+      const scroller = view.scrollDOM;
+      const visible =
+        top >= scroller.scrollTop &&
+        bottom <= scroller.scrollTop + scroller.clientHeight;
+      if (alwaysRecenter || !visible) {
+        scroller.scrollTop = top - (scroller.clientHeight - height) / 2;
+      }
+    },
+  });
 }
 
 export default function CodeMirror({
@@ -109,7 +123,6 @@ export default function CodeMirror({
   disabled = false,
   highlight,
   highlightType = "highlight",
-  customDecorations = [],
   alwaysRecenter = true,
   lineNumberTransform,
 }: {
@@ -122,7 +135,6 @@ export default function CodeMirror({
   disabled?: boolean;
   highlight?: Span | number;
   highlightType?: HighlightType;
-  customDecorations?: SpanDecoration[];
   alwaysRecenter?: boolean;
   lineNumberTransform?: (n: number) => string;
 }) {
@@ -228,16 +240,10 @@ export default function CodeMirror({
   useEffect(() => {
     view?.dispatch({
       effects: setMarks.of(
-        decorate(
-          view.state.doc,
-          highlight,
-          highlightType,
-          customDecorations,
-          error,
-        ),
+        decorate(view.state.doc, highlight, highlightType, error),
       ),
     });
-  }, [view, value, path, highlight, highlightType, customDecorations, error]);
+  }, [view, value, path, highlight, highlightType, error]);
 
   // Bring a new highlight into view. Only the editor scrolls, never the page:
   // a running test must not move the screen around.
@@ -248,21 +254,24 @@ export default function CodeMirror({
   useEffect(() => {
     if (!view) return;
     const range = highlightRange(view.state.doc, highlight);
-    if (!range) return;
-    view.requestMeasure({
-      key: "highlight",
-      read: () => view.lineBlockAt(range.from),
-      write: ({ top, bottom, height }) => {
-        const scroller = view.scrollDOM;
-        const visible =
-          top >= scroller.scrollTop &&
-          bottom <= scroller.scrollTop + scroller.clientHeight;
-        if (alwaysRecenter || !visible) {
-          scroller.scrollTop = top - (scroller.clientHeight - height) / 2;
-        }
-      },
-    });
+    if (range) reveal(view, range.from, alwaysRecenter);
   }, [view, path, highlightKey]);
+
+  // The text is translated on every keystroke, so a mistake counts only once
+  // the learner stops editing: when the focus leaves, or at once for text that
+  // is not being edited.
+  const editing = focused || parts !== undefined;
+  const reported = useRef<string>(undefined);
+  useEffect(() => {
+    if (!view || !error || editing || reported.current === value) return;
+    // Not for a file behind another tab.
+    if (view.dom.getClientRects().length === 0) return;
+    reported.current = value;
+    signal({ type: "compileError" });
+    if (error.span) {
+      reveal(view, clamp(view.state.doc, error.span.start), false);
+    }
+  }, [view, error, editing]);
 
   const revealCursor = useCallback(() => {
     view?.dispatch({

@@ -1,0 +1,71 @@
+// Comparison table. The colors are defined in editor.scss.
+.DiffTable {
+  tr.diff-fail td {
+    background-color: var(--diff-highlight-error-line-bg-color);
+  }
+
+  tr.diff-fail td.diff-cell {
+    background-color: var(--diff-highlight-error-cell-bg-color);
+  }
+
+  tr.diff-green td {
+    background-color: var(--diff-highlight-correct-line-bg-color);
+  }
+
+  // `both` keeps a row uncolored until its turn.
+  tr.diff-stagger td {
+    animation: diff-green var(--fade) ease-out var(--delay) both;
+  }
+}
+
+@keyframes diff-green {
+  from {
+    background-color: transparent;
+  }
+}
+
+// Only the card takes taps; everything else stays usable.
+.Celebration {
+  position: fixed;
+  inset: 0;
+  z-index: 200;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--spacing);
+  pointer-events: none;
+
+  article {
+    position: relative;
+    width: min(100%, 20rem);
+    margin: 0;
+    text-align: center;
+    border: var(--border-width) solid var(--primary);
+    pointer-events: auto;
+  }
+
+  button {
+    min-height: 44px;
+    margin: 0;
+  }
+
+  .particles {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    pointer-events: none;
+
+    span {
+      position: absolute;
+      width: 8px;
+      height: 8px;
+      border-radius: 2px;
+      background: var(--primary);
+      opacity: 0;
+
+      &:nth-child(3n) {
+        background: var(--mark-background-color);
+      }
+    }
+  }
+}

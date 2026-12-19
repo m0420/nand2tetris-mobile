@@ -132,6 +132,8 @@ In CI mode, Playwright records a trace when it retries a failed test. View the t
 npx playwright show-trace e2e/test-results/<test-name>/trace.zip
 ```
 
+The `@ist` test measures the current mobile state and only writes its screenshots and `docs/mobil/ist/BEFUNDE.md` when `N2T_IST=1` is set, for example `N2T_IST=1 npm test -w e2e -- --grep @ist`; without the variable, a run leaves `docs/` untouched.
+
 Install the Playwright browser once after cloning, and again after upgrading Playwright:
 
 ```

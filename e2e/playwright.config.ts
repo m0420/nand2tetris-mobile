@@ -1,5 +1,8 @@
 import { defineConfig, devices } from "@playwright/test";
 
+// Mobile tests live in tests/mobile/ and run only in the iphone15 project.
+const MOBILE_TESTS = "**/mobile/**";
+
 export default defineConfig({
   testDir: "tests",
   retries: process.env.CI ? 3 : 0,
@@ -14,6 +17,12 @@ export default defineConfig({
     {
       name: "chromium",
       use: { ...devices["Desktop Chrome"] },
+      testIgnore: MOBILE_TESTS,
+    },
+    {
+      name: "iphone15",
+      use: { ...devices["iPhone 15"] },
+      testMatch: MOBILE_TESTS,
     },
   ],
   webServer: {

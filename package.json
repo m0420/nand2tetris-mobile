@@ -31,7 +31,7 @@
     "test:ci": "cross-env CI=true npm test -w simulator && cross-env CI=true npm test -w components && cross-env CI=true npm test -w web",
     "test:e2e": "cross-env CI=true npm test -w e2e",
     "test:e2e:smoke": "cross-env CI=true npm test -w e2e -- --grep @smoke",
-    "playwright:install": "npm exec -w e2e -- playwright install chromium",
+    "playwright:install": "npm exec -w e2e -- playwright install chromium webkit",
     "pretest": "npm run build",
     "test": "npm run test:ci",
     "web": "npm run start -w web",

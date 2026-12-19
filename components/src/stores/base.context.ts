@@ -167,12 +167,18 @@ export function useBaseContext(mirror?: MirrorFileSystemAdapter): BaseContext {
     );
     // iOS may end a backgrounded app before the debounce has run.
     const flush = () => {
-      if (document.visibilityState === "hidden") mirror.flush();
+      mirror.flush();
     };
-    document.addEventListener("visibilitychange", flush);
+    const flushIfHidden = () => {
+      if (document.visibilityState === "hidden") flush();
+    };
+    document.addEventListener("visibilitychange", flushIfHidden);
+    // The iOS app (Capacitor) also announces entering the background.
+    document.addEventListener("pause", flush);
     return () => {
       unsubscribe();
-      document.removeEventListener("visibilitychange", flush);
+      document.removeEventListener("visibilitychange", flushIfHidden);
+      document.removeEventListener("pause", flush);
     };
   }, [mirror, setStatus]);
 

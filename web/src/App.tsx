@@ -5,6 +5,7 @@ import {
   BaseContext,
   useBaseContext,
 } from "@nand2tetris/components/stores/base.context.js";
+import type { MirrorFileSystemAdapter } from "@nand2tetris/components/stores/mirror.js";
 import { Suspense, useEffect, useRef, useState } from "react";
 import { Route, BrowserRouter as Router, Routes } from "react-router-dom";
 import { AppContext, useAppContext } from "./App.context";
@@ -30,8 +31,8 @@ i18n.activate(navigator.language);
 
 type STATE = "none" | "initializing" | "initialized";
 
-function App() {
-  const baseContext = useBaseContext();
+function App({ mirror }: { mirror?: MirrorFileSystemAdapter }) {
+  const baseContext = useBaseContext(mirror);
   const appContext = useAppContext();
   const state = useRef<STATE>("none");
   const [initialized, setInitialized] = useState(false);

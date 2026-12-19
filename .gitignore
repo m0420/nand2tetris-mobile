@@ -32,3 +32,4 @@ docs/*
 web/.swc/
 .tmp
 .worktrees
+*.ipa

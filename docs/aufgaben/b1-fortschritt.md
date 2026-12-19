@@ -44,9 +44,9 @@ Alle Befehle aus `web-ide/`.
 1. Der Store hat Unit-Tests für: Statuswechsel offen → rot → grün; Datum des ersten Grüns bleibt bei späterem Rot erhalten; Speichern und Laden über `/progress.json`.
    Prüfung: `npm test -w components -- progress > "$TMPDIR/p.log" 2>&1; echo $?` → `0`.
 2. Serienrechnung mit festen Daten: 5 Tage in Folge → 5; eine Lücke von einem Tag in derselben Woche → Serie läuft weiter; zwei Lücken in einer Woche → Serie neu, beste Serie bleibt; Zeitzonenwechsel verschiebt keinen Tag doppelt.
-   Prüfung: im selben Testlauf, Testnamen beginnen mit `Serie`; `grep -c "Serie" "$TMPDIR/p.log"` → mindestens `4`.
+   Prüfung: `npm test -w components -- progress --reporter=verbose > "$TMPDIR/p.log" 2>&1`, Testnamen beginnen mit `Serie`; `grep -c "Serie" "$TMPDIR/p.log"` → mindestens `4`.
 3. Jeder Store meldet genau ein Ereignis pro vollständigem Testlauf.
-   Prüfung: `grep -rn "testRun(" components/src/stores/*.store.ts | grep -v test | wc -l` → `4`, und `npm test -w components` → exit 0.
+   Prüfung: `grep -rn "testRun(" components/src/stores/*.store.ts | grep -v '\.test\.ts' | wc -l` → `4`, und `npm test -w components` → exit 0.
 4. Am iPhone 15: `Not.hdl` richtig schreiben, Test laufen lassen → auf der Projekte-Seite ist `Not` grün, das Abzeichen „Erstes Grün“ ist sichtbar, die Serie zeigt 1.
    Prüfung: `npm test -w e2e -- --project=iphone15 --grep "Fortschritt nach Not"` → exit 0.
 5. Die Weiter-Karte zeigt nach grünem `Not` die nächste offene Datei aus `CHIP_ORDER["01"]`.
@@ -54,4 +54,4 @@ Alle Befehle aus `web-ide/`.
 6. Validierung grün.
    Prüfung: `npm run check` → exit 0, `npm test` → exit 0.
 K1. (nur B1-K) Wochenzahlen mit festen Daten: Testläufe, neue grüne Dateien und Lerntage der Vorwoche stimmen; eine Woche ohne Aktivität liefert Nullen und keinen Fehler; Abzeichen werden je Meilenstein genau einmal vergeben.
-   Prüfung: `npm test -w components -- progress > "$TMPDIR/p.log" 2>&1; echo $?` → `0`, und `grep -cE "Woche|Abzeichen" "$TMPDIR/p.log"` → mindestens `3`.
+   Prüfung: `npm test -w components -- progress --reporter=verbose > "$TMPDIR/p.log" 2>&1; echo $?` → `0`, und `grep -cE "Woche|Abzeichen" "$TMPDIR/p.log"` → mindestens `3`.

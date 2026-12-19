@@ -20,6 +20,12 @@ import { useImmerReducer } from "../react.js";
 import { RunSpeed } from "../runbar.js";
 import { BaseContext, StatusSeverity } from "./base.context.js";
 import { ImmMemory } from "./imm_memory.js";
+import {
+  baseName,
+  progressStore,
+  projectOfPath,
+  Run,
+} from "./progress.store.js";
 
 function makeTst() {
   return `repeat {
@@ -104,6 +110,10 @@ export function makeCpuStore(
   // False when the ROM holds a program from outside `fs`, such as a disk
   // upload or an unsaved Assembler program. A test's `load` keeps it (#622).
   let romFromFs = true;
+  let run: Run = { own: true };
+  // Where the compiled test lives, and the compare file it names.
+  let testPath = "";
+  let cmpFile = "";
 
   const reducers = {
     update(state: CpuPageState) {
@@ -131,6 +141,9 @@ export function makeCpuStore(
         return;
       }
       const passed = compare(state.test.cmp.trim(), test.log().trim());
+      const project = projectOfPath(testPath) || projectOfPath(path);
+      const file = baseName(cmpFile || tstName);
+      progressStore(fs).testRun({ project, file, passed, run });
       setStatus(
         passed
           ? {
@@ -217,6 +230,7 @@ export function makeCpuStore(
 
     reset() {
       test.reset();
+      run = { own: true };
       dispatch.current({ action: "update" });
     },
 
@@ -256,6 +270,9 @@ export function makeCpuStore(
         return false;
       }
       valid = true;
+      run = { own: true };
+      testPath = tstPath;
+      cmpFile = "";
 
       const maybeTest = CPUTest.from(Ok(tst), {
         dir: tstPath,
@@ -283,6 +300,7 @@ export function makeCpuStore(
           romFromFs = true;
         },
         compareTo: async (file) => {
+          cmpFile = file;
           const dir = tstPath.split("/").slice(0, -1).join("/");
           const cmp = await fs.readFile(`${dir}/${file}`);
           dispatch.current({ action: "setTest", payload: { cmp } });

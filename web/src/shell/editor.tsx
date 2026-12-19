@@ -7,11 +7,13 @@ import {
 import { type Grammar } from "ohm-js";
 import { CSSProperties, lazy, Suspense, useContext } from "react";
 import { AppContext } from "../App.context";
+import { isTouchDevice } from "./touch";
 
 import "./editor.scss";
 import { Action } from "@nand2tetris/simulator/types";
 
 const Monaco = lazy(() => import("./Monaco"));
+const CodeMirror = lazy(() => import("./CodeMirror"));
 
 export const ErrorPanel = ({ error }: { error?: CompilationError }) => {
   return error ? (
@@ -97,29 +99,39 @@ export const Editor = ({
   lineNumberTransform?: (n: number) => string;
 }) => {
   const { monaco } = useContext(AppContext);
+  const touch = isTouchDevice();
+  const props = {
+    value,
+    onChange,
+    onCursorPositionChange,
+    path,
+    language,
+    error,
+    disabled,
+    highlight,
+    highlightType,
+    customDecorations,
+    dynamicHeight,
+    alwaysRecenter,
+    lineNumberTransform,
+  };
 
   return (
     <div
-      className={`Editor ${dynamicHeight ? "dynamic-height" : ""} ${className}`}
+      className={`Editor ${touch ? "touch" : ""} ${
+        dynamicHeight ? "dynamic-height" : ""
+      } ${className}`}
       style={style}
     >
-      {monaco.canUse && monaco.wants ? (
+      {touch ? (
         <Suspense fallback="Loading...">
-          <Monaco
-            value={value}
-            onChange={onChange}
-            onCursorPositionChange={onCursorPositionChange}
-            path={path}
-            language={language}
-            error={error}
-            disabled={disabled}
-            highlight={highlight}
-            highlightType={highlightType}
-            customDecorations={customDecorations}
-            dynamicHeight={dynamicHeight}
-            alwaysRecenter={alwaysRecenter}
-            lineNumberTransform={lineNumberTransform}
-          />
+          <CodeMirror {...props} />
+          {/* Without hover, the message has to be on screen. */}
+          <ErrorPanel error={error} />
+        </Suspense>
+      ) : monaco.canUse && monaco.wants ? (
+        <Suspense fallback="Loading...">
+          <Monaco {...props} />
         </Suspense>
       ) : (
         <>

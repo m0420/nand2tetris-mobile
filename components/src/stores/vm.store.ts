@@ -30,8 +30,18 @@ import { useImmerReducer } from "../react.js";
 import { RunSpeed } from "../runbar.js";
 import { BaseContext, StatusSeverity } from "./base.context.js";
 import { ImmMemory } from "./imm_memory.js";
+import {
+  baseName,
+  progressStore,
+  projectOfPath,
+  Run,
+} from "./progress.store.js";
 
 export const DEFAULT_TEST = "repeat {\n\tvmstep;\n}";
+
+// Their tests here run the supplied `.vm` files. The learner's translator is
+// tested in the CPU emulator.
+const SUPPLIED_VM_PROJECTS = ["07", "08"];
 
 export interface VmSim {
   RAM: MemoryAdapter;
@@ -138,6 +148,13 @@ export function makeVmStore(
   let vmSource = "";
   let loadedFiles: VmFile[] = [];
   let showHighlight = true;
+  // The loaded test script, and the compare file it names.
+  let testPath = "";
+  let cmpFile = "";
+  const newRun = (): Run => ({
+    own: !SUPPLIED_VM_PROJECTS.includes(projectOfPath(testPath)),
+  });
+  let run = newRun();
   const reducers = {
     setVm(state: VmPageState, vm: string) {
       state.files.vm = vm;
@@ -181,6 +198,11 @@ export function makeVmStore(
     },
     testFinished(state: VmPageState) {
       const passed = compare(state.files.cmp.trim(), state.files.out);
+      if (state.files.cmp.trim() !== "") {
+        const project = projectOfPath(testPath);
+        const file = baseName(cmpFile || testPath);
+        progressStore(fs).testRun({ project, file, passed, run });
+      }
       setStatus(
         passed
           ? {
@@ -362,6 +384,9 @@ export function makeVmStore(
       setStatus(`Parsed tst`);
 
       vm.reset();
+      testPath = path;
+      cmpFile = "";
+      run = newRun();
 
       const maybeTest = VMTest.from(unwrap(tst), {
         dir: path,
@@ -370,6 +395,7 @@ export function makeVmStore(
         },
         doEcho: setStatus,
         compareTo: async (file) => {
+          cmpFile = file;
           const dir = path.split("/").slice(0, -1).join("/");
           const cmp = await fs.readFile(`${dir}/${file}`);
           dispatch.current({ action: "setCmp", payload: { cmp } });
@@ -448,6 +474,7 @@ export function makeVmStore(
       showHighlight = true;
       test.reset();
       vm.reset();
+      run = newRun();
       dispatch.current({ action: "update" });
       dispatch.current({ action: "setExitCode", payload: undefined });
       dispatch.current({ action: "setValid", payload: true });

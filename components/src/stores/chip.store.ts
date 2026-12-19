@@ -30,6 +30,7 @@ import { ImmPin, reducePins } from "../pinout.js";
 import { useImmerReducer } from "../react.js";
 import { RunSpeed } from "../runbar.js";
 import { BaseContext, StatusSeverity } from "./base.context.js";
+import { progressStore, projectOfPath, Run } from "./progress.store.js";
 
 export const NO_SCREEN = "noScreen";
 
@@ -139,6 +140,7 @@ export function makeChipStore(
   let test = new ChipTest();
   let usingBuiltin = false;
   let invalid = false;
+  let run: Run = { own: true };
 
   const reducers = {
     setFiles(
@@ -225,6 +227,10 @@ export function makeChipStore(
     testFinished(state: ChipPageState) {
       state.controls.runningTest = false;
       const passed = compare(state.files.cmp.trim(), state.files.out.trim());
+      if (state.files.cmp.trim() !== "") {
+        const project = projectOfPath(_dir);
+        progressStore(fs).testRun({ project, file: _chipName, passed, run });
+      }
       // For some reason, this is happening during a render but I can't track it down.
       Promise.resolve().then(() => {
         setStatus(
@@ -322,6 +328,7 @@ export function makeChipStore(
       Clock.get().reset();
       chip.reset();
       test.reset();
+      run = { own: true };
       dispatch.current({ action: "setFiles", payload: {} });
       dispatch.current({ action: "updateChip" });
     },
@@ -469,6 +476,7 @@ export function makeChipStore(
         return false;
       } else {
         test = Ok(maybeTest).with(chip).reset();
+        run = { own: true };
         test.setFileSystem(fs);
         dispatch.current({ action: "updateTestStep" });
         return true;
@@ -570,6 +578,7 @@ export function makeChipStore(
 
     async stepTest(): Promise<boolean> {
       try {
+        if (usingBuiltin) run.own = false;
         const done = await test.step();
         dispatch.current({ action: "updateTestStep" });
         if (done) {

@@ -26,6 +26,12 @@ import { Dispatch, MutableRefObject, useContext, useMemo, useRef } from "react";
 import { useImmerReducer } from "../react.js";
 import { RunSpeed } from "../runbar.js";
 import { BaseContext, StatusSeverity } from "./base.context.js";
+import {
+  baseName,
+  progressStore,
+  projectOfPath,
+  Run,
+} from "./progress.store.js";
 
 export interface TranslatorSymbol {
   name: string;
@@ -213,6 +219,7 @@ export function makeAsmStore(
   let compiled = false;
   let translating = false;
   let failure = false;
+  let run: Run = { own: true };
 
   const reducers = {
     setAsm(
@@ -233,6 +240,7 @@ export function makeAsmStore(
     setCmp(state: AsmPageState, { cmp, name }: { cmp: string; name: string }) {
       state.compare = cmp;
       state.compareName = name;
+      run = { own: true };
       setStatus("Loaded compare file");
     },
 
@@ -259,6 +267,14 @@ export function makeAsmStore(
 
     compare(state: AsmPageState) {
       const comparison = compareLines(state.result, state.compare);
+      if (translator.done && state.compare.trim() !== "") {
+        const project = projectOfPath(state.path ?? "");
+        const file = baseName(state.path ?? state.compareName ?? "");
+        const passed = Object.keys(comparison).length === 0;
+        // Only project 6 is about translating assembly.
+        run.own = project === "06";
+        progressStore(fs).testRun({ project, file, passed, run });
+      }
 
       if ((comparison as CompareResultLengths).lenA) {
         failure = true;
@@ -426,6 +442,7 @@ export function makeAsmStore(
       failure = false;
       translating = false;
       setStatus("Reset");
+      run = { own: true };
       translator.reset();
       this.resetHighlightInfo();
       dispatch.current({ action: "update" });

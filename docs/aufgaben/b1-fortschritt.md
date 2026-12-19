@@ -30,6 +30,13 @@ Man sieht, was man schon gebaut hat, und spürt, wie der Computer Stück für St
 - Keine Sperren, keine Ranglisten, keine Benachrichtigungen oder Push-Erinnerungen.
 - Keine Animation und keine Haptik (B2 hängt sich an die Ereignisse dieses Stores).
 
+## Aufteilung
+
+Die Aufgabe läuft in zwei Teilen.
+
+- **B1-K (Kern, Welle 2b, sofort):** `progress.store.ts`, `progress.badges.ts`, Serienrechnung, Wochenzahlen (Werte für die Karte, keine Anzeige) und das Ereignis `testRun` in den vier Stores. Keine Datei unter `web/` außer Tests, die den Store nutzen. Kriterien 1, 2, 3, 6, K1.
+- **B1-O (Oberfläche, nach A2):** Projekte-Seite mit Ringen und Punkten, Weiter-Karte, Bauplan, Wochenkarte. Kriterien 4, 5, 6.
+
 ## Abnahmekriterien
 
 Alle Befehle aus `web-ide/`.
@@ -46,3 +53,5 @@ Alle Befehle aus `web-ide/`.
    Prüfung: im selben Test.
 6. Validierung grün.
    Prüfung: `npm run check` → exit 0, `npm test` → exit 0.
+K1. (nur B1-K) Wochenzahlen mit festen Daten: Testläufe, neue grüne Dateien und Lerntage der Vorwoche stimmen; eine Woche ohne Aktivität liefert Nullen und keinen Fehler; Abzeichen werden je Meilenstein genau einmal vergeben.
+   Prüfung: `npm test -w components -- progress > "$TMPDIR/p.log" 2>&1; echo $?` → `0`, und `grep -cE "Woche|Abzeichen" "$TMPDIR/p.log"` → mindestens `3`.

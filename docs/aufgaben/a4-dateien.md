@@ -27,6 +27,13 @@ Keine Lösung geht verloren, und man sieht seine Dateien in der Dateien-App. iOS
 - Keine Ordnerauswahl wie `showDirectoryPicker` auf dem Desktop.
 - Keine Cloud-Synchronisation.
 
+## Aufteilung
+
+Die Aufgabe läuft in zwei Teilen.
+
+- **A4-K (Kern, Welle 2b, sofort):** `components/src/stores/mirror.ts` und das Anhängen an `base.context.ts`. Das Ziel-Dateisystem ist ein Parameter; ohne Ziel (Web) passiert nichts. Kein Capacitor, keine Datei unter `web/`. Kriterien 1, 5, K1.
+- **A4-O (Oberfläche, nach A1):** Anbindung von `platform.appFiles` als Ziel, `Info.plist`, Teilen und Import in den Einstellungen. Kriterien 2, 3, 4, 5, 6.
+
 ## Abnahmekriterien
 
 Alle Befehle aus `web-ide/`.
@@ -42,3 +49,5 @@ Alle Befehle aus `web-ide/`.
 5. Validierung grün.
    Prüfung: `npm run check` → exit 0, `npm test` → exit 0.
 6. Sichtprüfung (Hauptsession, Simulator): `And.hdl` ändern, App beenden, `xcrun simctl get_app_container booted <bundle-id> data` → Datei `Documents/nand2tetris/projects/01/And.hdl` enthält die Änderung; danach WebView-Daten löschen (`Library/WebKit` im Container entfernen), App starten → Änderung ist wieder da.
+K1. (nur A4-K) Ohne Ziel-Dateisystem verhält sich `base.context.ts` wie vorher: kein Spiegel, kein Wiederherstellen, alle bisherigen Tests grün.
+   Prüfung: Unit-Test in `components/src/stores/base.context.test.ts` für den Fall ohne Ziel; `npm test -w components > "$TMPDIR/c.log" 2>&1; echo $?` → `0`.

@@ -36,6 +36,13 @@ Eine Liste deiner Videodateien: Dateinamen und welche Einheit (z. B. „Unit 1.3
 - Kein Herunterladen oder Einbetten fremder Videos.
 - Keine Buchinhalte in der App.
 
+## Aufteilung
+
+Die Aufgabe läuft in zwei Teilen.
+
+- **B3-K (Kern, Welle 2b, sofort, ohne Videoliste):** `web/src/learn/spec.ts` (Spezifikation und Schnittstelle aus dem Kopfkommentar der Vorlage im Paket `projects`), `web/src/learn/units.ts` (pro Projekt Titel und Buchkapitel; Projekt n gehört zu Kapitel n; keine erfundenen Einheiten- oder Videotitel), `web/src/learn/videos.ts` nur mit der Zuordnung über `videos.json` (das Namensmuster folgt mit der Videoliste), `docs/mobil/videos.example.json`. Keine Oberfläche. Kriterien 4, 5, K1, K2.
+- **B3-O (Oberfläche, nach A2, A4 und Videoliste):** Namensmuster, Lern-Tab, Lern-Blatt, Videoplayer, Bild-in-Bild, Ereignis „Video gesehen“. Kriterien 1, 2, 3, 5, 6.
+
 ## Abnahmekriterien
 
 Alle Befehle aus `web-ide/`.
@@ -51,3 +58,7 @@ Alle Befehle aus `web-ide/`.
 5. Validierung grün.
    Prüfung: `npm run check` → exit 0, `npm test` → exit 0.
 6. Sichtprüfung (Hauptsession, Simulator): eine Testvideodatei per `xcrun simctl addmedia` bzw. Kopie in den App-Container unter `Documents/nand2tetris/Videos/` legen; Video spielt, Bild-in-Bild bleibt beim Wechsel in die Werkstatt sichtbar.
+K1. (nur B3-K) `spec.ts` liefert für `Not`, `Mux16` und `CPU` die Beschreibung und die Pins aus der Vorlage, unabhängig vom Inhalt der Nutzerdatei, und nie Zeilen aus dem `PARTS:`-Teil.
+   Prüfung: `npm test -w web -- spec > "$TMPDIR/s.log" 2>&1; echo $?` → `0`.
+K2. (nur B3-K) `videos.ts` ordnet über `videos.json` zu und ignoriert Dateien ohne Eintrag, ohne Fehler zu melden.
+   Prüfung: `npm test -w web -- videos > "$TMPDIR/v.log" 2>&1; echo $?` → `0`.

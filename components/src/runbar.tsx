@@ -66,11 +66,11 @@ export const Runbar = (props: {
   });
 
   return (
-    <div className="flex row wrap">
+    <div className="flex row wrap runbar">
       <fieldset role="group">
         {props.prefix}
         <button
-          className="flex-0"
+          className="flex-0 runbar-main"
           disabled={props.disabled}
           onClick={() => runner.actions.frame()}
           data-tooltip={props.overrideTooltips?.step ?? `Step`}
@@ -80,7 +80,7 @@ export const Runbar = (props: {
           ➡️
         </button>
         <button
-          className="flex-0"
+          className="flex-0 runbar-main"
           ref={toggleRef}
           disabled={props.disabled}
           onClick={() =>
@@ -99,7 +99,7 @@ export const Runbar = (props: {
           {runner.state.running ? "⏸" : "️⏩"}
         </button>
         <button
-          className="flex-0"
+          className="flex-0 runbar-main"
           onClick={() => {
             if (runner.state.running) {
               runner.actions.stop();
@@ -113,6 +113,7 @@ export const Runbar = (props: {
         </button>
       </fieldset>
       <div
+        className="runbar-counts"
         style={{
           display: "flex",
           gap: "0.5rem",
@@ -128,6 +129,7 @@ export const Runbar = (props: {
         </span>
       </div>
       <div
+        className="runbar-speed"
         style={{
           display: "flex",
           alignItems: "center",

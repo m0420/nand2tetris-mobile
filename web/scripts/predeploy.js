@@ -17,6 +17,9 @@ const folders = [
   "guide",
   "util",
   "about",
+  "projects",
+  "learn",
+  "more",
 ];
 
 for (const folder of folders) {

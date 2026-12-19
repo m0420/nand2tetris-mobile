@@ -1,0 +1,14 @@
+{
+  "videos": [
+    {
+      "file": "beispiel-einheit-1-3.mp4",
+      "project": 1,
+      "unit": "Unit 1.3 (Beispiel)"
+    },
+    {
+      "file": "beispiel-einheit-5-1.mp4",
+      "project": 5,
+      "unit": "Unit 5.1 (Beispiel)"
+    }
+  ]
+}

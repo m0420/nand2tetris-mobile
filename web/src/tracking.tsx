@@ -2,6 +2,7 @@ import { assertExists } from "@davidsouther/jiffies/assert.ts";
 import { Trans } from "@lingui/react/macro";
 import { useCallback, useState } from "react";
 import ReactGA from "react-ga4";
+import { isNative } from "./platform";
 import "./tracking.scss";
 
 const PATH = "/tracking/canTrack";
@@ -10,11 +11,13 @@ const NO = "no";
 const UNKNOWN = "";
 const ASKED = [YES, NO];
 
-let stop = false;
+// The iOS app never tracks.
+let stop = isNative;
 
 export const GA4_ID = import.meta.env.VITE_GA4_ID ?? "G-0VTR5BJFQP";
 
 export function startTracking() {
+  if (isNative) return;
   ReactGA.initialize(GA4_ID);
   ReactGA.send("pageview");
 }
@@ -24,6 +27,7 @@ export function stopTracking() {
 }
 
 function trackPage(page: string) {
+  if (isNative) return;
   ReactGA.send({ hitType: "pageview", page });
 }
 
@@ -83,9 +87,13 @@ function trackEvent(
 export function useTracking() {
   const stored = localStorage[PATH] ?? UNKNOWN;
 
-  const [canTrack, setCanTrack] = useState<boolean>(stored === YES);
+  const [canTrack, setCanTrack] = useState<boolean>(
+    !isNative && stored === YES,
+  );
   const [haveAsked, setHaveAsked] = useState<boolean>(
-    ASKED.includes(stored) ||
+    // Never ask in the app.
+    isNative ||
+      ASKED.includes(stored) ||
       // Technically deprecated
       navigator.doNotTrack === "1",
   );

@@ -1,6 +1,9 @@
 import { describe, expect, it, vi } from "vitest";
 import { registerServiceWorker } from "./registerServiceWorker";
 
+const platform = vi.hoisted(() => ({ isNative: false }));
+vi.mock("./platform", () => platform);
+
 function fakeNavigator(register: ReturnType<typeof vi.fn>) {
   return { serviceWorker: { register } } as unknown as Navigator;
 }
@@ -60,5 +63,20 @@ describe("registerServiceWorker", () => {
     expect(result).toBeUndefined();
     expect(error).toHaveBeenCalled();
     error.mockRestore();
+  });
+
+  it("does nothing in the app", async () => {
+    platform.isNative = true;
+    const register = vi.fn();
+
+    const result = await registerServiceWorker(
+      fakeNavigator(register),
+      "/",
+      true,
+    );
+
+    expect(register).not.toHaveBeenCalled();
+    expect(result).toBeUndefined();
+    platform.isNative = false;
   });
 });

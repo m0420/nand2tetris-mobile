@@ -11,12 +11,22 @@
     "@rollup/rollup-linux-x64-gnu": "4.65.0"
   },
   "devDependencies": {
+    "@capacitor/cli": "^9.2.0",
+    "@capacitor/core": "^9.2.0",
+    "@capacitor/filesystem": "^9.0.0",
+    "@capacitor/haptics": "^9.0.0",
+    "@capacitor/ios": "^9.2.0",
+    "@capacitor/keyboard": "^9.0.0",
+    "@capacitor/share": "^9.0.2",
+    "@capacitor/splash-screen": "^9.0.2",
+    "@capacitor/status-bar": "^9.0.2",
     "@davidsouther/jiffies": "2026.26.1",
     "@lingui/cli": "^6.10.1",
     "@lingui/format-po": "^6.10.1",
     "@lingui/react": "^6.10.1",
     "@lingui/swc-plugin": "^6.7.1",
     "@lingui/vite-plugin": "^6.10.1",
+    "@material-symbols/font-400": "^0.51.0",
     "@monaco-editor/react": "^4.7.0",
     "@nand2tetris/components": "file:../components",
     "@nand2tetris/projects": "file:../projects",
@@ -59,6 +69,8 @@
   "scripts": {
     "start": "vite",
     "build": "vite build",
+    "build:ios": "vite build --mode ios",
+    "ios:sync": "npm run build:ios && cap sync ios",
     "postbuild": "node ./scripts/predeploy.js",
     "test": "vitest run",
     "extract": "lingui extract"

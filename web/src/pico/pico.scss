@@ -1,3 +1,9 @@
+// CSS max() as a string, because Sass has its own function of that name.
+$dialog-top: "max(var(--spacing), env(safe-area-inset-top))";
+$dialog-right: "max(var(--spacing), env(safe-area-inset-right))";
+$dialog-bottom: "max(var(--spacing), env(safe-area-inset-bottom))";
+$dialog-left: "max(var(--spacing), env(safe-area-inset-left))";
+
 @layer user {
   body {
     -webkit-font-smoothing: antialiased;
@@ -150,6 +156,12 @@
   #root {
     position: absolute;
     inset: 0;
+    // Keep clear of the notch, Dynamic Island and home indicator. The insets are
+    // zero on screens without them. #root paints these strips itself: WebKit
+    // does not repaint the page canvas there when the theme changes.
+    padding: env(safe-area-inset-top) env(safe-area-inset-right)
+      env(safe-area-inset-bottom) env(safe-area-inset-left);
+    background-color: var(--background-color);
     display: flex;
     flex-direction: column;
 
@@ -170,6 +182,15 @@
       padding-top: calc(var(--block-spacing-vertical) / 2);
       padding-left: var(--block-spacing-horizontal);
       align-items: baseline;
+    }
+  }
+
+  // Dialogs are fixed to the viewport, not to #root.
+  dialog {
+    padding: #{$dialog-top} #{$dialog-right} #{$dialog-bottom} #{$dialog-left};
+
+    > article {
+      max-height: calc(100dvh - #{$dialog-top} - #{$dialog-bottom});
     }
   }
 

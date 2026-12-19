@@ -1,3 +1,4 @@
+import { isTouchDevice } from "../shell/touch";
 import { AsmLanguage } from "./asm";
 import { CmpLanguage } from "./cmp";
 import { JackLanguage } from "./jack";
@@ -20,7 +21,8 @@ const SNIPPETS = {
 
 let lock = false;
 export async function registerLanguages() {
-  if (lock) return;
+  // Touch devices use CodeMirror; importing the Monaco loader would fetch it.
+  if (lock || isTouchDevice()) return;
   lock = true;
   const { loader } = await import("@monaco-editor/react");
   const { languages } = await loader.init();
@@ -36,6 +38,8 @@ export async function registerLanguages() {
 }
 
 export async function reloadHdlLanguage() {
+  // CodeMirror reads HdlLanguage.chips while highlighting.
+  if (isTouchDevice()) return;
   const { loader } = await import("@monaco-editor/react");
   const { languages } = await loader.init();
   languages.setMonarchTokensProvider("hdl", HdlLanguage);

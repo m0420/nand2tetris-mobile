@@ -21,6 +21,7 @@ import {
   createAndStoreLocalAdapterInIndexedDB,
   removeLocalAdapterFromIndexedDB,
 } from "./base/indexDb.js";
+import type { MirrorFileSystemAdapter } from "./mirror.js";
 
 export type StatusSeverity = "SUCCESS" | "WARNING" | "ERROR" | "INFO";
 
@@ -38,8 +39,13 @@ export interface BaseContext {
   loadFs: Action<void>;
 }
 
-export function useBaseContext(): BaseContext {
-  const localAdapter = useMemo(() => new LocalStorageFileSystemAdapter(), []);
+// `mirror` backs up the localStorage files elsewhere; get it from
+// `MirrorFileSystemAdapter.open` before rendering.
+export function useBaseContext(mirror?: MirrorFileSystemAdapter): BaseContext {
+  const localAdapter = useMemo(
+    () => mirror ?? new LocalStorageFileSystemAdapter(),
+    [mirror],
+  );
   const [fs, setFs] = useState(new FileSystem(localAdapter));
   const [root, setRoot] = useState<string>();
 
@@ -153,6 +159,22 @@ export function useBaseContext(): BaseContext {
     },
     [],
   );
+
+  useEffect(() => {
+    if (!mirror) return;
+    const unsubscribe = mirror.onError((message) =>
+      setStatus({ message, severity: "ERROR" }),
+    );
+    // iOS may end a backgrounded app before the debounce has run.
+    const flush = () => {
+      if (document.visibilityState === "hidden") mirror.flush();
+    };
+    document.addEventListener("visibilitychange", flush);
+    return () => {
+      unsubscribe();
+      document.removeEventListener("visibilitychange", flush);
+    };
+  }, [mirror, setStatus]);
 
   return {
     fs,

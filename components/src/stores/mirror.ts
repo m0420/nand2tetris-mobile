@@ -1,0 +1,209 @@
+// Keeps a copy of every file below /projects in a second file system, because
+// iOS may evict the WebView's localStorage.
+import {
+  FileSystem,
+  RecordFileSystemAdapter,
+  Stats,
+} from "@davidsouther/jiffies/fs.ts";
+
+// The mirror's `stat` should report when a file was last modified, in
+// milliseconds since the epoch. Without it, a change the app has not mirrored
+// yet wins over the mirrored file.
+export type MirrorStats = Stats & { mtime?: number };
+
+const ROOT = "/projects";
+// web/src/versions.ts keeps the version of the project files here. Restored
+// files without it would be migrated, and so overwritten, again.
+const VERSION_KEY = "version";
+const VERSION_FILE = `${ROOT}/.version`;
+// Storage key prefix holding when a file changed that the mirror doesn't have yet.
+const CHANGED = "mirror:";
+const DEBOUNCE_MS = 500;
+
+async function listFiles(
+  fs: Pick<FileSystem, "scandir">,
+  dir: string,
+): Promise<string[]> {
+  const files: string[] = [];
+  for (const entry of await fs.scandir(dir)) {
+    const path = `${dir}/${entry.name}`;
+    if (entry.isDirectory()) files.push(...(await listFiles(fs, path)));
+    else files.push(path);
+  }
+  return files;
+}
+
+/**
+ * The localStorage file system, with every change copied to `target`. Nothing
+ * is ever removed from `target`.
+ */
+export class MirrorFileSystemAdapter extends RecordFileSystemAdapter {
+  private timers = new Map<string, ReturnType<typeof setTimeout>>();
+  private queue: Promise<void> = Promise.resolve();
+  // Files and folders whose mirrored content could not be read. They are not
+  // written to, so that content survives.
+  private blocked: string[] = [];
+  private localAtStart = new Set<string>();
+  private listener?: (message: string) => void;
+  private lastError?: string;
+
+  private constructor(
+    private target: FileSystem,
+    private storage: Record<string, string>,
+  ) {
+    super(storage);
+  }
+
+  /**
+   * Brings storage and `target` in line, then returns the adapter. Await this
+   * before anything reads or writes the files. It does not reject; problems are
+   * reported to `onError`.
+   *
+   * `target.writeFile` must create missing parent folders.
+   */
+  static async open(
+    target: FileSystem,
+    storage: Record<string, string> = localStorage,
+  ): Promise<MirrorFileSystemAdapter> {
+    const mirror = new MirrorFileSystemAdapter(target, storage);
+    await mirror.restore().catch((e) => {
+      mirror.blocked.push(ROOT);
+      mirror.report("Could not read the file mirror", e);
+    });
+    return mirror;
+  }
+
+  /** Reports the latest problem, if any, and all later ones. */
+  onError(listener: (message: string) => void): () => void {
+    this.listener = listener;
+    if (this.lastError) listener(this.lastError);
+    return () => {
+      this.listener = undefined;
+    };
+  }
+
+  /** Writes pending changes now, without waiting for the debounce. */
+  flush(): Promise<void> {
+    for (const [path, timer] of this.timers) {
+      clearTimeout(timer);
+      this.enqueue(path);
+    }
+    return this.queue;
+  }
+
+  override async writeFile(path: string, contents: string): Promise<void> {
+    // Saving unchanged content must not count as newer than the mirror.
+    const unchanged = this.storage[path] === contents;
+    await super.writeFile(path, contents);
+    if (!unchanged) this.changed(path);
+  }
+
+  override async copyFile(from: string, to: string): Promise<void> {
+    await super.copyFile(from, to);
+    this.changed(to);
+  }
+
+  override async rm(path: string): Promise<void> {
+    await super.rm(path);
+    delete this.storage[CHANGED + path];
+  }
+
+  private async restore(): Promise<void> {
+    const local = await listFiles(this, ROOT);
+    this.localAtStart = new Set(local);
+    // Fails if the folder exists, which is fine; reading it must not fail.
+    await this.target.mkdir(ROOT).catch(() => undefined);
+    const mirrored = new Set(await listFiles(this.target, ROOT));
+
+    for (const path of new Set([...local, ...mirrored])) {
+      // Hidden files are ours (the version) or the system's.
+      if (path.includes("/.")) continue;
+      try {
+        if (mirrored.has(path)) await this.reconcile(path);
+        else this.schedule(path);
+      } catch (e) {
+        this.blocked.push(path);
+        this.report(`Could not restore ${path}`, e);
+      }
+    }
+
+    if (this.storage[VERSION_KEY] === undefined && mirrored.has(VERSION_FILE)) {
+      this.storage[VERSION_KEY] = await this.target.readFile(VERSION_FILE);
+    }
+
+    // A restore into empty storage that is incomplete may be followed by the
+    // app writing fresh project files. None of those may reach the mirror.
+    if (this.blocked.length > 0 && local.length === 0) this.blocked.push(ROOT);
+  }
+
+  // The newer side wins. A file without a pending change is as it was last
+  // mirrored, so a different mirrored file is the newer one.
+  private async reconcile(path: string): Promise<void> {
+    const ours = this.storage[path];
+    const theirs = await this.target.readFile(path);
+    if (ours !== theirs) {
+      const changedAt = this.storage[CHANGED + path];
+      if (ours !== undefined && changedAt !== undefined) {
+        const { mtime = 0 }: MirrorStats = await this.target.stat(path);
+        if (mtime <= Number(changedAt)) return this.schedule(path);
+      }
+      await super.writeFile(path, theirs);
+    }
+    delete this.storage[CHANGED + path];
+  }
+
+  private isBlocked(path: string): boolean {
+    return this.blocked.some((b) => path === b || path.startsWith(`${b}/`));
+  }
+
+  private changed(path: string): void {
+    if (!path.startsWith(`${ROOT}/`)) return;
+    // A file that could not be restored must not count as newer than its
+    // mirrored copy.
+    if (!this.isBlocked(path) || this.localAtStart.has(path)) {
+      try {
+        this.storage[CHANGED + path] = String(Date.now());
+      } catch (e) {
+        this.report(`Could not record the change to ${path}`, e);
+      }
+    }
+    this.schedule(path);
+  }
+
+  private schedule(path: string): void {
+    clearTimeout(this.timers.get(path));
+    this.timers.set(
+      path,
+      setTimeout(() => this.enqueue(path), DEBOUNCE_MS),
+    );
+  }
+
+  // One write at a time, so an older content never lands after a newer one.
+  private enqueue(path: string): void {
+    this.timers.delete(path);
+    this.queue = this.queue
+      .then(() => this.push(path))
+      .catch((e) => this.report(`Could not mirror ${path}`, e));
+  }
+
+  private async push(path: string): Promise<void> {
+    const content = this.storage[path];
+    if (content === undefined || this.isBlocked(path)) return;
+    await this.target.writeFile(path, content);
+    if (this.storage[path] === content) delete this.storage[CHANGED + path];
+    // Changed during the write: keep it newer than what just landed.
+    else this.storage[CHANGED + path] = String(Date.now());
+
+    const version = this.storage[VERSION_KEY];
+    if (version !== undefined) {
+      await this.target.writeFile(VERSION_FILE, version);
+    }
+  }
+
+  private report(what: string, cause: unknown): void {
+    const reason = cause instanceof Error ? cause.message : String(cause);
+    this.lastError = `${what}: ${reason}`;
+    console.warn(this.lastError);
+    this.listener?.(this.lastError);
+  }
+}

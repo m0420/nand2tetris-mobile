@@ -1,4 +1,9 @@
-// Regression tests for nand2tetris/web-ide#592 (stored directory handle permission).
+// Regression tests for nand2tetris/web-ide#592 (stored directory handle permission),
+// and for the file mirror.
+import {
+  FileSystem,
+  RecordFileSystemAdapter,
+} from "@davidsouther/jiffies/fs.ts";
 import { act, renderHook } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -27,6 +32,7 @@ vi.mock("./base/indexDb.js", () => ({
 }));
 
 import { useBaseContext } from "./base.context.js";
+import { MirrorFileSystemAdapter } from "./mirror.js";
 
 describe("#592 stored handle permission flow", () => {
   beforeEach(() => {
@@ -68,5 +74,51 @@ describe("#592 stored handle permission flow", () => {
     });
     // An ungranted handle must not become fs (getDirectoryHandle would throw).
     expect(result.current.localFsRoot).toBeUndefined();
+  });
+});
+
+describe("file mirror", () => {
+  const path = "/projects/01/And.hdl";
+
+  beforeEach(() => {
+    delete (window as unknown as Record<string, unknown>).showDirectoryPicker;
+    localStorage.clear();
+  });
+
+  it("without a mirror target, only localStorage is used", async () => {
+    const { result } = renderHook(() => useBaseContext());
+
+    await act(() => result.current.fs.writeFile(path, "and"));
+
+    expect({ ...localStorage }).toEqual({ [path]: "and" });
+    expect(result.current.status.message).toBe("");
+  });
+
+  it("with a mirror, restores, writes on hide and reports errors", async () => {
+    const files: Record<string, string> = { [path]: "mirrored" };
+    const target = new RecordFileSystemAdapter(files);
+    const mirror = await MirrorFileSystemAdapter.open(new FileSystem(target));
+    const { result } = renderHook(() => useBaseContext(mirror));
+    const hide = () =>
+      act(async () => {
+        vi.spyOn(document, "visibilityState", "get").mockReturnValue("hidden");
+        document.dispatchEvent(new Event("visibilitychange"));
+      });
+
+    expect(await result.current.fs.readFile(path)).toBe("mirrored");
+    await act(() => result.current.fs.writeFile(path, "changed"));
+    await hide();
+    expect(files[path]).toBe("changed");
+
+    vi.spyOn(console, "warn").mockImplementation(() => undefined);
+    vi.spyOn(target, "writeFile").mockRejectedValue(new Error("disk full"));
+    await act(() => result.current.fs.writeFile(path, "again"));
+    await hide();
+    expect(result.current.status).toEqual({
+      message: `Could not mirror ${path}: disk full`,
+      severity: "ERROR",
+    });
+    expect(localStorage.getItem(path)).toBe("again");
+    vi.restoreAllMocks();
   });
 });

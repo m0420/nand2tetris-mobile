@@ -72,10 +72,8 @@ const LAYERS = {
   "123": [
     ...chars(48, 57), // digits
     ...chars(33, 47),
-    ...chars(58, 64),
-    ...chars(91, 96),
-    ...chars(123, 126),
   ],
+  "#+=": [...chars(58, 64), ...chars(91, 96), ...chars(123, 126)],
   More: [
     ...Array.from({ length: 12 }, (_, i) => `F${i + 1}`),
     "Home",
@@ -88,7 +86,7 @@ const LAYERS = {
 };
 type Layer = keyof typeof LAYERS;
 // Object.keys would put "123" first.
-const LAYER_NAMES: Layer[] = ["ABC", "123", "More"];
+const LAYER_NAMES: Layer[] = ["ABC", "123", "#+=", "More"];
 
 const CONTROL_KEYS = [
   "Escape",
@@ -146,8 +144,11 @@ function HackKeys({
     </button>
   );
 
+  // Low enough for a sheet that leaves the Hack screen visible: one row of
+  // control keys, then the layout switches and at most 26 keys in four rows.
   return (
     <>
+      <div className="hack-keys">{CONTROL_KEYS.map(holdKey)}</div>
       <div className="hack-keys">
         {LAYER_NAMES.map((name) => (
           <button
@@ -175,13 +176,10 @@ function HackKeys({
             a/A
           </button>
         )}
-      </div>
-      <div className="hack-keys">
         {LAYERS[layer].map((key) =>
           holdKey(layer === "ABC" && lowercase ? key.toLowerCase() : key),
         )}
       </div>
-      <div className="hack-keys">{CONTROL_KEYS.map(holdKey)}</div>
     </>
   );
 }
@@ -240,6 +238,7 @@ export const Keyboard = ({
       {open && (
         <Sheet
           title="Hack keyboard"
+          modal={false}
           onClose={() => {
             release();
             setOpen(false);

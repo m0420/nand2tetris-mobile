@@ -3,6 +3,11 @@ import "./public/touch.css";
 
 export interface SheetProps {
   title: string;
+  /**
+   * False: the sheet stays low and the page above it stays usable. Defaults to
+   * true.
+   */
+  modal?: boolean;
   /** The sheet was closed by any of its ways out. */
   onClose: () => void;
   children: ReactNode;

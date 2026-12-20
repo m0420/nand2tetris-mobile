@@ -127,6 +127,44 @@ describe("Fokus", () => {
     },
   );
 
+  it("sperrt mit modal={false} nichts und bleibt beim Druck daneben offen", () => {
+    const daneben = vi.fn();
+    function Frei() {
+      const [offen, setOffen] = useState(false);
+      return (
+        <>
+          <button type="button" onClick={() => setOffen(true)}>
+            Parts
+          </button>
+          <button type="button" onClick={daneben}>
+            Run
+          </button>
+          <Blatt
+            id="tasten"
+            titel="Keys"
+            modal={false}
+            offen={offen}
+            onSchliessen={() => setOffen(false)}
+          >
+            keys
+          </Blatt>
+        </>
+      );
+    }
+    zeige(<Frei />);
+    klick("Parts");
+    expect(screen.getByRole("heading", { name: "Keys" })).toHaveFocus();
+    expect(screen.getByRole("dialog")).not.toHaveAttribute("aria-modal");
+    expect(gesperrt()).toHaveLength(0);
+    expect(document.querySelector("[data-abdeckung], [data-kante]")).toBeNull();
+    klick("Run");
+    expect(daneben).toHaveBeenCalled();
+    expect(ebenenOffen()).toHaveLength(1);
+    klick("Done");
+    expect(ebenenOffen()).toHaveLength(0);
+    expect(ausloeserKnopf()).toHaveFocus();
+  });
+
   it("öffnet bei doppeltem Druck genau eine Ebene", () => {
     zeige(<Seite />);
     klick("Parts");

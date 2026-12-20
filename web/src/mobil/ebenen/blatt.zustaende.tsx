@@ -13,10 +13,12 @@ const LANG = Array.from({ length: 30 }, (_, i) => `${i + 1}. ${KURZ}`);
 function MitKnopf({
   id,
   offenAmAnfang,
+  modal,
   children,
 }: {
   id: string;
   offenAmAnfang: boolean;
+  modal?: boolean;
   children: ReactNode;
 }) {
   const [offen, setOffen] = useState(offenAmAnfang);
@@ -28,6 +30,7 @@ function MitKnopf({
         titel={TITEL}
         offen={offen}
         onSchliessen={() => setOffen(false)}
+        modal={modal}
       >
         {children}
       </Blatt>
@@ -67,6 +70,14 @@ export const zustaende = [
             {zeile}
           </Text>
         ))}
+      </MitKnopf>
+    ),
+  },
+  {
+    id: "nichtmodal-geschlossen",
+    darstellung: (
+      <MitKnopf id="katalog-blatt-frei" offenAmAnfang={false} modal={false}>
+        <Text als="p">{KURZ}</Text>
       </MitKnopf>
     ),
   },

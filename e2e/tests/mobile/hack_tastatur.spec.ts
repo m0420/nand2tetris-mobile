@@ -10,7 +10,6 @@ const settled = (page: Page) => page.waitForTimeout(400);
 
 /** Jumps to the address in the RAM panel and returns its value cell. */
 async function ramCell(page: Page, address: number) {
-  await page.goto("cpu");
   await page.getByRole("tab", { name: "RAM", exact: true }).tap();
   const ram = page.locator("article.panel.memory.RAM");
   const field = ram.getByRole("textbox", { name: "Address" });
@@ -46,32 +45,48 @@ const tooSmall = (sheet: Locator) =>
   );
 
 test("Hack-Tastatur: halten schreibt 65, loslassen 0", async ({ page }) => {
-  const value = await ramCell(page, KEYBOARD_ADDRESS);
-  await expect(value).toHaveText(/^0\s*$/);
+  await page.goto("cpu");
   await page.getByRole("tab", { name: "Screen", exact: true }).tap();
   await page.getByRole("button", { name: "Keyboard", exact: true }).tap();
   const sheet = page.getByRole("dialog");
   await settled(page);
 
+  // The Hack screen stays visible above the sheet.
+  const screen = await page.locator("canvas").boundingBox();
+  const low = await sheet.boundingBox();
+  if (!screen || !low) throw new Error("screen or sheet is not visible");
+  expect(screen.y).toBeGreaterThanOrEqual(0);
+  expect(screen.y + screen.height).toBeLessThanOrEqual(low.y);
+
+  for (const layer of ["ABC", "123", "#+=", "More"]) {
+    await sheet.getByRole("button", { name: layer, exact: true }).tap();
+    expect(await tooSmall(sheet.locator(".hack-keys")), layer).toEqual([]);
+    // Nothing to scroll: held keys could not be used to scroll.
+    expect(
+      await sheet
+        .locator(".hack-keys")
+        .first()
+        .evaluate((keys) => {
+          const box = keys.parentElement as HTMLElement;
+          return box.scrollHeight - box.clientHeight;
+        }),
+      layer,
+    ).toBe(0);
+  }
+  await sheet.getByRole("button", { name: "ABC", exact: true }).tap();
+
+  // The page stays usable: watch the keyboard word while typing.
+  const value = await ramCell(page, KEYBOARD_ADDRESS);
+  await expect(value).toHaveText(/^0\s*$/);
   await sheet.getByRole("button", { name: "A", exact: true }).hover();
   await page.mouse.down();
-  // The sheet locks the page and a hidden memory list starts over at 0, so
-  // show the RAM panel again underneath, while the key stays down.
-  await page.getByRole("tab", { name: "RAM", exact: true }).dispatchEvent("click");
-  await page
-    .locator("article.panel.memory.RAM button[type=submit]")
-    .dispatchEvent("click");
   await expect(value).toHaveText(/^65\s*$/);
   await page.mouse.up();
   await expect(value).toHaveText(/^0\s*$/);
-
-  for (const layer of ["ABC", "123", "More"]) {
-    await sheet.getByRole("button", { name: layer, exact: true }).tap();
-    expect(await tooSmall(sheet.locator(".hack-keys")), layer).toEqual([]);
-  }
 });
 
 test("Ein 16-Bit-Wert: Bitzeile, Zahlenfeld, Fertig", async ({ page }) => {
+  await page.goto("cpu");
   const value = await ramCell(page, 3);
   await value.locator("div").tap();
   const sheet = page.getByRole("dialog");

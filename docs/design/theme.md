@@ -60,6 +60,7 @@ Kontrast (alle Werte aus `kontrast.mjs`): Text mindestens 4,5:1 auf den Flächen
 | Code | SF Mono (`ui-monospace`) | 16 / 24 | 400, Schlüsselwörter 600 | Editor, Signaturen, Tabellenwerte |
 | Ziffern | SF Mono, Tabellenziffern | 15 / 20 | 500 | Wahrheitstabelle, Testtabelle |
 
+- Tokens in `tokens.json` unter `type`, in Tabellenreihenfolge: `title-large`, `title`, `title-small`, `reading`, `body`, `callout`, `footnote`, `group`, `code`, `digits`; dazu `code-gutter` (SF Mono 13 / 24, Zeilennummern im Editor).
 - New York trägt die Stimme des Lehrbuchs (Titel, Spezifikation, Kommentare kursiv im Code). SF Pro trägt die Bedienung, SF Mono den Code. Keine weitere Schrift.
 - Alle Größen außer Code folgen Dynamic Type (Body = 17 pt bei Standardgröße). Code hat eine eigene Einstellung (14 bis 22 pt, Standard 16), damit iOS bei Eingabe nicht zoomt und lange Zeilen lesbar bleiben.
 - Titel mit Laufweite −0,02 em, nie enger.
@@ -72,6 +73,10 @@ Kontrast (alle Werte aus `kontrast.mjs`): Text mindestens 4,5:1 auf den Flächen
 - Radien: Bedienelemente 10, Bausteine und Karten 14, Blätter oben 22, Kapseln voll rund.
 - Tiefe: Blätter und schwebende Kapseln tragen einen weichen Schatten (`0 -2 24 rgba(28,35,51,.10)` hell, `0 -2 24 rgba(0,0,0,.45)` dunkel). Bausteine haben nur einen Rand (1,5 pt Tinte), keinen Schatten. Nie Rand und Schatten zugleich.
 - Ziele mindestens 44 × 44 pt; die Tasten der Tastaturzeile 40 × 44 mit 4 pt Abstand.
+- Striche (`stroke`): Haarlinie 0,5, Baustein-Rand 1,5 (bei erhöhtem Kontrast 2), Draht 0 = 1,5, „zuletzt geöffnet“ 2,5, Draht 1 = 3, Symbole 1,75.
+- Schatten (`shadow`): `sheet` für Blätter, `float` (`0 8 28`, hell 16 %, dunkel 50 %) für schwebende Karten und die Fokus-Kapsel.
+- Maße (`size`): Navigationsleiste 44, Tab-Leiste 49 plus 34 Home-Indikator, Tastaturzeile 48 mit „Bauteil +“ 76 breit, Werkzeugleiste 52, Segment 32, Baustein 76, Weiter-Karte 64, Nand-Zeile 56, Blatt-Stufen 96 / 46 % der Höhe / bis 59 unter die Oberkante, Griff 36 × 5, Symbole 15 / 22 / 26 (Tab-Leiste).
+- Deckkraft (`opacity`): Abschluss-Moment liegt auf Papier mit 92 %, Leisten mit Unschärfe auf Papier mit 88 %.
 
 ## Symbole
 
@@ -89,7 +94,7 @@ Grundsatz: Bewegung zeigt Ursache und Wirkung, startet aus einem sichtbaren Zust
 | `ui` | 220 ms | Segmentwechsel, Randnotiz, Menüs |
 | `sheet` | 380 ms | Blattstufen (in der App: Feder, Dämpfung 1) |
 | `row-write` | 60 ms je Zeile | Wahrheitstabelle schreibt sich (Maske von links nach rechts) |
-| `row-stagger-few`, `row-stagger` | 120 ms je Zeile bis 8 Zeilen, darüber 30 ms; höchstens 1,5 s | Testzeilen werden nacheinander geprüft und grün |
+| `row-stagger`, `row-stagger-long`, `row-stagger-threshold`, `row-stagger-max` | Hat der Test höchstens 8 Zeilen, 120 ms je Zeile; hat er mehr, 30 ms je Zeile. Der ganze Lauf dauert höchstens 1500 ms; bei mehr als 50 Zeilen schrumpft der Abstand auf 1500 ms ÷ Zeilenzahl | Testzeilen werden nacheinander geprüft und grün |
 | `signal-step` | 70 ms je Schaltplan-Stufe, höchstens 600 ms | Signal läuft durch die Drähte |
 | `stamp` | 500 ms | Chip wird gestempelt (1,08 → 1,0, Tinte füllt von unten) |
 | `celebrate` | 900 ms | Tintenlinien des Abschluss-Moments, Busleitung bei Kapitelende |
@@ -150,6 +155,38 @@ Maße für Daumenbedienung, als Gruppe `touch` in [tokens.json](tokens.json). L�
 ## Barrierefreiheit
 
 - WCAG 2.2 AA für Kontrast (siehe oben), Zielgrößen 44 pt (strenger als AA 2.5.8).
-- „Kontrast erhöhen“ (iOS): `--rule` und `--signal-0` rücken näher an `--ink` (hell `#A79C83` bzw. `#5E6470`, dunkel `#4A5163` bzw. `#8A90A0`), Ränder der Bausteine 2 pt.
-- Fokusring für externe Tastaturen und Schaltersteuerung: 3 pt `--blue` mit 2 pt Abstand, Radius des Elements.
+- „Kontrast erhöhen“ (iOS): `--rule` und `--signal-0` rücken näher an `--ink` (hell `#A79C83` bzw. `#5E6470`, dunkel `#4A5163` bzw. `#8A90A0`; Token `color-more`), Ränder der Bausteine 2 pt (`stroke.part-more`). `kontrast.mjs` prüft beide Varianten.
+- Fokusring für externe Tastaturen und Schaltersteuerung: 3 pt `--blue` mit 2 pt Abstand, Radius des Elements (`size.focus-width`, `size.focus-offset`).
+- Große Schrift bis AX5: siehe nächster Abschnitt.
 - Textauswahl und Cursor: Cursor `--blue`, Auswahl `--blue-wash`.
+
+## Große Schrift (Dynamic Type bis AX5)
+
+Die App folgt der iOS-Textgröße bis AX5. Maßstab ist die Body-Größe: 17 pt bei Standard, 23 pt bei xxxL, 53 pt bei AX5 (`dynamic-type`). Ab 23 pt gilt das AX-Layout.
+
+**Was wächst.** Alle Textrollen außer `code` und `code-gutter` wachsen im Verhältnis zu Body. Abstände, Radien und Striche bleiben; Innenabstände von Textflächen wachsen mit dem Text. Zielflächen werden nie kleiner als 44 pt.
+
+**Leisten** (Navigationsleiste, Tab-Leiste, Segment, Tastaturzeile, Werkzeugleiste des Schaltplans) wachsen höchstens auf das 1,35-Fache (`dynamic-type.bar-max-scale`), wie bei iOS:
+
+| Leiste | Standard | höchstens |
+|---|---|---|
+| Navigationsleiste | 44 | 59 |
+| Tab-Leiste (ohne Home-Indikator) | 49 | 66 |
+| Segment | 32 | 43 |
+| Tastaturzeile, Tasten | 48, Tasten 40 × 44 | 65, Tasten 54 × 59 |
+| Werkzeugleiste | 52 | 70 |
+
+Darüber zeigt **langer Druck** (500 ms) auf ein Element einer Leiste ein großes Popup in der Bildschirmmitte: Symbol und Beschriftung in der aktuellen Body-Größe. Loslassen löst das Element aus, Wegziehen bricht ab (wie die iOS-Großansicht). Damit langer Druck in Leisten frei ist, entfallen bei AX dort die Zweitbelegungen: „Testen“ steht ohnehin als eigene Taste ▶ in der Tastaturzeile, und „Ausrücken“ bekommt eine eigene Taste ⇤ neben ⇥. „Bauteil +“ zeigt bei AX nur das Symbol; die Beschriftung steht im Popup und für VoiceOver.
+
+**Platine** wird bei AX zur Liste: eine Zeile je Chip in voller Breite, links ein Mini-Baustein von 44 pt mit dem Zustand (gefüllt = gebaut, Korrekturpunkt = Abweichung, Punkt = zuletzt geöffnet), rechts der Name in Body und darunter der Zustand als Fußnote („gebaut“, „offen“, „weicht ab“, „als Nächstes“). Chipnamen werden nie getrennt; reicht die Breite nicht, bricht der Name als Ganzes in die nächste Zeile. Gruppenüberschriften, Nand-Zeile und Reihenfolge bleiben. Die Weiter-Karte stapelt: Text oben, Knopf in voller Breite darunter. Im Bauplan stehen Nummer und Titel einer Schicht übereinander.
+
+**Werkbank-Blatt.**
+- Stufe „klein“ ist so hoch wie ihr Inhalt, mindestens 96. Statuszeile und Knopf stapeln: Text oben, „▶ Testen“ in voller Breite darunter.
+- Nach einem Testlauf steigt das Blatt auf „groß“ statt auf „mittel“, weil 46 % bei AX kaum eine Zeile fassen.
+- Die Reiter Auftrag · Test · Pins sind ein Segment und folgen der Leisten-Regel.
+- Wahrheits- und Testtabelle werden zu Zeilenkarten: oben die Eingänge („a 0 · b 0“), darunter „soll 0 · dein out 1“. Die abweichende Zeile behält den Korrekturstift-Rahmen.
+- Im Reiter Pins steht der Name über der Zeile mit Taste und Wert. Eingangstasten wachsen mit, höchstens auf das 1,35-Fache (59 pt).
+
+**Schaltplan.** Er ist eine Zeichnung, kein Text. Bausteinnamen, Pin- und Drahtnamen wachsen höchstens auf das 1,35-Fache; ein Baustein wird breiter, wenn sein Name sonst nicht passt. Pinabstand, Trefferflächen und Fangradius (`touch`) bleiben. Mehr Größe gibt der Zoom: Bei AX geht er bis 300 % (`touch.zoom-max-ax`). Zusätzlich zeigt das Menü ⋯ „Als Liste“: dieselbe Liste „Bauteile und Verbindungen“, die VoiceOver nutzt, als sichtbarer Text in voller Größe, mit „Anschluss wählen“ und „Ziel wählen“ zum Verbinden.
+
+**Editor.** Er behält seine eigene Schriftgröße (14 bis 22 pt). Randnotizen folgen `callout` und stehen bei AX unter der Zeile in voller Breite statt daneben.

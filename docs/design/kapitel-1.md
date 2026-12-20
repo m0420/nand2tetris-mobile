@@ -424,5 +424,5 @@ Wischen nach links und rechts zwischen Text und Grafik gibt es nicht: Es kollidi
 - Die Grafik hat eine gleichwertige Liste für VoiceOver: „Bauteile und Verbindungen“, je Baustein seine Anschlüsse („Not 1: in verbunden mit a, out verbunden mit Draht nb“). Verbinden geht dort über „Anschluss wählen“ und „Ziel wählen“ als Aktionen im Rotor.
 - Eingänge sind für VoiceOver Schalter mit dem Wert „0“, „1“ oder „1, festgestellt“. Doppeltippen mit VoiceOver stellt fest bzw. löst; die Aktionen „Impuls“ und „Alle Eingänge lösen“ stehen im Rotor. Halten braucht man dafür nie.
 - Werte nie nur über Farbe: 1 ist dicker als 0, Ziffern stehen an Tabellen, Abweichungen tragen zusätzlich „soll“.
-- Dynamic Type: Alle Texte außerhalb des Editors folgen der Systemgröße. Der Editor hat eine eigene Schriftgröße (Einstellungen › Editor, 14 bis 22 pt).
+- Dynamic Type: Alle Texte außerhalb des Editors folgen der Systemgröße bis AX5. Der Editor hat eine eigene Schriftgröße (Einstellungen › Editor, 14 bis 22 pt). Ab xxxL gilt das AX-Layout aus [theme.md](theme.md#große-schrift-dynamic-type-bis-ax5): Platine als Liste, Leisten höchstens 1,35-fach mit Großansicht beim langen Druck, Tabellen als Zeilenkarten, Schaltplan auch „Als Liste“.
 - Bewegung reduzieren: Überblendungen statt Bewegung, keine Ausbreitungsanimation, kein Stempeln.

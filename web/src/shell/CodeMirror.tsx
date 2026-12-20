@@ -433,6 +433,13 @@ export default function CodeMirror({
         onPointerMove={gesture.onPointerMove}
         onPointerUp={gesture.onPointerUp}
         onPointerCancel={gesture.onPointerCancel}
+        // The mouse event that follows a tap would move the focus off the
+        // text and close the keyboard.
+        onMouseDown={(event) => {
+          if ((event.target as Element).closest(".cm-gutters")) {
+            event.preventDefault();
+          }
+        }}
         onContextMenu={(event) => {
           if ((event.target as Element).closest(".cm-gutters")) {
             event.preventDefault();

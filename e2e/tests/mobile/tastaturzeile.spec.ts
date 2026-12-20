@@ -97,3 +97,38 @@ test("Tastaturzeile: Zeilenmenü über die Zeilennummer", async ({ page }) => {
   await expect(menu).toHaveCount(0);
   await expect(line(page, "IN a, b;")).toHaveCount(2);
 });
+
+test("Tastaturzeile: die Zeilennummer antippen lässt die Tastatur offen", async ({
+  page,
+}) => {
+  await openXor(page);
+  await line(page, "PARTS:").tap({ position: { x: 200, y: 10 } });
+  await expect(row(page)).toBeVisible();
+
+  await lineNumber(page, "10").tap();
+
+  await expect(hdl(page)).toBeFocused();
+  await expect(row(page)).toBeVisible();
+  await expect
+    .poll(() => page.evaluate(() => getSelection()?.toString().trim()))
+    .toBe("IN a, b;");
+});
+
+test("Tastaturzeile: Alles auswählen auch mit Randnotiz am Ende", async ({
+  page,
+}) => {
+  await openXor(page);
+  await line(page, "PARTS:").tap({ position: { x: 200, y: 10 } });
+  await page.keyboard.press("Enter");
+  // Ohne „;“ steht die Notiz unter der letzten Zeile.
+  await page.keyboard.type("Not(in=a, out=out)");
+  await expect(page.locator(".cm-margin-note")).toBeVisible();
+
+  const gewaehlt = await page.evaluate(() => {
+    document.execCommand("selectAll");
+    return getSelection()?.toString() ?? "";
+  });
+
+  expect(gewaehlt).toContain("CHIP Xor");
+  expect(gewaehlt).toContain("Not(in=a, out=out)");
+});

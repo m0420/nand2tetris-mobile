@@ -68,7 +68,10 @@ const SCHLIESSWEGE: Record<
   (page: Page, hinten: { x: number; y: number }) => Promise<void>
 > = {
   async Wischen(page) {
-    const titel = await mitte(page.getByRole("dialog").getByRole("heading"));
+    // Die Überschrift im Kopf; Listen darunter haben eigene.
+    const titel = await mitte(
+      page.getByRole("dialog").getByRole("heading", { level: 2 }),
+    );
     const hoehe = page.viewportSize()?.height ?? 0;
     await ziehe(page, titel, { x: titel.x, y: hoehe - 1 });
   },

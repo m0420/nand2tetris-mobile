@@ -183,6 +183,15 @@ describe("Bauteil-Blatt", () => {
     );
   });
 
+  it("Reihenfolge: Überschriften nennen die Herkunft, ohne umzusortieren", async () => {
+    render(blatt([...allowedParts("01", "Xor"), "Mine"]), { wrapper });
+    await screen.findByText("Nand(a= , b= , out= );");
+
+    expect(
+      screen.getAllByRole("heading", { level: 3 }).map((h) => h.textContent),
+    ).toEqual(["Built in", "Chapter 1", "Your own"]);
+  });
+
   it("setzt die Signatur mit leeren Anschlüssen ein", async () => {
     const onWahl = vi.fn();
     render(blatt(allowedParts("01", "Xor"), onWahl), { wrapper });

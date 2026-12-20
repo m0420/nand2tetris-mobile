@@ -27,6 +27,19 @@ export function allowedParts(project: string, current?: string): string[] {
   return [...course, ...custom].filter((name) => name !== current);
 }
 
+/** The chapter a course chip belongs to, a built in chip, or the user's own. */
+export function partGroup(name: string): number | "builtin" | "own" {
+  if (
+    Object.values(BUILTIN_CHIP_PROJECTS).some((list) => list.includes(name))
+  ) {
+    return "builtin";
+  }
+  const project = Object.entries(CHIP_PROJECTS).find(([, list]) =>
+    list.includes(name),
+  );
+  return project ? Number(project[0]) : "own";
+}
+
 /** The chip's interface with every connection left empty. */
 export async function partSignature(name: string): Promise<string> {
   if (!hasBuiltinChip(name)) return HdlSignatures[name];

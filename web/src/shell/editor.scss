@@ -135,6 +135,10 @@
     color: var(--farbe-coral);
     font: 13px / 18px var(--schrift-text);
     white-space: pre-wrap;
+    // A note below the last line is a block that cannot be edited; if it can be
+    // selected, WebKit's "Select All" comes up empty.
+    -webkit-user-select: none;
+    user-select: none;
   }
 
   // The textbook set of colors (kapitel-1.md 2.1).

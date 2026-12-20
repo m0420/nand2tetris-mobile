@@ -44,7 +44,7 @@ interface CompileInput {
 export const Chip = () => {
   const { setStatus, localFsRoot } = useContext(BaseContext);
   const { stores, setTool } = useContext(PageContext);
-  const { tracking, filePicker } = useContext(AppContext);
+  const { filePicker } = useContext(AppContext);
   const { state, actions, dispatch } = stores.chip;
 
   const [hdl, setHdl] = useStateInitializer(state.files.hdl);
@@ -107,19 +107,9 @@ export const Chip = () => {
     setTool("chip");
   }, [setTool]);
 
-  useEffect(() => {
-    tracking.trackPage("/chip");
-  }, [tracking]);
-
-  useEffect(() => {
-    tracking.trackEvent("action", "setProject", state.controls.project);
-    tracking.trackEvent("action", "setChip", state.controls.chipName);
-  }, []);
-
   const doEval = useCallback(() => {
     actions.eval();
-    tracking.trackEvent("action", "eval");
-  }, [actions, tracking]);
+  }, [actions]);
 
   const compile = useRef<(files?: Partial<CompileInput>) => void>(
     () => undefined,
@@ -172,10 +162,8 @@ export const Chip = () => {
     () => ({
       toggle() {
         actions.clock();
-        tracking.trackEvent("action", "toggleClock");
       },
       reset() {
-        tracking.trackEvent("action", "resetClock");
         actions.reset();
       },
     }),

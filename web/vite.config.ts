@@ -2,7 +2,6 @@ import { getCatalogs } from "@lingui/cli/api";
 import { getConfig } from "@lingui/conf";
 import { lingui } from "@lingui/vite-plugin";
 import react from "@vitejs/plugin-react-swc";
-import { fileURLToPath } from "node:url";
 import { defineConfig, type Plugin } from "vite";
 import { VitePWA } from "vite-plugin-pwa";
 import { linguiSwcPlugin } from "./src/lingui.swc";
@@ -26,15 +25,6 @@ function linguiExtract(): Plugin {
 // served from the root and work offline without a service worker.
 export default defineConfig(({ mode }) => ({
   base: mode === "ios" ? "/" : "/web-ide/",
-  // The iOS build leaves out Google Analytics: react-ga4 becomes a no-op.
-  resolve: {
-    alias:
-      mode === "ios"
-        ? {
-            "react-ga4": fileURLToPath(new URL("./src/ga-disabled.ts", import.meta.url)),
-          }
-        : {},
-  },
   plugins: [
     react({
       plugins: [linguiSwcPlugin],

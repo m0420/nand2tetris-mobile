@@ -74,7 +74,7 @@ export const TestPanel = ({
   onResult?: () => void;
 }) => {
   const { fs, setStatus } = useContext(BaseContext);
-  const { filePicker, tracking } = useContext(AppContext);
+  const { filePicker } = useContext(AppContext);
 
   const [showHighlight, setShowHighlight] = useState(true);
   const runner = useRef<Timer | undefined>(undefined);
@@ -106,13 +106,6 @@ export const TestPanel = ({
       runner.current?.stop();
     };
   }, [baseRunner]);
-
-  const setSelectedTestTab = useCallback(
-    (tab: "tst" | "cmp" | "out" | "diff") => {
-      tracking.trackEvent("tab", "change", tab);
-    },
-    [tracking],
-  );
 
   const [skipWarning, setSkipWarning] = useState(false);
   const editDialog = useDialog();
@@ -279,7 +272,7 @@ export const TestPanel = ({
       }
     >
       <TabList tabIndex={{ value: tab, set: setTab }}>
-        <Tab title={t`Test Script`} onSelect={() => setSelectedTestTab("tst")}>
+        <Tab title={t`Test Script`}>
           <Editor
             value={tst}
             path={`${tstName ?? "test"}.tst`}
@@ -289,7 +282,7 @@ export const TestPanel = ({
             highlight={showHighlight ? tstHighlight : undefined}
           />
         </Tab>
-        <Tab title={t`Compare File`} onSelect={() => setSelectedTestTab("cmp")}>
+        <Tab title={t`Compare File`}>
           <Editor
             value={cmp}
             path={`${tstName ?? "test"}.cmp`}
@@ -299,7 +292,7 @@ export const TestPanel = ({
             disabled={true}
           />
         </Tab>
-        <Tab title={t`Output File`} onSelect={() => setSelectedTestTab("out")}>
+        <Tab title={t`Output File`}>
           {out == "" && (
             <p>
               <Trans>Execute test script to generate output.</Trans>
@@ -316,7 +309,7 @@ export const TestPanel = ({
             lineNumberTransform={(_) => ""}
           />
         </Tab>
-        <Tab title={t`Diff Table`} onSelect={() => setSelectedTestTab("diff")}>
+        <Tab title={t`Diff Table`}>
           <DiffTable
             cmp={cmp}
             out={out}

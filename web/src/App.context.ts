@@ -6,7 +6,6 @@ import {
   type Theme,
   writeStoredTheme,
 } from "./shell/theme_store";
-import { useTracking } from "./tracking";
 
 export function useAppContext(_fs: FileSystem = new FileSystem()) {
   const [theme, setTheme] = useState<Theme>(readStoredTheme);
@@ -17,7 +16,6 @@ export function useAppContext(_fs: FileSystem = new FileSystem()) {
 
   return {
     filePicker: useFilePicker(),
-    tracking: useTracking(),
     theme,
     setTheme,
   };
@@ -37,22 +35,6 @@ export const AppContext = createContext<ReturnType<typeof useAppContext>>({
     isOpen: false,
     suffix: undefined,
   } as ReturnType<typeof useFilePicker>,
-  tracking: {
-    canTrack: false,
-    haveAsked: false,
-    accept() {
-      return undefined;
-    },
-    reject() {
-      return undefined;
-    },
-    trackEvent() {
-      return undefined;
-    },
-    trackPage() {
-      return undefined;
-    },
-  },
   theme: "system",
   setTheme() {
     return undefined;

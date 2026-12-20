@@ -17,7 +17,6 @@ import {
   useState,
 } from "react";
 import { Link } from "react-router-dom";
-import { AppContext } from "../App.context";
 import { PageContext } from "../Page.context";
 import { Editor } from "../shell/editor";
 import { Panel } from "../shell/panel";
@@ -28,7 +27,6 @@ import "./compiler.scss";
 
 export const Compiler = () => {
   const { setStatus, canUpgradeFs } = useContext(BaseContext);
-  const { tracking } = useContext(AppContext);
   const { stores, setTool } = useContext(PageContext);
   const { state, dispatch, actions } = stores.compiler;
 
@@ -59,9 +57,8 @@ export const Compiler = () => {
   const onSelect = useCallback(
     (tab: string) => {
       dispatch.current({ action: "setSelected", payload: tab });
-      tracking.trackEvent("tab", "change", tab);
     },
-    [tracking],
+    [dispatch],
   );
 
   useEffect(() => {

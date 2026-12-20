@@ -1,0 +1,100 @@
+.blatt {
+  position: fixed;
+  inset: auto 0 0;
+  z-index: var(--ebene-sheet);
+  display: flex;
+  flex-direction: column;
+  padding-bottom: env(safe-area-inset-bottom);
+  border-radius: var(--radius-sheet) var(--radius-sheet) 0 0;
+  background: var(--farbe-sheet);
+  box-shadow: var(--schatten-sheet);
+  color: var(--farbe-ink);
+  font-family: var(--schrift-text);
+  font-size: var(--schrift-body-groesse);
+  line-height: var(--schrift-body-zeile);
+  transition: height var(--dauer-sheet) var(--kurve-ease-out);
+
+  &[data-stufe="klein"] {
+    height: var(--groesse-sheet-small);
+  }
+
+  &[data-stufe="mittel"] {
+    height: var(--groesse-sheet-medium);
+  }
+
+  &[data-stufe="gross"] {
+    height: calc(100dvh - var(--groesse-sheet-large-top));
+  }
+
+  &[data-ziehend] {
+    transition: none;
+  }
+
+  & :focus-visible {
+    outline: var(--groesse-focus-width) solid var(--farbe-blue);
+    outline-offset: var(--groesse-focus-offset);
+  }
+}
+
+.kopf {
+  flex: none;
+  touch-action: none;
+}
+
+/* Trefferfläche 44 pt hoch, sichtbar ist nur der Griff. */
+.griffKnopf {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  width: 100%;
+  height: var(--groesse-target);
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+}
+
+.griff {
+  width: var(--groesse-grab-width);
+  height: var(--groesse-grab-height);
+  border-radius: var(--radius-pill);
+  background: var(--farbe-rule);
+}
+
+.titel {
+  margin: 0;
+  padding: 0 var(--abstand-4) var(--abstand-2);
+  overflow-wrap: anywhere;
+  font-family: var(--schrift-display);
+  font-size: var(--schrift-title-groesse);
+  line-height: var(--schrift-title-zeile);
+  font-weight: var(--schrift-title-gewicht);
+  letter-spacing: var(--schrift-title-laufweite);
+}
+
+.inhalt {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: 0 var(--abstand-4) var(--abstand-4);
+}
+
+/* Unsichtbare Maßstäbe: ihre Höhe ist die der Stufen. */
+.mass {
+  position: absolute;
+  width: 0;
+  visibility: hidden;
+
+  &[data-mass="klein"] {
+    height: var(--groesse-sheet-small);
+  }
+
+  &[data-mass="mittel"] {
+    height: var(--groesse-sheet-medium);
+  }
+
+  &[data-mass="gross"] {
+    height: calc(100dvh - var(--groesse-sheet-large-top));
+  }
+}

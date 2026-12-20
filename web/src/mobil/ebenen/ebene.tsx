@@ -1,0 +1,149 @@
+// Der gemeinsame Rahmen von Blatt und Modal: Abdeckung, Fläche mit Titel und
+// Knopf, Wischen nach unten und vom linken Rand.
+import { Trans } from "@lingui/react/macro";
+import {
+  type ReactNode,
+  useContext,
+  useId,
+  useRef,
+  useState,
+  useSyncExternalStore,
+} from "react";
+import { createPortal } from "react-dom";
+import { useBesitz } from "./besitz";
+import { schliesstBlatt } from "./blatt_stufen";
+import styles from "./ebene.module.css";
+import { ausloeser, SchichtContext } from "./ebenen_wurzel";
+import type { GestenAusgang } from "./geste";
+import { type Grund, oberstes } from "./modell";
+import { ebenen } from "./speicher";
+import { useGeste } from "./use_geste";
+
+// Zurück-Wischen ohne Schwung zählt ab diesem Anteil der Breite (framework.md 6.3).
+const ZURUECK_ANTEIL = 0.35;
+
+export interface EbeneProps {
+  /** Eindeutig in der App; dieselbe `id` öffnet nur einmal. */
+  id: string;
+  offen: boolean;
+  /** Übersetzt, aus `t`; benennt die Ebene auch für VoiceOver. */
+  titel: string;
+  /** Der Stapel hat die Ebene geschlossen: `offen` auf `false` setzen. */
+  onSchliessen: (grund: Grund) => void;
+  erlaubtDarueber?: boolean;
+  children?: ReactNode;
+}
+
+export function Ebene({
+  art,
+  id,
+  offen,
+  titel,
+  onSchliessen,
+  erlaubtDarueber = false,
+  schliessKnopf = "fertig",
+  children,
+}: EbeneProps & {
+  art: "blatt" | "modal";
+  schliessKnopf?: "fertig" | "abbrechen";
+}) {
+  useBesitz(
+    id,
+    offen,
+    () => ({
+      id,
+      art,
+      ausloeser: ausloeser(),
+      erlaubtDarueber,
+      dauerhaft: false,
+    }),
+    onSchliessen,
+  );
+  const schicht = useContext(SchichtContext);
+  const stelle = useSyncExternalStore(ebenen.abonniere, () => {
+    const zustand = ebenen.zustand();
+    if (!zustand.stapel.some((e) => e.id === id)) return "weg";
+    return oberstes(zustand)?.id === id ? "oben" : "darunter";
+  });
+  const titelId = useId();
+  const flaeche = useRef<HTMLDivElement>(null);
+  const [zug, setZug] = useState(0);
+
+  const schliesse = (grund: Grund) =>
+    ebenen.sende({ art: "schliessen", id, grund });
+
+  const geste = useGeste(
+    (ziel) =>
+      ziel.closest("[data-kante]") !== null ||
+      (ziel.closest("[data-kopf]") !== null && !ziel.closest("button")),
+    (ausgang: GestenAusgang, ziel) => {
+      if (ziel.closest("[data-kante]")) {
+        if (
+          (ausgang.art === "wischen" && ausgang.richtung === "rechts") ||
+          (ausgang.art === "loslassen" &&
+            ausgang.dx > window.innerWidth * ZURUECK_ANTEIL)
+        ) {
+          schliesse("zurueck");
+        }
+        return;
+      }
+      if (ausgang.art === "ziehen") {
+        setZug(Math.max(0, ausgang.dy));
+        return;
+      }
+      setZug(0);
+      if (schliesstBlatt(ausgang, flaeche.current?.offsetHeight ?? 0)) {
+        schliesse("wischen");
+      }
+    },
+  );
+
+  if (!offen || stelle === "weg" || !schicht) return null;
+  return createPortal(
+    <div
+      className={styles.ebene}
+      data-ebene={id}
+      data-art={art}
+      inert={stelle !== "oben"}
+      {...geste}
+    >
+      <div
+        className={styles.abdeckung}
+        data-abdeckung
+        onClick={() => schliesse("abdeckung")}
+      />
+      <div
+        ref={flaeche}
+        className={styles.flaeche}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby={titelId}
+        data-animiert
+        style={zug ? { transform: `translateY(${zug}px)` } : undefined}
+      >
+        <div className={styles.kopf} data-kopf>
+          {art === "blatt" && <div className={styles.griff} />}
+          <div className={styles.zeile}>
+            <h2 id={titelId} className={styles.titel} data-titel tabIndex={-1}>
+              {titel}
+            </h2>
+            <button
+              type="button"
+              className={styles.knopf}
+              onClick={() => schliesse("knopf")}
+            >
+              {schliessKnopf === "fertig" ? (
+                <Trans>Done</Trans>
+              ) : (
+                <Trans>Cancel</Trans>
+              )}
+            </button>
+          </div>
+        </div>
+        <div className={styles.inhalt}>{children}</div>
+      </div>
+      <div className={styles.kante} data-kante />
+    </div>,
+    schicht,
+  );
+}

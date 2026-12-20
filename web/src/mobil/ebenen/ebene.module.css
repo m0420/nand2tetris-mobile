@@ -1,0 +1,144 @@
+.ebene {
+  position: fixed;
+  inset: 0;
+  z-index: var(--ebene-modal);
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+
+  &[data-art="modal"] {
+    justify-content: center;
+    padding: var(--abstand-4);
+  }
+}
+
+.abdeckung {
+  position: absolute;
+  inset: 0;
+  background: var(--farbe-paper);
+  opacity: var(--deckkraft-scrim);
+  animation: einblenden var(--dauer-ui) var(--kurve-ease-out);
+}
+
+.flaeche {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  max-height: calc(100dvh - var(--groesse-sheet-large-top));
+  background: var(--farbe-sheet);
+  color: var(--farbe-ink);
+  font-family: var(--schrift-text);
+  font-size: var(--schrift-body-groesse);
+  line-height: var(--schrift-body-zeile);
+
+  .ebene[data-art="blatt"] & {
+    padding-bottom: env(safe-area-inset-bottom);
+    border-radius: var(--radius-sheet) var(--radius-sheet) 0 0;
+    box-shadow: var(--schatten-sheet);
+    animation: aufsteigen var(--dauer-sheet) var(--kurve-ease-out);
+  }
+
+  .ebene[data-art="modal"] & {
+    border-radius: var(--radius-card);
+    box-shadow: var(--schatten-float);
+    animation: einblenden var(--dauer-ui) var(--kurve-ease-out);
+  }
+
+  & :focus-visible {
+    outline: var(--groesse-focus-width) solid var(--farbe-blue);
+    outline-offset: var(--groesse-focus-offset);
+  }
+}
+
+.kopf {
+  touch-action: none;
+}
+
+.griff {
+  width: var(--groesse-grab-width);
+  height: var(--groesse-grab-height);
+  margin: var(--abstand-2) auto 0;
+  border-radius: var(--radius-pill);
+  background: var(--farbe-rule);
+}
+
+.zeile {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--abstand-3);
+  padding: var(--abstand-2) var(--abstand-4);
+}
+
+.titel {
+  min-width: 0;
+  margin: 0;
+  overflow-wrap: anywhere;
+  font-family: var(--schrift-display);
+  font-size: var(--schrift-title-groesse);
+  line-height: var(--schrift-title-zeile);
+  font-weight: var(--schrift-title-gewicht);
+  letter-spacing: var(--schrift-title-laufweite);
+
+  /* Nur Ziel des Fokus beim Öffnen, nichts zum Bedienen: kein Ring. */
+  &:focus-visible {
+    outline: none;
+  }
+}
+
+.knopf {
+  flex: none;
+  min-width: var(--groesse-target);
+  min-height: var(--groesse-target);
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--farbe-blue);
+  font-family: var(--schrift-text);
+  font-size: var(--schrift-body-groesse);
+  line-height: var(--schrift-body-zeile);
+  font-weight: var(--schrift-body-gewicht);
+}
+
+.inhalt {
+  min-height: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: 0 var(--abstand-4) var(--abstand-4);
+}
+
+/* Zurück-Wischen vom linken Rand, im Seitenabstand ohne Inhalt darunter. */
+.kante {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: var(--abstand-4);
+  touch-action: none;
+}
+
+/* Oben unter der Statusleiste: unten lägen Blätter und Tastatur darunter. */
+.toast {
+  position: fixed;
+  z-index: var(--ebene-toast);
+  inset: calc(env(safe-area-inset-top) + var(--abstand-2)) var(--abstand-4) auto;
+  display: flex;
+  justify-content: center;
+  pointer-events: none;
+
+  & > * {
+    pointer-events: auto;
+  }
+}
+
+@keyframes einblenden {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes aufsteigen {
+  from {
+    transform: translateY(100%);
+  }
+}

@@ -123,7 +123,6 @@ export function Ebene({
           ereignis.preventDefault();
         }
       }}
-      {...geste}
     >
       <div
         className={styles.abdeckung}
@@ -139,7 +138,7 @@ export function Ebene({
         data-animiert
         style={zug ? { transform: `translateY(${zug}px)` } : undefined}
       >
-        <div className={styles.kopf} data-kopf>
+        <div className={styles.kopf} data-kopf {...geste}>
           {art === "blatt" && <div className={styles.griff} />}
           {/* Kopfzeile wie eine Leiste: Die Schrift ist gedeckelt, sonst
               rutscht der Knopf bei AX-Größen aus dem Bild. */}
@@ -166,7 +165,7 @@ export function Ebene({
           {children}
         </div>
       </div>
-      <div className={styles.kante} data-kante />
+      <div className={styles.kante} data-kante {...geste} />
     </div>,
     schicht,
   );

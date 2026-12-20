@@ -63,6 +63,7 @@ Biome 2 lädt GritQL-Plugins aus der Konfiguration. Der Spike unter dem Scratchp
 | S12 | Kein `showModal`, kein `addEventListener("key…")`, kein `onKeyDown` | `mobil/**` | Tastenkürzel (`tastenkuerzel.md` §5) |
 | S13 | Kein Import aus `react-router-dom`, `web/src/shell/header`, `tabbar`, `segments`, `pico/` | `mobil/**` | Rückfall in die alte Hülle |
 | S14 | Kein Text-Literal als JSX-Kind (nur `<Trans>`, `t`, `msg`, Zahlen) | `mobil/**` außer `katalog/`, Tests | Unübersetzte Texte |
+| S15 | Kein eigener langer Druck: kein `onContextMenu`/`oncontextmenu`/`"contextmenu"`, kein `setTimeout`/`setInterval` in Dateien mit `onPointerDown` oder `onTouchStart`; der Hook `ebenen/use_geste` erkennt ihn und unterdrückt Klick, Callout und Textauswahl | `mobil/**` außer `ebenen/use_geste.ts` | Klick nach langem Druck, iOS-Kontextmenü und Lupe auf Bedienelementen |
 
 Budget: Der Spike lief mit vier Regeln in 0,6 s, davon der größte Teil Start von `npx`. Im vorhandenen `biome check` entfällt der Start; geschätzt kostet der volle Regelsatz unter 1 s.
 

@@ -149,7 +149,7 @@ Läuft gegen den Produktions-Build (`vite preview`), drei Durchläufe, gewertet 
 |---|---|---|---|---|
 | L1 | Start bis Platine sichtbar | ≤ 600 ms in Playwright; auf dem Gerät ≤ 1,5 s (geschätzt, Sichtprüfung) | 241–257 ms warm, 447 ms kalt (alte `/projects`) | `performance.now()` bis Sichtbarkeit des Platinen-Elements |
 | L2 | Haupt-Bundle | ≤ 120 kB gzip für den Einstieg | 104 kB `index-*.js` | Größe aus `web/build/assets` im Test |
-| L3 | Lange Frames während Übergang, Blatt-Ziehen, Testlauf-Staffelung | kein Frame > 34 ms (zwei verpasste Frames bei 60 Hz), höchstens 2 % > 17 ms | – | `requestAnimationFrame`-Abstände und `PerformanceObserver("long-animation-frame")` |
+| L3 | Lange Frames während Übergang, Blatt-Ziehen, Testlauf-Staffelung | kein Frame > 34 ms (zwei verpasste Frames bei 60 Hz), Arbeit je Frame (Skript, Stil, Layout) ≤ 16,7 ms; die echte Bildrate prüft das Gerät | – | `requestAnimationFrame`-Abstände und die Zeit bis zur nächsten Aufgabe nach Eingabe und Frame. Nicht „2 % > 17 ms“: Im Testbrowser liegt schon eine leere Seite ohne Bewegung bei 7 bis 9 % |
 | L4 | Testlauf eines Kapitel-1-Chips rechnen | ≤ 1 s für den langsamsten (Mux8Way16) | – | Zeit von „Testen“ bis Ergebnis im Automaten, ohne Staffelung |
 | L5 | Staffelung der Testzeilen | ≤ 1,5 s gesamt | – | K6-Regel, Zeitmessung bis letzte Zeile |
 | L6 | Leerlauf | keine `requestAnimationFrame`-Schleife und kein Timer nach 5 s Ruhe | – | zählt rAF-Aufrufe in 2 s nach 5 s Ruhe (aus `c1-a11y-leistung.md`) |

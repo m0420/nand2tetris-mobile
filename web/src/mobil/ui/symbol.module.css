@@ -1,0 +1,28 @@
+/* Farbe kommt von currentColor: das Elternelement bestimmt sie. */
+.symbol {
+  display: inline-flex;
+  flex: none;
+}
+
+.symbol svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  stroke-width: var(--strich-symbol);
+}
+
+.klein {
+  width: var(--groesse-symbol-small);
+  height: var(--groesse-symbol-small);
+}
+
+.normal {
+  width: var(--groesse-symbol);
+  height: var(--groesse-symbol);
+}
+
+.tab {
+  width: var(--groesse-symbol-tab);
+  height: var(--groesse-symbol-tab);
+}

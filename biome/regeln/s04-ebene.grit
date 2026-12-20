@@ -1,0 +1,9 @@
+language css
+
+// Stapelreihenfolge nur über Ebenen-Variablen.
+CssGenericProperty(name = $name) as $decl where {
+  not $filename <: r".*/src/mobil/theme/tokens\.gen\.css",
+  $name <: r"(?i)z-index",
+  not $decl <: r"(?s)[-a-zA-Z]+\s*:\s*var\(\s*--ebene-[-\w]+\s*\)",
+  register_diagnostic(span=$decl, message="S4: z-index nur über var(--ebene-…)")
+}

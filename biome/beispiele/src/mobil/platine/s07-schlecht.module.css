@@ -1,0 +1,6 @@
+.karte {
+  transition: opacity 200ms ease; /* FUND */
+  transition-duration: 0.3s; /* FUND */
+  animation: ein 1s linear; /* FUND */
+  animation-delay: 30ms; /* FUND */
+}

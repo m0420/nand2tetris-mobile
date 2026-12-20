@@ -1,0 +1,6 @@
+.karte {
+  padding-top: env(safe-area-inset-top); /* FUND */
+  height: 100vh; /* FUND */
+  min-height: calc(100vh - var(--groesse-nav)); /* FUND */
+  --unten: env(safe-area-inset-bottom); /* FUND */
+}

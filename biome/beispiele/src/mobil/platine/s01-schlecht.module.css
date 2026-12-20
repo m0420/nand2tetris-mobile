@@ -1,0 +1,10 @@
+.karte {
+  color: #1c2333; /* FUND */
+  background: rgb(0 0 0); /* FUND */
+  border-color: hsla(0, 0%, 0%, 0.5); /* FUND */
+  box-shadow: var(--schatten-blatt), var(--strich-hair) #fff; /* FUND */
+  --eigen: #abc; /* FUND */
+  .innen {
+    outline-color: color-mix(in srgb, #000000, var(--farbe-ink)); /* FUND */
+  }
+}

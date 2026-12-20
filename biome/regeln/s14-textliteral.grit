@@ -1,0 +1,38 @@
+language js
+
+// Sichtbarer Text läuft durch Lingui. Ein Literal ist ein String oder eine
+// Vorlage mit mindestens einem Buchstaben außerhalb von ${…}.
+or {
+  JsxText() as $found where {
+    // Entitäten wie &nbsp; sind kein Text.
+    $found <: r"(?s)(?:&#?\w+;|&\s|[^\p{L}&])*\p{L}.*",
+    not $found <: within JsxElement(opening_element = $open) where { $open <: r"(?s)<Trans[\s>].*" }
+  },
+  JsxExpressionChild(expression = $found) where {
+    or {
+      $found <: r"(?s)(?:[\"'].*\p{L}.*[\"']|`(?:\$\{[^}]*\}|[^$`\p{L}])*\p{L}.*`)",
+      $found <: JsConditionalExpression(consequent = $then, alternate = $else) where {
+        or {
+          $then <: r"(?s)(?:[\"'].*\p{L}.*[\"']|`(?:\$\{[^}]*\}|[^$`\p{L}])*\p{L}.*`)",
+          $else <: r"(?s)(?:[\"'].*\p{L}.*[\"']|`(?:\$\{[^}]*\}|[^$`\p{L}])*\p{L}.*`)",
+          $else <: JsConditionalExpression(consequent = $nested) where {
+            $nested <: r"(?s)(?:[\"'].*\p{L}.*[\"']|`(?:\$\{[^}]*\}|[^$`\p{L}])*\p{L}.*`)"
+          }
+        }
+      },
+      $found <: JsLogicalExpression(right = $right) where {
+        $right <: r"(?s)(?:[\"'].*\p{L}.*[\"']|`(?:\$\{[^}]*\}|[^$`\p{L}])*\p{L}.*`)"
+      },
+      $found <: JsBinaryExpression(left = $left, right = $right) where {
+        or {
+          $left <: r"(?s)(?:[\"'].*\p{L}.*[\"']|`(?:\$\{[^}]*\}|[^$`\p{L}])*\p{L}.*`)",
+          $right <: r"(?s)(?:[\"'].*\p{L}.*[\"']|`(?:\$\{[^}]*\}|[^$`\p{L}])*\p{L}.*`)"
+        }
+      }
+    }
+  }
+} where {
+  not $filename <: r".*/src/mobil/katalog/.*",
+  not $filename <: r".*\.test\.[jt]sx?",
+  register_diagnostic(span=$found, message="S14: Textliteral in JSX, <Trans>, t oder msg benutzen")
+}

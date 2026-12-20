@@ -1,0 +1,6 @@
+.karte {
+  z-index: 10; /* FUND */
+  .innen {
+    z-index: var(--abstand-1); /* FUND */
+  }
+}

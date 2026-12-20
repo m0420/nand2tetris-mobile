@@ -1,0 +1,9 @@
+language css
+
+// Schrift nur aus der Typo-Skala.
+CssGenericProperty(name = $name) as $decl where {
+  not $filename <: r".*/src/mobil/theme/tokens\.gen\.css",
+  $name <: r"(?i)(?:font|font-family|font-size|line-height|font-weight)",
+  not $decl <: r"(?s)[-a-zA-Z]+\s*:\s*(?:var\(\s*--schrift-[-\w]+\s*\)[\s/]*)+",
+  register_diagnostic(span=$decl, message="S3: Schrift nur über var(--schrift-…)")
+}

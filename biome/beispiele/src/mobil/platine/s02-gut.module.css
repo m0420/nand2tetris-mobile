@@ -1,0 +1,8 @@
+.karte {
+  padding: 0 var(--abstand-3);
+  margin: 0px;
+  width: 100%;
+  height: calc(var(--groesse-ziel) * 2);
+  flex: 1;
+  opacity: 0.5;
+}

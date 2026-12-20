@@ -1,0 +1,28 @@
+language js
+
+// Dauern in Code kommen aus dauer(…). In Dateien mit requestAnimationFrame
+// meldet die Regel eine verstrichene Zeit, die gegen eine Zahl verglichen oder
+// durch sie geteilt wird. Verstrichene Zeit erkennt sie am Namen (start, jetzt,
+// now, zeit, time, beginn, t0, elapsed, vergangen).
+or {
+  JsCallExpression(callee = $callee, arguments = JsCallArguments(args = [$first, $found, ...])) where {
+    $callee <: r"(?:(?:(?:window|globalThis|self)\.)?(?:setTimeout|setInterval)|(?s:.*\.)?animate)",
+    $found <: contains JsNumberLiteralExpression(),
+    $found <: not contains `dauer($_)`,
+    $found <: not r"(?s)\{.*"
+  },
+  JsCallExpression(callee = $callee, arguments = $args) where {
+    $callee <: r"(?s:.*\.)?animate",
+    $args <: contains JsPropertyObjectMember(name = $key, value = $found) where {
+      $key <: r"(?:duration|delay|endDelay)",
+      $found <: contains JsNumberLiteralExpression(),
+      $found <: not contains `dauer($_)`
+    }
+  },
+  JsBinaryExpression() as $found where {
+    $found <: r"(?:\(\s*(?:(?:performance\.now\(\)|[\w.]*(?i:start|now|jetzt|zeit|time|beginn)[\w.]*|t\d*)\s*-\s*(?:performance\.now\(\)|[\w.]+)|(?:performance\.now\(\)|[\w.]+)\s*-\s*(?:performance\.now\(\)|[\w.]*(?i:start|now|jetzt|zeit|time|beginn)[\w.]*|t\d*))\s*\)|(?:(?:performance\.now\(\)|[\w.]*(?i:start|now|jetzt|zeit|time|beginn)[\w.]*|t\d*)\s*-\s*(?:performance\.now\(\)|[\w.]+)|(?:performance\.now\(\)|[\w.]+)\s*-\s*(?:performance\.now\(\)|[\w.]*(?i:start|now|jetzt|zeit|time|beginn)[\w.]*|t\d*))|elapsed|vergangen)\s*(?:/|<=?|>=?)\s*\d[\d_.]*",
+    $found <: within JsModule() as $module where { $module <: r"(?s).*\brequestAnimationFrame\b.*" }
+  }
+} where {
+  register_diagnostic(span=$found, message="S11: Zeitwert als Zahl, nur dauer(…) benutzen")
+}

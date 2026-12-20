@@ -1,0 +1,8 @@
+language css
+
+// Farben nur über Tokens. Ausnahme: die erzeugte Token-Datei.
+CssGenericProperty() as $decl where {
+  not $filename <: r".*/src/mobil/theme/tokens\.gen\.css",
+  $decl <: contains r"(?:#[0-9a-fA-F]{3,8}|(?i:rgba?|hsla?|hwb|lab|lch|oklab|oklch)\((?s:.*))" as $found,
+  register_diagnostic(span=$found, message="S1: Rohe Farbe, nur var(--farbe-…)")
+}

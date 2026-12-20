@@ -1,0 +1,7 @@
+.karte {
+  font-family: serif; /* FUND */
+  font-size: 16px; /* FUND */
+  line-height: 1.5; /* FUND */
+  font-weight: bold; /* FUND */
+  font: 600 var(--schrift-text) serif; /* FUND */
+}

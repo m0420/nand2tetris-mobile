@@ -1,0 +1,11 @@
+.karte {
+  padding: 0 16px; /* FUND */
+  margin-top: -2.5rem; /* FUND */
+  gap: 0.5em; /* FUND */
+  rotate: 45deg; /* FUND */
+  width: calc(100% - 4pt); /* FUND */
+  --eigen: 200ms; /* FUND */
+  @media (prefers-contrast: more) {
+    outline-width: 3px; /* FUND */
+  }
+}

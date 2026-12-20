@@ -1,0 +1,8 @@
+language js
+
+// Seiten gestalten nicht selbst.
+JsxAttribute(name = $name) where {
+  not $filename <: r".*/src/mobil/(?:ui|ebenen|katalog)/.*",
+  $name <: r"(?:style|className)",
+  register_diagnostic(span=$name, message="S8: style= und className= nur in ui/, ebenen/, katalog/")
+}

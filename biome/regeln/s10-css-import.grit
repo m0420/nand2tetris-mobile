@@ -1,0 +1,10 @@
+language js
+
+or {
+  JsModuleSource() as $found,
+  JsImportCallExpression() as $found
+} where {
+  not $filename <: r".*/src/mobil/(?:ui|ebenen|katalog)/.*",
+  $found <: r"(?s).*\.(?:css|scss|sass|less)(?:\?[^\"'`]*)?[\"'`](?:\s*\))?",
+  register_diagnostic(span=$found, message="S10: CSS-Import nur in ui/, ebenen/, katalog/")
+}

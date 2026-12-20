@@ -1,0 +1,6 @@
+language css
+
+CssDeclarationImportant() as $found where {
+  not $filename <: r".*/src/mobil/theme/tokens\.gen\.css",
+  register_diagnostic(span=$found, message="S5: !important ist verboten")
+}

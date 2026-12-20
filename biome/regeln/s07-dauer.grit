@@ -1,0 +1,11 @@
+language css
+
+// Dauern nur über Tokens, damit "Bewegung reduzieren" sie abschaltet.
+CssGenericProperty(name = $name) as $decl where {
+  not $filename <: r".*/src/mobil/theme/tokens\.gen\.css",
+  $name <: r"(?i)(?:-webkit-)?(?:transition|animation)(?:-duration|-delay)?",
+  $decl <: contains CssRegularDimension() as $found where {
+    $found <: r"(?i)[-+]?(?:\d*[1-9]\d*(?:\.\d*)?|\d*\.\d*[1-9]\d*)(?:e[-+]?\d+)?(?:ms|s)"
+  },
+  register_diagnostic(span=$found, message="S7: Zeitwert in transition/animation, nur var(--dauer-…)")
+}

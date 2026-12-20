@@ -3,7 +3,12 @@
   "vcs": { "enabled": false, "clientKind": "git", "useIgnoreFile": false },
   "files": {
     "ignoreUnknown": false,
-    "includes": ["**/src/**/*.{ts,tsx}", "!**/web-ide"]
+    "includes": [
+      "**/src/**/*.{ts,tsx}",
+      "**/src/mobil/**/*.css",
+      "!**/web-ide",
+      "!**/biome/beispiele"
+    ]
   },
   "formatter": { "enabled": true, "indentStyle": "space" },
   "linter": {
@@ -89,6 +94,10 @@
       }
     }
   },
+  "css": {
+    "parser": { "cssModules": true },
+    "linter": { "enabled": true }
+  },
   "javascript": {
     "formatter": { "quoteStyle": "double" },
     "globals": [
@@ -132,6 +141,29 @@
           }
         }
       }
+    },
+    {
+      "includes": ["**/src/mobil/**"],
+      "plugins": [
+        "./biome/regeln/s01-rohfarbe.grit",
+        "./biome/regeln/s02-rohzahl.grit",
+        "./biome/regeln/s03-schrift.grit",
+        "./biome/regeln/s04-ebene.grit",
+        "./biome/regeln/s05-important.grit",
+        "./biome/regeln/s06-safe-area.grit",
+        "./biome/regeln/s07-dauer.grit",
+        "./biome/regeln/s08-style.grit",
+        "./biome/regeln/s09-rohelement.grit",
+        "./biome/regeln/s10-css-import.grit",
+        "./biome/regeln/s11-zeitwert.grit",
+        "./biome/regeln/s12-taste.grit",
+        "./biome/regeln/s13-alte-huelle.grit",
+        "./biome/regeln/s14-textliteral.grit"
+      ]
+    },
+    {
+      "includes": ["**/src/mobil/theme/tokens.gen.css"],
+      "formatter": { "enabled": false }
     }
   ],
   "assist": {

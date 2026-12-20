@@ -10,8 +10,8 @@ const LEISTUNG = Boolean(process.env.N2T_LEISTUNG);
 const LEISTUNG_TESTS = "**/leistung/**";
 
 // `npm run katalog` sets N2T_KATALOG. It runs only the catalog spec, against a
-// fresh production build served by `vite preview`, so that no other run
-// includes it.
+// fresh production build in mode `katalog` served by `vite preview`; no other
+// build includes the catalog.
 const KATALOG = Boolean(process.env.N2T_KATALOG);
 const KATALOG_TEST = "**/mobile/katalog.spec.ts";
 
@@ -65,7 +65,7 @@ export default defineConfig({
       ],
   webServer: {
     command: PREVIEW_PORT
-      ? `npm run build -w web && npm exec -w web -- vite preview --port ${PREVIEW_PORT} --strictPort`
+      ? `npm run build -w web -- ${KATALOG ? "--mode katalog" : ""} && npm exec -w web -- vite preview --port ${PREVIEW_PORT} --strictPort`
       : "npm run start -w web",
     cwd: "..",
     url: BASE_URL,

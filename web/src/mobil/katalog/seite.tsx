@@ -1,7 +1,7 @@
 // Die Katalogseite (docs/architektur/qualitaet.md 5.1): jeder Grundbaustein in
-// jedem Zustand aus seiner `*.zustaende.tsx`, nur im Dev-Server und im
-// Web-Build. Sie hängt neben der App am Body, damit weder ihre Einstellungen
-// (Sprache, Theme) noch die Regeln für `#root` hineinwirken.
+// jedem Zustand aus seiner `*.zustaende.tsx`, nur im Dev-Server und
+// im Build des Katalog-Laufs. Sie hängt neben der App am Body, damit weder
+// ihre Einstellungen (Sprache, Theme) noch die Regeln für `#root` hineinwirken.
 import { i18n } from "@lingui/core";
 import { I18nProvider } from "@lingui/react";
 import { type ReactNode, useEffect, useState } from "react";

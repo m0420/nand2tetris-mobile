@@ -153,7 +153,7 @@ Gemeinsam berührte Dateien, die beim Mergen kurz abzugleichen sind: `web/packag
 
 **Ziel.** Die Katalogseite zeigt jeden Grundbaustein in jedem Zustand, und der Katalog-Lauf prüft Z1 bis Z8, F2, F3 und B2 bis B4 auf dem iPhone-15-Profil (qualitaet.md 5, 6, 7).
 
-**Dateien.** neu `web/src/mobil/katalog/` (Seite, `window.__katalog`), Einstieg in `web/src/App.tsx` nur außerhalb von `MODE === "ios"`, neu `e2e/tests/mobile/katalog.spec.ts`, neu `e2e/tests/mobile/ebenen.spec.ts`, neu `e2e/katalog/pruefungen.ts` (die Funktionen für `page.evaluate`), `e2e/package.json` (Skript `katalog`, Abhängigkeit `@axe-core/playwright`).
+**Dateien.** neu `web/src/mobil/katalog/` (Seite, `window.__katalog`), Einstieg in `web/src/App.tsx` nur im Dev-Server und im Modus `katalog`, neu `e2e/tests/mobile/katalog.spec.ts`, neu `e2e/tests/mobile/ebenen.spec.ts`, neu `e2e/katalog/pruefungen.ts` (die Funktionen für `page.evaluate`), `e2e/package.json` (Skript `katalog`, Abhängigkeit `@axe-core/playwright`).
 
 **Nicht-Ziele.** Kein Bildvergleich. Keine Prüfung der alten Seiten unter `web/src/pages/` (die deckt `layout.spec.ts` ab).
 

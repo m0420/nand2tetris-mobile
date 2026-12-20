@@ -33,9 +33,10 @@ i18n.load(messages);
 i18n.load("en-US", messages.en);
 i18n.activate(navigator.language);
 
-// Der Katalog der mobilen Grundbausteine; die iOS-App enthält ihn nicht.
+// Der Katalog der mobilen Grundbausteine: nur im Dev-Server und im Build des
+// Katalog-Laufs (`vite build --mode katalog`), in keinem Web- oder iOS-Build.
 const Katalog =
-  import.meta.env.MODE !== "ios"
+  import.meta.env.DEV || import.meta.env.MODE === "katalog"
     ? lazy(() => import("./mobil/katalog/seite"))
     : null;
 

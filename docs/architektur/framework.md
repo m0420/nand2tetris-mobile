@@ -38,7 +38,7 @@ web/src/mobil/
   werkbank/     K2, K3, K4 (schaltplan/)
   platine/  bauplan/  ich/   K5
   lernen/       B3
-  katalog/      Katalogseite aller Grundbausteine und Bildschirme (nur Entwicklung und Web-Build)
+  katalog/      Katalogseite aller Grundbausteine und Bildschirme (nur Dev-Server und Katalog-Lauf)
 ```
 
 Abhängigkeiten zeigen nur nach unten: Seiten → `ui/`, `ebenen/`, `zustand/`, `kapitel/` → `theme/` → nichts. `ui/` importiert keine Seite und keinen Store. Eine Strukturprüfung erzwingt das (qualitaet.md, Stufe 2).

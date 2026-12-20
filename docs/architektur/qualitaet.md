@@ -97,13 +97,13 @@ Budget: heute 3 s für `web`; E1 bis E10 sind reine Funktionen oder kleine Rende
 
 ### 5.1 Katalogseite
 
-`web/src/mobil/katalog/` rendert jeden Grundbaustein in jedem Zustand aus seiner `*.zustaende.tsx` und jeden Bildschirm mit Beispieldaten (Platine mit 0, 7 und 15 grünen Chips; Werkbank mit Syntaxfehler, roter und grüner Testlauf; leere Zustände). Sie ist unter `/katalog` erreichbar, nur im Dev-Server und im Web-Build, nicht im iOS-Build (`import.meta.env.MODE !== "ios"`).
+`web/src/mobil/katalog/` rendert jeden Grundbaustein in jedem Zustand aus seiner `*.zustaende.tsx` und jeden Bildschirm mit Beispieldaten (Platine mit 0, 7 und 15 grünen Chips; Werkbank mit Syntaxfehler, roter und grüner Testlauf; leere Zustände). Sie ist unter `/katalog` erreichbar, nur im Dev-Server und im Build des Katalog-Laufs (`import.meta.env.DEV || import.meta.env.MODE === "katalog"`), in keinem Web- oder iOS-Build (Entscheidung des Nutzers „Nur im Dev-Server“).
 
 Die Seite stellt `window.__katalog = { zustaende(): Id[], zeige(id, { theme, schrift, locale }) }` bereit. Der Lauf schaltet damit ohne Neuladen um; ein Umschalten kostet wenige Millisekunden.
 
 ### 5.2 Ablauf
 
-`e2e/tests/mobile/katalog.spec.ts`, Projekt `iphone15`, gegen `vite preview` des Web-Builds (schneller und näher an der App als der Dev-Server). Für jeden Zustand in vier Varianten: Hell 17 px, Dunkel 17 px, Hell 23 px mit Locale `lang`, Hell 53 px mit Locale `lang` (AX5, Entscheidung des Nutzers „Bis AX5“). Die Prüfungen Z1 bis Z8 laufen in einem einzigen `page.evaluate` je Variante und liefern eine Liste von Funden. Der Test schlägt mit allen Funden auf einmal fehl, nicht beim ersten.
+`e2e/tests/mobile/katalog.spec.ts`, Projekt `iphone15`, gegen `vite preview` eines Builds im Modus `katalog` (schneller und näher an der App als der Dev-Server). Für jeden Zustand in vier Varianten: Hell 17 px, Dunkel 17 px, Hell 23 px mit Locale `lang`, Hell 53 px mit Locale `lang` (AX5, Entscheidung des Nutzers „Bis AX5“). Die Prüfungen Z1 bis Z8 laufen in einem einzigen `page.evaluate` je Variante und liefern eine Liste von Funden. Der Test schlägt mit allen Funden auf einmal fehl, nicht beim ersten.
 
 | ID | Prüfung | Wie |
 |---|---|---|
@@ -118,7 +118,7 @@ Die Seite stellt `window.__katalog = { zustaende(): Id[], zeige(id, { theme, sch
 
 Budget, geschätzt: Etwa 40 Bausteine mit im Mittel 4 Zuständen und 15 Bildschirme, also rund 175 Zustände in 4 Varianten, ergeben 700 Auswertungen zu 20 bis 40 ms, zusammen 15 bis 30 s. Dazu axe für 15 Bildschirme × 4 Varianten zu etwa 200 ms, rund 12 s, plus Build und Start der Vorschau, etwa 5 s. Summe 32 bis 47 s, Budget 60 s. Wird es überschritten, teilt der Lauf die Varianten auf Worker auf.
 
-Befehl: `npm run katalog -w e2e` (neues Skript: `vite build` des Web-Builds, `vite preview`, `playwright test tests/mobile/katalog.spec.ts --project=iphone15`).
+Befehl: `npm run katalog -w e2e` (neues Skript: `vite build --mode katalog`, `vite preview`, `playwright test tests/mobile/katalog.spec.ts --project=iphone15`).
 
 ## 6. Ebenen: öffnen, schließen, Fokus
 

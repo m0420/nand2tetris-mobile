@@ -12,6 +12,7 @@ import "./settings.scss";
 import { TrackingDisclosure } from "../tracking";
 import { getVersion, setVersion } from "../versions";
 import { SettingsFiles } from "./settings_files";
+import { SettingsFeedback } from "./settings_feedback";
 
 const showUpgradeFs = true;
 
@@ -467,6 +468,8 @@ export const Settings = () => {
                   </label>
                 </fieldset>
               </dd>
+
+              <SettingsFeedback />
 
               {/* Divider for bottom section */}
               <div

@@ -42,22 +42,6 @@
     background-color: var(--mark-error-color);
   }
 
-  .diff-highlight-error-line {
-    background-color: var(--diff-highlight-error-line-bg-color);
-  }
-
-  .diff-highlight-error-cell {
-    background-color: var(--diff-highlight-error-cell-bg-color);
-  }
-
-  .diff-highlight-correct-line {
-    background-color: var(--diff-highlight-correct-line-bg-color);
-  }
-
-  .diff-highlight-correct-cell {
-    background-color: var(--diff-highlight-correct-cell-bg-color);
-  }
-
   textarea {
     flex: 1;
   }

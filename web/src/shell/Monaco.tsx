@@ -4,7 +4,7 @@ import { Action } from "@nand2tetris/simulator/types";
 import * as monacoT from "monaco-editor";
 import { useCallback, useContext, useEffect, useRef, useState } from "react";
 import { AppContext } from "../App.context";
-import { Decoration, HighlightType } from "./editor";
+import { HighlightType } from "./editor";
 import "./monacoSetup";
 
 const isRangeVisible = (
@@ -23,7 +23,6 @@ export const makeDecorations = (
   monaco: typeof monacoT | null,
   editor: monacoT.editor.IStandaloneCodeEditor | undefined,
   highlight: Span | undefined,
-  additionalDecorations: Decoration[],
   decorations: string[],
   type: HighlightType = "highlight",
   alwaysCenter = true,
@@ -48,19 +47,6 @@ export const makeDecorations = (
       }
     }
   }
-  for (const decoration of additionalDecorations) {
-    const range = monaco?.Range.fromPositions(
-      model.getPositionAt(decoration.span.start),
-      // editor.getSc
-      model.getPositionAt(decoration.span.end),
-    );
-    if (range) {
-      nextDecoration.push({
-        range,
-        options: { inlineClassName: decoration.cssClass },
-      });
-    }
-  }
   return editor.deltaDecorations(decorations, nextDecoration);
 };
 
@@ -76,7 +62,6 @@ export const Monaco = ({
   disabled = false,
   highlight: currentHighlight,
   highlightType = "highlight",
-  customDecorations: currentCustomDecorations = [],
   dynamicHeight = false,
   alwaysRecenter = true,
   lineNumberTransform,
@@ -90,7 +75,6 @@ export const Monaco = ({
   disabled?: boolean;
   highlight?: Span | number;
   highlightType?: HighlightType;
-  customDecorations?: Decoration[];
   dynamicHeight?: boolean;
   alwaysRecenter?: boolean;
   lineNumberTransform?: (n: number) => string;
@@ -105,7 +89,6 @@ export const Monaco = ({
   );
   const decorations = useRef<string[]>([]);
   const highlight = useRef<Span | number | undefined>(undefined);
-  const customDecorations = useRef<Decoration[]>([]);
 
   const codeTheme = useCallback(() => {
     const isDark =
@@ -145,7 +128,6 @@ export const Monaco = ({
       // cause a 1-character highlight in the editor view, so don't do that
       // either.
       newHighlight ?? { start: 0, end: 0, line: 0 },
-      customDecorations.current,
       decorations.current,
       highlightType,
       alwaysRecenter,
@@ -166,11 +148,6 @@ export const Monaco = ({
     highlight.current = currentHighlight;
     doDecorations();
   }, [currentHighlight]);
-
-  useEffect(() => {
-    customDecorations.current = currentCustomDecorations;
-    doDecorations();
-  }, [currentCustomDecorations]);
 
   // Set options when mounting
   const onMount: OnMount = useCallback(

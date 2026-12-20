@@ -14,6 +14,7 @@ import { registerLanguages } from "./languages/loader";
 import { messages } from "./locales";
 import { PageContextProvider } from "./Page.context";
 import { Redirect } from "./pages/redirect";
+import { Celebration } from "./shell/celebration";
 import { FilePicker } from "./shell/file_select";
 import Footer from "./shell/footer";
 import Header from "./shell/header";
@@ -102,6 +103,7 @@ function App({ mirror }: { mirror?: MirrorFileSystemAdapter }) {
                 </DockContext.Provider>
               </Router>
               <Tooltip />
+              <Celebration />
             </PageContextProvider>
           ) : (
             <div>

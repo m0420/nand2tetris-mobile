@@ -86,7 +86,7 @@ Alle Tests liegen neben ihrer Quelle (`*.test.ts`). Befehl `npm test -w web -- <
 | E5 | `kapitel/manifest.test.ts` | framework.md 7.2: Chips und Reihenfolge wie `CHIP_PROJECTS`, Auftrag für jeden Chip, `wiederIn` nur spätere Kapitel |
 | E6 | `ebenen/geste.test.ts` | Schwellen für Tippen, langen Druck, Ziehen und Wischen; `cancel` mitten im Ziehen setzt zurück |
 | E7 | `zustand/generation.test.ts` | Ergebnis mit alter Generation wird verworfen |
-| E8 | `assets.test.ts` | App-Symbol 1024 × 1024 ohne Alphakanal (PNG-Kopf IHDR lesen, Farbtyp 2), `logo_192.png` und `logo_512.png` in Nenngröße, jedes SVG in `assets/symbole/` hat `viewBox` und kein festes `fill` außer `currentColor` |
+| E8 | `assets.test.ts` | App-Symbol 1024 × 1024 ohne Alphakanal (PNG-Kopf IHDR lesen, Farbtyp 2), `logo_192.png` und `logo_512.png` in Nenngröße, jedes SVG in `assets/symbole/` hat `viewBox` und als Farbe nur `currentColor` (`fill="none"` ist erlaubt, es ist keine Farbe) |
 | E9 | `ui/knopf.test.tsx` | Zweiter Druck während eines laufenden Promise löst nichts aus |
 | E10 | `ui/laden.test.tsx` | Unter 300 ms nichts sichtbar, danach mindestens 500 ms |
 

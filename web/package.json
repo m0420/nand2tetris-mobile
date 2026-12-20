@@ -80,6 +80,7 @@
     "postbuild": "node ./scripts/predeploy.js",
     "test": "vitest run",
     "extract": "lingui extract",
+    "lang": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/lang_locale.mjs",
     "tokens": "node scripts/tokens.mjs"
   },
   "browserslist": {

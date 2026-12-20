@@ -30,6 +30,7 @@ docs/*
 !docs/aufgaben/
 !docs/mobil/
 !docs/design/
+!docs/architektur/
 web/.swc/
 .tmp
 .worktrees

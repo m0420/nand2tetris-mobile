@@ -38,7 +38,7 @@ function headerButtonFromURL(url: URL, icon: string, tooltip?: string) {
   };
 }
 
-const guideLinks: Record<string, string> = {
+export const GUIDE_LINKS: Record<string, string> = {
   chip: "user_guide/chip.pdf",
   cpu: "user_guide/cpu.pdf",
   asm: "user_guide/asm.pdf",
@@ -50,7 +50,7 @@ const guideLinks: Record<string, string> = {
 const GUIDE_NOT_AVAILABLE_MESSAGE = "Guide not available for this tool";
 
 function openGuide(context: HeaderButtonContext) {
-  const pdfLink = guideLinks[context.pathname];
+  const pdfLink = GUIDE_LINKS[context.pathname];
   if (!pdfLink) {
     context.baseContext.setStatus(GUIDE_NOT_AVAILABLE_MESSAGE);
     return;

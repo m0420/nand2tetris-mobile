@@ -56,11 +56,6 @@ const Textarea = ({
   );
 };
 
-export interface Decoration {
-  span: Span;
-  cssClass: string;
-}
-
 export type HighlightType = "highlight" | "error";
 
 export const Editor = ({
@@ -76,7 +71,6 @@ export const Editor = ({
   path,
   highlight,
   highlightType = "highlight",
-  customDecorations = [],
   dynamicHeight = false,
   alwaysRecenter = true,
   lineNumberTransform,
@@ -93,7 +87,6 @@ export const Editor = ({
   language: string;
   highlight?: Span | number;
   highlightType?: HighlightType;
-  customDecorations?: Decoration[];
   dynamicHeight?: boolean;
   alwaysRecenter?: boolean;
   lineNumberTransform?: (n: number) => string;
@@ -110,7 +103,6 @@ export const Editor = ({
     disabled,
     highlight,
     highlightType,
-    customDecorations,
     dynamicHeight,
     alwaysRecenter,
     lineNumberTransform,

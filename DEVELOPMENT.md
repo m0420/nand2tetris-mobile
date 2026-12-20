@@ -74,6 +74,16 @@ Build the libraries first (`npm run build`), then open `web/ios/App/App.xcodepro
 
 Everything that differs between web and app belongs in `web/src/platform.ts`.
 
+### Unsigned IPA
+
+`npm run ipa -w web` syncs the iOS shell and archives it for a generic iOS device without a signature. It writes `web/build/ios/Nand2Tetris-<version>.ipa`, where the version comes from the root `package.json`. The script removes older `.ipa` files first, so one remains. Nothing is signed: you sign the file with your own distribution certificate and profile, as [docs/mobil/signieren.md](../docs/mobil/signieren.md) describes. Agents never sign, and certificates and profiles never enter the repository.
+
+```bash
+N2T_BUNDLE_ID=local.nand2tetris.mobile npm run ipa -w web
+```
+
+The bundle identifier and version reach `xcodebuild` as build settings for that run only. The Xcode project is not changed.
+
 ## Conventions
 
 - Put unit tests in `src/` beside their source as `*.test.ts` or `*.test.tsx`, not in a separate `tests/` directory.
@@ -131,6 +141,8 @@ In CI mode, Playwright records a trace when it retries a failed test. View the t
 ```
 npx playwright show-trace e2e/test-results/<test-name>/trace.zip
 ```
+
+The `@ist` test measures the current mobile state and only writes its screenshots and `docs/mobil/ist/BEFUNDE.md` when `N2T_IST=1` is set, for example `N2T_IST=1 npm test -w e2e -- --grep @ist`; without the variable, a run leaves `docs/` untouched.
 
 Install the Playwright browser once after cloning, and again after upgrading Playwright:
 

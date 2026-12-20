@@ -15,6 +15,7 @@ import { PageContext } from "../Page.context";
 import { Editor } from "../shell/editor";
 import { isPath } from "../shell/file_select";
 import { Panel } from "../shell/panel";
+import { Dock, SegmentedPage } from "../shell/segments";
 import URLs from "../urls";
 import "./asm.scss";
 
@@ -31,6 +32,7 @@ export const Asm = () => {
   const [runnerAssigned, setRunnerAssigned] = useState(false);
 
   const [showSymbolTable, setShowSymbolTable] = useState(true);
+  const [segment, setSegment] = useState("source");
 
   useEffect(() => {
     setTool("asm");
@@ -144,18 +146,18 @@ export const Asm = () => {
     redirectRef.current?.click();
   };
 
-  return (
-    <div className={`AsmPage grid ${showSymbolTable ? "" : "hide-sym"}`}>
-      <Panel
-        className="source"
-        isEditorPanel={true}
-        header={
-          <>
-            <div>
-              <Trans>Source</Trans>
-            </div>
-            <div className="flex-1">
-              {runnerAssigned && runner.current && (
+  const sourcePanel = (
+    <Panel
+      className="source"
+      isEditorPanel={true}
+      header={
+        <>
+          <div>
+            <Trans>Source</Trans>
+          </div>
+          <div className="flex-1">
+            {runnerAssigned && runner.current && (
+              <Dock>
                 <Runbar
                   runner={runner.current}
                   disabled={state.error != undefined}
@@ -173,54 +175,60 @@ export const Asm = () => {
                   speed={state.config.speed}
                   onSpeedChange={onSpeedChange}
                 />
-              )}
-            </div>
-            {!localFsRoot && (
-              <fieldset role="group">
-                <button
-                  data-tooltip={t`Download`}
-                  data-placement="left"
-                  onClick={downloadAsm}
-                >
-                  ⬇️
-                </button>
-              </fieldset>
+              </Dock>
             )}
-          </>
-        }
-      >
-        <Editor
-          value={state.asm}
-          path={state.path ?? "tmp.asm"}
-          error={state.error}
-          alwaysRecenter={false}
-          onChange={(source: string) => {
-            actions.setAsm(source);
-          }}
-          onCursorPositionChange={(index) => {
-            if (index == sourceCursorPos.current) {
-              return;
-            }
-            sourceCursorPos.current = index;
+          </div>
+          {!localFsRoot && (
+            <fieldset role="group">
+              <button
+                data-tooltip={t`Download`}
+                data-placement="left"
+                onClick={downloadAsm}
+              >
+                ⬇️
+              </button>
+            </fieldset>
+          )}
+        </>
+      }
+    >
+      <Editor
+        value={state.asm}
+        path={state.path ?? "tmp.asm"}
+        error={state.error}
+        alwaysRecenter={false}
+        onChange={(source: string) => {
+          actions.setAsm(source);
+        }}
+        onCursorPositionChange={(index) => {
+          if (index == sourceCursorPos.current) {
+            return;
+          }
+          sourceCursorPos.current = index;
 
-            // wait some time to allow the user to release the mouse before updating the highligh
-            // (otherwise we auto-scroll while the mouse is pressed and cause unwanted text selection)
-            setTimeout(() => {
-              actions.updateHighlight(index, true);
-            }, 100);
-          }}
-          grammar={ASM.parser}
-          language={"asm"}
-          highlight={state.translating ? state.sourceHighlight : undefined}
-          lineNumberTransform={(n) => {
-            if (!state.translating) {
-              return "";
-            }
-            const num = state.lineNumbers[n] as number | undefined;
-            return (num === undefined ? "" : num).toString();
-          }}
-        />
-      </Panel>
+          // wait some time to allow the user to release the mouse before updating the highligh
+          // (otherwise we auto-scroll while the mouse is pressed and cause unwanted text selection)
+          setTimeout(() => {
+            actions.updateHighlight(index, true);
+          }, 100);
+        }}
+        grammar={ASM.parser}
+        language={"asm"}
+        highlight={state.translating ? state.sourceHighlight : undefined}
+        lineNumberTransform={(n) => {
+          if (!state.translating) {
+            return "";
+          }
+          const num = state.lineNumbers[n] as number | undefined;
+          return (num === undefined ? "" : num).toString();
+        }}
+      />
+    </Panel>
+  );
+
+  // Phones show the symbol table below the result it belongs to.
+  const resultPanels = (
+    <div className="asm-result">
       <Panel
         className="result"
         isEditorPanel={true}
@@ -300,48 +308,64 @@ export const Asm = () => {
           <Table values={state.symbols} />
         )}
       </Panel>
-      <Panel
-        className="compare"
-        header={
-          <>
-            <div>
-              <Trans>Compare Code</Trans>
-              {state.compareName && `: ${state.compareName}`}
-            </div>
-            <fieldset role="group">
-              <button onClick={loadCompare}>📂</button>
-            </fieldset>
-            <div className="flex-1" />
-            <fieldset role="group">
-              <button onClick={compare}>
-                <Trans>Compare</Trans>
-              </button>
-            </fieldset>
-          </>
-        }
-      >
-        <Editor
-          value={state.compare}
-          path={(state.path ?? "tmp.asm").replace(/\.asm$/, ".cmp")}
-          highlight={state.translating ? state.resultHighlight : undefined}
-          highlightType={state.compareError ? "error" : "highlight"}
-          alwaysRecenter={false}
-          onChange={function (_source: string): void {
-            return;
-          }}
-          disabled={true}
-          onCursorPositionChange={(index) => {
-            if (index == resultCursorPos.current) {
-              return;
-            }
-            resultCursorPos.current = index;
-            actions.updateHighlight(index, false);
-          }}
-          language={""}
-          lineNumberTransform={(n) => (n - 1).toString()}
-        />
-      </Panel>
     </div>
+  );
+
+  const comparePanel = (
+    <Panel
+      className="compare"
+      header={
+        <>
+          <div>
+            <Trans>Compare Code</Trans>
+            {state.compareName && `: ${state.compareName}`}
+          </div>
+          <fieldset role="group">
+            <button onClick={loadCompare}>📂</button>
+          </fieldset>
+          <div className="flex-1" />
+          <fieldset role="group">
+            <button onClick={compare}>
+              <Trans>Compare</Trans>
+            </button>
+          </fieldset>
+        </>
+      }
+    >
+      <Editor
+        value={state.compare}
+        path={(state.path ?? "tmp.asm").replace(/\.asm$/, ".cmp")}
+        highlight={state.translating ? state.resultHighlight : undefined}
+        highlightType={state.compareError ? "error" : "highlight"}
+        alwaysRecenter={false}
+        onChange={function (_source: string): void {
+          return;
+        }}
+        disabled={true}
+        onCursorPositionChange={(index) => {
+          if (index == resultCursorPos.current) {
+            return;
+          }
+          resultCursorPos.current = index;
+          actions.updateHighlight(index, false);
+        }}
+        language={""}
+        lineNumberTransform={(n) => (n - 1).toString()}
+      />
+    </Panel>
+  );
+
+  return (
+    <SegmentedPage
+      className={`AsmPage grid ${showSymbolTable ? "" : "hide-sym"}`}
+      active={segment}
+      onChange={setSegment}
+      segments={[
+        { id: "source", label: <Trans>Source</Trans>, content: sourcePanel },
+        { id: "result", label: <Trans>Result</Trans>, content: resultPanels },
+        { id: "compare", label: <Trans>Compare</Trans>, content: comparePanel },
+      ]}
+    />
   );
 };
 

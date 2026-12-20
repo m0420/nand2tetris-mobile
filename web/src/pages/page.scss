@@ -1,6 +1,24 @@
 @use "../pico/button-group.scss";
 @use "../shell/tab.scss";
 
+// The one place that decides between the desktop and the phone layout.
+// shell/mobile.scss exposes it to TypeScript as `--layout-mobile`.
+// Short landscape windows only count on touch devices, so a low desktop window
+// keeps the desktop layout.
+$phone-landscape: "(max-height: 500px) and (orientation: landscape) and (pointer: coarse)";
+
+@mixin mobile {
+  @media (max-width: 600px), #{$phone-landscape} {
+    @content;
+  }
+}
+
+@mixin mobile-landscape {
+  @media #{$phone-landscape} {
+    @content;
+  }
+}
+
 .Page {
   h2 {
     margin: 0 var(--nav-element-spacing-horizontal);
@@ -12,4 +30,32 @@
 
   margin: 0px;
   gap: 0;
+}
+
+// Panels shared by several tools.
+@include mobile {
+  // The 512 x 256 screen scales down to the panel instead of overflowing it.
+  #root article.panel figure {
+    width: 100% !important;
+    height: auto !important;
+    margin: 0;
+    box-sizing: border-box !important;
+
+    canvas {
+      display: block;
+      width: 100%;
+      height: auto;
+      transform: none !important;
+    }
+  }
+
+  #root article.panel.memory > header,
+  #root article.panel.memory > header fieldset {
+    flex-wrap: wrap;
+  }
+
+  // Keyboard toggle and its readouts.
+  #root article.panel > .flex.row {
+    flex-wrap: wrap;
+  }
 }

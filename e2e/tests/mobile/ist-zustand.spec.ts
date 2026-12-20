@@ -4,7 +4,8 @@ import { devices, test, type Browser, type Page } from "@playwright/test";
 
 // Ist-Zustand (Aufgabe A0). Misst nur: die App wird nicht verändert, und eine
 // negative Messung lässt den Test nicht fehlschlagen. Ergebnis ist
-// docs/mobil/ist/BEFUNDE.md, Screenshots liegen daneben.
+// docs/mobil/ist/BEFUNDE.md, Screenshots liegen daneben. Beides wird nur mit
+// N2T_IST=1 geschrieben; ohne die Variable bleibt docs/ unberührt.
 
 const SEITEN = [
   { name: "chip", sentinel: ".ChipPage" },
@@ -177,7 +178,7 @@ async function messeSeite(
   browser: Browser,
   seite: Seite,
   baseURL: string | undefined,
-  ausgabe: string,
+  ausgabe: string | undefined,
 ): Promise<Zeile> {
   const { viewport, userAgent, deviceScaleFactor, isMobile, hasTouch } =
     devices["iPhone 15"];
@@ -202,7 +203,9 @@ async function messeSeite(
       );
     const messung = await page.evaluate(bedienMessung);
     const lauf = await laufKnopf(page);
-    await page.screenshot({ path: path.join(ausgabe, `${seite.name}.png`) });
+    if (ausgabe) {
+      await page.screenshot({ path: path.join(ausgabe, `${seite.name}.png`) });
+    }
     const editorStatus = await editor(page);
     return {
       seite: seite.name,
@@ -233,15 +236,22 @@ test("Ist-Zustand aller acht Seiten auf dem iPhone 15 @ist", { tag: "@ist" }, as
 }) => {
   test.setTimeout(600_000);
   const { baseURL } = test.info().project.use;
+  // Nur mit N2T_IST=1 werden Messbilder und BEFUNDE.md geschrieben. Ohne die
+  // Variable misst der Test trotzdem, aber der Arbeitsbaum bleibt unberührt.
   // configFile liegt in e2e/; das Ergebnis gehört ins Repo-Wurzelverzeichnis.
-  const ausgabe = path.resolve(
-    path.dirname(test.info().config.configFile ?? ""),
-    "..",
-    "docs",
-    "mobil",
-    "ist",
-  );
-  mkdirSync(ausgabe, { recursive: true });
+  const schreiben = process.env.N2T_IST === "1";
+  const ausgabe = schreiben
+    ? path.resolve(
+        path.dirname(test.info().config.configFile ?? ""),
+        "..",
+        "docs",
+        "mobil",
+        "ist",
+      )
+    : undefined;
+  if (ausgabe) {
+    mkdirSync(ausgabe, { recursive: true });
+  }
 
   const zeilen: Zeile[] = [];
   for (const seite of SEITEN) {
@@ -255,9 +265,10 @@ test("Ist-Zustand aller acht Seiten auf dem iPhone 15 @ist", { tag: "@ist" }, as
     )
     .join("\n");
   const datum = new Date().toISOString().slice(0, 10);
-  writeFileSync(
-    path.join(ausgabe, "BEFUNDE.md"),
-    `# Ist-Zustand auf dem iPhone 15 (WebKit)
+  if (ausgabe) {
+    writeFileSync(
+      path.join(ausgabe, "BEFUNDE.md"),
+      `# Ist-Zustand auf dem iPhone 15 (WebKit)
 
 Gemessen am ${datum} von \`e2e/tests/mobile/ist-zustand.spec.ts\` (Projekt \`iphone15\`, Tag \`@ist\`). Die Werte stammen aus Messungen im Browser, nicht aus Schätzungen. Gemessen wird der Ausgangszustand: Standardprojekt, keine geöffneten Dateien, Hochformat. Die Screenshots der Seiten liegen in diesem Ordner.
 
@@ -275,6 +286,7 @@ Gemessen am ${datum} von \`e2e/tests/mobile/ist-zustand.spec.ts\` (Projekt \`iph
 |---|---|---|---|---|---|
 ${tabelle}
 `,
-  );
+    );
+  }
   console.log(tabelle);
 });

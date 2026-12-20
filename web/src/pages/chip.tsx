@@ -31,6 +31,7 @@ import { reloadHdlLanguage } from "../languages/loader";
 import { PageContext } from "../Page.context";
 import { Editor } from "../shell/editor";
 import { Accordian, Panel } from "../shell/panel";
+import { SegmentedPage } from "../shell/segments";
 import { TestPanel } from "../shell/test_panel";
 import { zip } from "../shell/zip";
 
@@ -53,6 +54,7 @@ export const Chip = () => {
   const [out, setOut] = useStateInitializer(state.files.out);
   const [tstDir, setTstDir] = useStateInitializer(state.dir);
   const [tstPath, setTstPath] = useState<string>();
+  const [segment, setSegment] = useState("hdl");
 
   useEffect(() => {
     if (tstPath) {
@@ -463,13 +465,16 @@ export const Chip = () => {
   );
 
   return (
-    <>
-      <div className="Page ChipPage grid">
-        {hdlPanel}
-        {pinsPanel}
-        {testPanel}
-      </div>
-    </>
+    <SegmentedPage
+      className="Page ChipPage grid"
+      active={segment}
+      onChange={setSegment}
+      segments={[
+        { id: "hdl", label: "HDL", content: hdlPanel },
+        { id: "pins", label: <Trans>Pins</Trans>, content: pinsPanel },
+        { id: "test", label: <Trans>Test</Trans>, content: testPanel },
+      ]}
+    />
   );
 };
 

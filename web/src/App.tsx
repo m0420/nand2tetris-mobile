@@ -14,14 +14,18 @@ import { registerLanguages } from "./languages/loader";
 import { messages } from "./locales";
 import { PageContextProvider } from "./Page.context";
 import { Redirect } from "./pages/redirect";
+import { Celebration } from "./shell/celebration";
 import { FilePicker } from "./shell/file_select";
 import Footer from "./shell/footer";
 import Header from "./shell/header";
+import { DockContext } from "./shell/segments";
 import { Settings } from "./shell/settings";
 import { Tooltip } from "./shell/Tooltip";
+import TabBar from "./shell/tabbar";
 import urls from "./urls";
 import "./pico/flex.scss";
 import "./pico/pico.scss";
+import "./shell/mobile.scss";
 import { TrackingBanner } from "./tracking";
 import { updateVersion } from "./versions";
 
@@ -36,6 +40,7 @@ function App({ mirror }: { mirror?: MirrorFileSystemAdapter }) {
   const appContext = useAppContext();
   const state = useRef<STATE>("none");
   const [initialized, setInitialized] = useState(false);
+  const [dock, setDock] = useState<HTMLDivElement | null>(null);
 
   const fs = baseContext.fs;
 
@@ -71,29 +76,34 @@ function App({ mirror }: { mirror?: MirrorFileSystemAdapter }) {
               <Settings />
               <FilePicker />
               <Router basename={import.meta.env.BASE_URL}>
-                <Header />
-                <main className="flex flex-1">
-                  <ErrorBoundary fallback={RenderError}>
-                    <Suspense
-                      fallback={
-                        <div>
-                          <Trans>Loading...</Trans>
-                        </div>
-                      }
-                    >
-                      <Routes>
-                        <Route path="/" element={<Redirect />} />
-                        {Object.values(urls).map(({ href, target }) => (
-                          <Route key={href} path={href} element={target} />
-                        ))}
-                      </Routes>
-                    </Suspense>
-                  </ErrorBoundary>
-                </main>
-                <Footer />
-                <TrackingBanner />
+                <DockContext.Provider value={dock}>
+                  <Header />
+                  <main className="flex flex-1">
+                    <ErrorBoundary fallback={RenderError}>
+                      <Suspense
+                        fallback={
+                          <div>
+                            <Trans>Loading...</Trans>
+                          </div>
+                        }
+                      >
+                        <Routes>
+                          <Route path="/" element={<Redirect />} />
+                          {Object.values(urls).map(({ href, target }) => (
+                            <Route key={href} path={href} element={target} />
+                          ))}
+                        </Routes>
+                      </Suspense>
+                    </ErrorBoundary>
+                  </main>
+                  <div className="dock" ref={setDock} />
+                  <Footer />
+                  <TrackingBanner />
+                  <TabBar />
+                </DockContext.Provider>
               </Router>
               <Tooltip />
+              <Celebration />
             </PageContextProvider>
           ) : (
             <div>

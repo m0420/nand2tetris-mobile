@@ -1,0 +1,548 @@
+// The phone layout. Which screens count as a phone is decided in page.scss.
+// The desktop keeps its page grids: everything added for phones is hidden
+// there, and the wrappers around panels disappear from the layout.
+@use "../pages/page.scss" as page;
+
+$touch: 44px;
+
+// The tab styles of the panels load later and give every tab list a display,
+// so the segmented control needs the more specific selector.
+.tabbar,
+.dock,
+.segmented > .segments,
+.segments-title,
+.dock-more {
+  display: none;
+}
+
+.segmented,
+.segment,
+.asm-result,
+.vm-memory {
+  display: contents;
+}
+
+// Pico gives this to the direct children of a grid, which the panels no longer are.
+.grid .segment article.panel {
+  min-width: 0;
+}
+
+@include page.mobile {
+  :root {
+    --layout-mobile: 1;
+  }
+
+  #root > header {
+    display: none;
+  }
+
+  // Touch targets, and no zoom on focus in iOS.
+  #root
+    :is(
+      button,
+      select,
+      summary,
+      [role="button"],
+      [role="tab"],
+      a:not(p a),
+      input:not([type="checkbox"], [type="radio"])
+    ) {
+    min-width: $touch;
+    min-height: $touch;
+  }
+
+  #root :is(a:not(p a), [role="button"]) {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  #root :is(input, select, textarea) {
+    font-size: max(16px, 1em) !important;
+  }
+
+  #root label:has(> [type="checkbox"], > [type="radio"]) {
+    display: inline-flex;
+    align-items: center;
+    min-height: $touch;
+  }
+
+  #root article header {
+    flex-wrap: wrap;
+    align-items: center;
+  }
+
+  // The minimum width above would let a button shrink below its label. Pico
+  // makes buttons as wide as their container, which must not stick then.
+  #root :is(article header, .dock-item, .flex.row) button {
+    width: auto;
+    flex-shrink: 0;
+    white-space: nowrap;
+  }
+
+  #root button.flex-0 {
+    flex-basis: auto;
+  }
+
+  // Too narrow for the project and chip pickers next to the other controls.
+  // The panel's own title goes, since the segmented control names it.
+  #root ._hdl_panel header {
+    .flex-4 {
+      min-width: 14rem;
+    }
+
+    > div:not(.flex-4) {
+      display: none;
+    }
+  }
+
+  #root .VmPage .vm main {
+    padding: 0 var(--block-spacing-horizontal);
+  }
+
+  #root > main {
+    min-height: 0;
+    overflow: hidden auto;
+
+    > * {
+      flex: 1;
+      min-width: 0;
+    }
+  }
+
+  // Segmented tool pages.
+  #root .segmented {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    min-height: 0;
+  }
+
+  .segments-title {
+    display: block;
+    overflow: hidden;
+    padding: 0 var(--block-spacing-horizontal);
+    font-weight: bold;
+    text-align: center;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  #root .segments[role="tablist"] {
+    display: flex;
+    height: auto;
+
+    &::before,
+    &::after {
+      display: none;
+    }
+
+    > button[role="tab"] {
+      flex: 1 1 0;
+      height: auto;
+      margin: 0;
+      padding: 0 2px;
+      border: var(--border-width) solid var(--primary);
+      border-radius: 0;
+      background: transparent;
+      color: var(--primary);
+      font-size: 0.875rem;
+
+      &[aria-selected="true"] {
+        background: var(--primary);
+        color: var(--primary-inverse);
+      }
+    }
+  }
+
+  #root .segmented > .grid {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    min-height: 0;
+  }
+
+  .segment {
+    display: none;
+  }
+
+  .segment.on {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    min-width: 0;
+    min-height: 0;
+
+    > * {
+      flex: 1;
+      min-height: 0;
+    }
+  }
+
+  .segment :is(.asm-result, .vm-memory) {
+    display: flex;
+    flex-direction: column;
+
+    > * {
+      flex: 1;
+      min-height: 0;
+    }
+
+    > .result {
+      flex: 2;
+    }
+  }
+
+  #root .segment article.panel > main {
+    min-height: 0;
+  }
+
+  // Tab lists inside panels share the width instead of overflowing it.
+  #root .segment [role="tablist"]:not(.segments) {
+    --spacing-tab-edge: 0;
+    grid-template-columns: 0 repeat(var(--tab-count), minmax($touch, 1fr)) 0;
+    overflow-x: auto;
+
+    [role="tab"] {
+      overflow-wrap: anywhere;
+      white-space: normal;
+      font-size: 0.875rem;
+
+      label {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        min-height: $touch;
+        margin: 0;
+        padding: 0;
+      }
+    }
+  }
+
+  // A pin shows four bits a row, so that each bit can be tapped.
+  #root table.pinout {
+    fieldset[role="group"] {
+      display: flex;
+      flex-wrap: wrap;
+      width: auto !important;
+      max-width: 4 * $touch;
+
+      button {
+        flex: 0 0 $touch;
+        width: $touch;
+        max-width: none;
+      }
+
+      input {
+        width: 4 * $touch;
+      }
+    }
+
+    fieldset + div {
+      width: 0.25rem !important;
+    }
+
+    button.pin-control {
+      width: $touch;
+      max-width: none;
+      margin: 0;
+    }
+  }
+
+  // The run controls above the tab bar.
+  #root .dock:not(:empty) {
+    display: flex;
+    flex-direction: column;
+    border-top: var(--border-width) solid var(--card-border-color);
+  }
+
+  #root .dock-item {
+    display: flex;
+    align-items: center;
+    gap: var(--spacing);
+    padding: 2px;
+
+    &[hidden] {
+      display: none;
+    }
+
+    > :first-child {
+      flex: 1;
+      min-width: 0;
+    }
+
+    button,
+    fieldset,
+    select {
+      margin: 0;
+    }
+
+    fieldset[role="group"],
+    button {
+      width: auto;
+    }
+
+    .runbar {
+      flex-wrap: wrap;
+      align-items: center;
+      gap: var(--spacing);
+    }
+
+    .runbar-speed {
+      flex: 1;
+      min-width: 8rem;
+
+      input {
+        width: 100% !important;
+      }
+    }
+
+    // Rarely needed controls wait behind the "more" button.
+    &:not(.more) {
+      .runbar fieldset > :not(.runbar-main),
+      .runbar-counts {
+        display: none !important;
+      }
+    }
+
+    // Nothing to hide without a run bar.
+    &:not(:has(.runbar)) > .dock-more {
+      display: none;
+    }
+
+    &:has(.runbar) > .dock-more {
+      display: block;
+      flex: 0 0 $touch;
+      margin: 0;
+      padding: 0;
+    }
+  }
+
+  // The bars keep their height; only the page in between gives way.
+  #root > :is(.dock, footer, #trackingBanner, .tabbar) {
+    flex-shrink: 0;
+  }
+
+  // In the flow, so that it cannot cover an editor or the run controls.
+  #root #trackingBanner {
+    position: static;
+    flex-wrap: wrap;
+    justify-content: center;
+    padding: 2px var(--spacing);
+    font-size: 0.75rem;
+
+    > :first-child {
+      flex: 1 0 100%;
+    }
+
+    p {
+      font-size: inherit;
+    }
+
+    p a {
+      display: inline-flex;
+      align-items: center;
+      min-height: $touch;
+    }
+  }
+
+  #root .tabbar {
+    display: flex;
+    border-top: var(--border-width) solid var(--card-border-color);
+
+    a {
+      flex: 1;
+      margin: 0;
+      padding: 0;
+      border-radius: 0;
+      font-size: 0.8rem;
+      text-decoration: none;
+
+      &[aria-current="page"] {
+        background: var(--primary);
+        color: var(--primary-inverse);
+      }
+    }
+  }
+
+  // Projects, learn, more.
+  .menu-page {
+    padding: var(--block-spacing-horizontal);
+
+    h2 {
+      margin-bottom: var(--typography-spacing-vertical);
+      font-size: 1.25rem;
+    }
+  }
+
+  .entry-list {
+    padding: 0;
+
+    li {
+      margin: 0 0 var(--spacing);
+      list-style: none;
+    }
+
+    #root & :is(button, [role="button"]) {
+      display: flex;
+      justify-content: space-between;
+      width: 100%;
+      margin: 0;
+      text-align: start;
+    }
+  }
+
+  // Reserved for the progress display.
+  .progress-slot {
+    flex: 0 0 1.5rem;
+  }
+
+  // The bitmap editor scrolls as one column.
+  #root .BitmapPage {
+    display: flex;
+    flex-direction: column;
+    overflow-y: auto;
+
+    > * {
+      flex: none;
+      min-width: 0;
+    }
+
+    .canvas-size-controls {
+      flex-wrap: wrap;
+    }
+
+    .tab-container {
+      flex-wrap: wrap;
+
+      button {
+        flex-shrink: 1;
+        white-space: normal;
+      }
+    }
+  }
+
+  #root dl:has(input) {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: center;
+    gap: var(--spacing);
+
+    dd {
+      margin: 0;
+    }
+
+    input {
+      width: 100%;
+      margin: 0;
+    }
+  }
+}
+
+// Landscape: two panels side by side, the bars become sidebars.
+@include page.mobile-landscape {
+  #root {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto auto;
+    grid-template-rows: minmax(0, 1fr) auto auto;
+    grid-template-areas:
+      "main dock tabs"
+      "footer dock tabs"
+      "banner dock tabs";
+
+    > main {
+      grid-area: main;
+    }
+
+    > footer {
+      grid-area: footer;
+    }
+
+    > #trackingBanner {
+      grid-area: banner;
+    }
+
+    > .dock:not(:empty) {
+      grid-area: dock;
+      overflow-y: auto;
+      border-top: none;
+      border-left: var(--border-width) solid var(--card-border-color);
+    }
+
+    > .tabbar {
+      grid-area: tabs;
+      flex-direction: column;
+      width: 4.5rem;
+      overflow-y: auto;
+      border-top: none;
+      border-left: var(--border-width) solid var(--card-border-color);
+    }
+
+    .segments-title {
+      display: none;
+    }
+
+    .segmented > .grid {
+      flex-direction: row;
+    }
+
+    .segment.on {
+      flex: 1 1 0;
+    }
+
+    .segment.beside {
+      display: flex;
+      flex: 1 1 0;
+      flex-direction: column;
+      min-width: 0;
+      min-height: 0;
+
+      > * {
+        flex: 1;
+        min-height: 0;
+      }
+    }
+
+    .dock-item {
+      flex-direction: column;
+
+      > :first-child {
+        flex: none;
+      }
+
+      .runbar,
+      .runbar fieldset[role="group"],
+      .flex.row {
+        flex-direction: column;
+        flex-wrap: nowrap;
+        align-items: center;
+      }
+
+      .runbar fieldset[role="group"] > button {
+        border-radius: var(--border-radius);
+      }
+
+      // Turned upright. Pico draws its own track, which ignores writing-mode.
+      .runbar-speed {
+        position: relative;
+        flex: none;
+        width: $touch;
+        min-width: 0;
+        height: 6rem;
+
+        span {
+          display: none;
+        }
+
+        input {
+          position: absolute;
+          top: 50%;
+          left: 50%;
+          width: 6rem !important;
+          margin: 0;
+          transform: translate(-50%, -50%) rotate(-90deg);
+        }
+      }
+    }
+  }
+}

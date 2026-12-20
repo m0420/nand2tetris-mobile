@@ -36,6 +36,17 @@
   &[data-variante="primaer"] {
     background: var(--farbe-blue);
     color: var(--farbe-on-blue);
+
+    /* Prototyp: Symbole im Primärknopf sind gefüllt (play.fill), nicht umrandet. */
+    .symbol > span {
+      width: var(--groesse-symbol-small);
+      height: var(--groesse-symbol-small);
+    }
+
+    .symbol svg {
+      fill: currentColor;
+      stroke: none;
+    }
   }
 
   &[data-variante="still"] {

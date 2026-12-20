@@ -47,9 +47,18 @@ export const headerPlaceholder = {
     row.type = "button";
     row.className = "cm-header-comment";
     const label = t`Header comment`;
-    row.textContent = header
-      ? `1–${header.lines} ▸ ${label}${header.title ? `: ${header.title}` : ""}`
-      : "…";
+    if (header) {
+      // Same text as before (tests read it); the range is set apart in the
+      // mono face, as the prototype's folded row does.
+      const range = document.createElement("span");
+      range.className = "cm-header-range";
+      range.textContent = `1–${header.lines}`;
+      const rest = document.createElement("span");
+      rest.textContent = ` ▸ ${label}${header.title ? `: ${header.title}` : ""}`;
+      row.append(range, rest);
+    } else {
+      row.textContent = "…";
+    }
     // Keeps the focus, and with it the keyboard, where it is.
     row.onmousedown = (event) => event.preventDefault();
     row.onclick = unfold;

@@ -13,13 +13,32 @@ import type { ReactNode } from "react";
 import { Abschnitt } from "../ui/abschnitt";
 import { Abzeichen } from "../ui/abzeichen";
 import { Bildschirm } from "../ui/bildschirm";
-import { Karte } from "../ui/karte";
 import { Navigationsleiste } from "../ui/navigationsleiste";
+import { Serienzahl } from "../ui/serie";
 import { Raster, Stapel } from "../ui/stapel";
+import type { SymbolName } from "../ui/symbol";
 import { Text } from "../ui/text";
 import { Wochenpunkte } from "../ui/wochenpunkte";
 import { useFortschritt } from "../zustand/use_fortschritt";
 import { Einstellungen } from "./einstellungen";
+
+/** Das Zeichen im Siegel jedes Abzeichens; die Namen stehen in ui/symbol.tsx. */
+const ZEICHEN: Record<string, SymbolName> = {
+  "first-green": "seal",
+  gates: "chip",
+  alu: "tool",
+  ram16k: "chip",
+  "hack-program": "text",
+  cpu: "chip",
+  computer: "graph",
+  assembler: "tool",
+  "vm-1": "book",
+  "vm-2": "book",
+  "compiler-1": "step",
+  "compiler-2": "step",
+  os: "person",
+  "streak-7": "flame",
+};
 
 export function IchAnsicht({
   fortschritt,
@@ -36,7 +55,7 @@ export function IchAnsicht({
   // Ohne laufende Serie zeigt die große Zahl die beste, nie einen Verlust.
   const ruht = current === 0 && best > 0;
   const zahl = ruht ? best : current;
-  const tage = plural(zahl, { one: "# day", other: "# days" });
+  const tage = plural(zahl, { one: "day in a row", other: "days in a row" });
   const laeufe = plural(woche.testRuns, {
     one: "# test run",
     other: "# test runs",
@@ -57,26 +76,19 @@ export function IchAnsicht({
     >
       <Stapel abstand="5">
         <Stapel>
-          <Karte>
-            <Stapel abstand="1" ausrichtung="mitte">
-              <Text als="p" art="title-large">
-                {tage}
+          <Stapel abstand="1">
+            <Serienzahl zahl={zahl} satz={ruht ? t`your best streak` : tage} />
+            {!ruht && best > 0 && (
+              <Text als="p" art="footnote" farbe="ink-2">
+                <Trans>Best: {best}</Trans>
               </Text>
-              <Text als="p" farbe="ink-2">
-                {ruht ? t`your best streak` : t`in a row`}
+            )}
+            {ruht && (
+              <Text als="p" art="footnote" farbe="ink-2">
+                <Trans>A new streak starts with your next test run.</Trans>
               </Text>
-              {!ruht && best > 0 && (
-                <Text als="p" art="footnote" farbe="ink-2">
-                  <Trans>Best: {best}</Trans>
-                </Text>
-              )}
-              {ruht && (
-                <Text als="p" art="footnote" farbe="ink-2">
-                  <Trans>A new streak starts with your next test run.</Trans>
-                </Text>
-              )}
-            </Stapel>
-          </Karte>
+            )}
+          </Stapel>
           <Wochenpunkte
             label={t`This week`}
             tage={thisWeek(fortschritt, heute).map(({ day, practiced }) => {
@@ -108,6 +120,7 @@ export function IchAnsicht({
                   key={id}
                   titel={title}
                   verliehen={verliehen}
+                  symbol={ZEICHEN[id]}
                   label={
                     verliehen
                       ? t`${title}, earned`

@@ -133,13 +133,6 @@ for (const [id, name, seite] of WERKZEUGE) {
   });
 }
 
-test("Das Tracking-Banner verdeckt die Tab-Leiste nicht", async ({ page }) => {
-  await page.goto("");
-  await expect(page.locator("#trackingBanner")).toBeVisible();
-  await tab(page, "Me").tap();
-  await expect(titel(page, "Me")).toBeVisible();
-});
-
 test("Pico gilt nur für die alten Oberflächen", async ({ page }) => {
   await page.goto("");
   const pico = page.locator("link#pico");

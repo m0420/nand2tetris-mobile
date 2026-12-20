@@ -27,15 +27,37 @@ test("L3 lange Frames beim Blatt-Ziehen", async ({ page }) => {
   await page.mouse.move(x, box.y + box.height / 2);
   await page.mouse.down();
   await page.evaluate(() => {
-    const frames: number[] = [];
+    const gaps: number[] = [];
+    const work: number[] = [];
+    let busy = 0;
     let last: number | undefined;
+    // Eine eigene Nachricht läuft erst nach allem, was vorher anstand: nach
+    // Reacts Rendern bzw. nach Stil und Layout des Frames.
+    const after = (done: () => void) => {
+      const channel = new MessageChannel();
+      channel.port1.onmessage = () => {
+        channel.port1.close();
+        done();
+      };
+      channel.port2.postMessage(null);
+    };
+    let start = 0;
+    addEventListener("pointermove", () => (start = performance.now()), true);
+    addEventListener("pointermove", () =>
+      after(() => (busy += performance.now() - start)),
+    );
     const tick = (now: number) => {
-      if (last !== undefined) frames.push(now - last);
+      const begin = performance.now();
+      if (last !== undefined) gaps.push(now - last);
       last = now;
+      after(() => {
+        work.push(busy + performance.now() - begin);
+        busy = 0;
+      });
       requestAnimationFrame(tick);
     };
     requestAnimationFrame(tick);
-    (window as unknown as { frames_: number[] }).frames_ = frames;
+    Object.assign(window, { l3: { gaps, work } });
   });
   // Bis fast ganz oben und zurück, ein Schritt je Frame.
   const top = 120;
@@ -44,21 +66,20 @@ test("L3 lange Frames beim Blatt-Ziehen", async ({ page }) => {
     await page.mouse.move(x, box.y - ((box.y - top) * way) / 60);
     await frame();
   }
-  const frames = await page.evaluate(
-    () => (window as unknown as { frames_: number[] }).frames_,
+  const { gaps, work } = await page.evaluate(
+    () =>
+      (window as unknown as { l3: { gaps: number[]; work: number[] } }).l3,
   );
   await page.mouse.up();
 
-  const max = Math.max(...frames);
-  // Das Budget meint mit „über 17 ms“ einen verpassten Frame. Die Uhr des
-  // Testbrowsers streut auch im Leerlauf zwischen 14 und 19 ms, deshalb zählt
-  // erst, was näher an zwei Frames liegt als an einem.
-  const long = frames.filter((ms) => ms > 25).length / frames.length;
+  const gap = Math.max(...gaps);
+  const busiest = Math.max(...work);
   console.log(
-    `L3 Blatt ziehen: längster Frame ${max.toFixed(1)} ms, ${(long * 100).toFixed(1)} % mit verpasstem Frame (${frames.length} Frames)`,
+    `L3 Blatt ziehen: längster Frame ${gap.toFixed(1)} ms, meiste Arbeit je Frame ${busiest.toFixed(1)} ms (${work.length} Frames)`,
   );
-  expect(max).toBeLessThanOrEqual(34);
-  expect(long).toBeLessThanOrEqual(0.02);
+  expect(work.length).toBeGreaterThanOrEqual(100);
+  expect(gap).toBeLessThanOrEqual(34);
+  expect(busiest).toBeLessThanOrEqual(16.7);
 });
 
 test("L4 Testlauf eines Kapitel-1-Chips bis 1 s", async ({ page }) => {

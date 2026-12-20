@@ -13,12 +13,13 @@ import { Abschnitt } from "../ui/abschnitt";
 import { Baustein } from "../ui/baustein";
 import { Bildschirm } from "../ui/bildschirm";
 import { Busleitung } from "../ui/busleitung";
+import { Eingebaut } from "../ui/eingebaut";
 import { Karte } from "../ui/karte";
 import { Knopf } from "../ui/knopf";
 import { Leerzustand } from "../ui/leerzustand";
 import { markiert } from "../ui/markiert";
 import { Navigationsleiste } from "../ui/navigationsleiste";
-import { Schicht } from "../ui/schicht";
+import { Serienstand } from "../ui/serie";
 import { Raster, Stapel } from "../ui/stapel";
 // biome-ignore lint/suspicious/noShadowRestrictedNames: framework.md 4.4 nennt den Baustein <Symbol>
 import { Symbol } from "../ui/symbol";
@@ -103,7 +104,6 @@ export function PlatineAnsicht({
       kopf={
         <Navigationsleiste
           titel={t`Chapter ${nummer}`}
-          gross
           onZurueck={onZurueck}
           zurueckText={t`Blueprint`}
         />
@@ -111,30 +111,27 @@ export function PlatineAnsicht({
     >
       <Stapel abstand="4">
         <Stapel abstand="1">
-          <Text art="title-small" als="h2">
+          <Text art="title-large" als="h2">
             {titel}
           </Text>
           {gesamt > 0 && (
-            <Text art="footnote" farbe="ink-2">
-              <Trans>
-                {gruen} of {gesamt} built · {serienText}
-              </Trans>
-            </Text>
+            <Serienstand
+              stand={t`${gruen} of ${gesamt} built ·`}
+              serie={serienText}
+            />
           )}
         </Stapel>
 
         {chips.length > 0 && neu && !begruesst && (
-          <Karte art="hinweis">
-            <Stapel>
-              <Text als="p">
-                {markiert(
-                  t`Everything in this course is made from a single part: \`${grundstein}\`. Your first *chip* of your own is \`${erster}\`.`,
-                )}
-              </Text>
-              <Knopf onDruck={onBegruesst}>
-                <Trans>Got it</Trans>
-              </Knopf>
-            </Stapel>
+          <Karte
+            art="hinweis"
+            schliessen={{ label: t`Close`, onDruck: onBegruesst }}
+          >
+            <Text art="reading" als="p">
+              {markiert(
+                t`Everything in this course is made from a single part: \`${grundstein}\`. Your first *chip* of your own is \`${erster}\`.`,
+              )}
+            </Text>
           </Karte>
         )}
         {chips.length > 0 && willkommen(fortschritt, heute) && (
@@ -176,18 +173,17 @@ export function PlatineAnsicht({
         )}
 
         {grundstein && (
-          <Schicht
-            titel={grundstein}
-            unter={t`Built in. Tap to try it.`}
+          <Eingebaut
+            name={grundstein}
+            satz={t`Built in. Tap to try it.`}
             label={t`${grundstein}, built in`}
-            schraffiert
             stempelt={stempelt}
             onDruck={onGrundstein}
           />
         )}
         {manifest?.gruppen.map((gruppe) => (
           <Abschnitt key={gruppe.chips[0]} titel={i18n._(gruppe.titel)}>
-            <Raster spalten={4} abstand="2" beiAx={1}>
+            <Raster spalten={4} abstand="3" beiAx={1}>
               {gruppe.chips.map((chip) => (
                 <Baustein
                   key={chip}

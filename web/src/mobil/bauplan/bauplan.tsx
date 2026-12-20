@@ -46,7 +46,8 @@ export function BauplanAnsicht({
       : undefined;
   const ziel = aktuell + 1;
 
-  // Das aktuelle Kapitel rollt in die obere Hälfte.
+  // Das aktuelle Kapitel rollt nur in die obere Hälfte, wenn es sonst nicht
+  // zu sehen wäre. Sonst bleibt die Weiter-Karte oben im Bild.
   const zeile = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const flaeche = zeile.current?.closest("main");
@@ -54,7 +55,9 @@ export function BauplanAnsicht({
     const oben =
       zeile.current.getBoundingClientRect().top -
       flaeche.getBoundingClientRect().top;
-    if (oben > flaeche.clientHeight / 2) {
+    const unten = oben + zeile.current.getBoundingClientRect().height;
+    const sichtbar = oben >= 0 && unten <= flaeche.clientHeight;
+    if (!sichtbar) {
       flaeche.scrollTop += oben - flaeche.clientHeight / 4;
     }
   }, []);
@@ -141,6 +144,7 @@ export function BauplanAnsicht({
                 key={seite}
                 titel={i18n._(SEITEN_TITEL[seite])}
                 unter={i18n._(unter)}
+                pfeil
                 onDruck={() => onWerkzeug(seite)}
               />
             ))}

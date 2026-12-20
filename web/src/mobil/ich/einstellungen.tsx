@@ -73,9 +73,10 @@ export function EinstellungenAnsicht({
         <Liste>
           <Zeile
             titel={t`Language`}
+            symbol="globe"
             unter={t`English. More languages will follow.`}
           />
-          <Zeile titel={t`About`} onDruck={onUeber} />
+          <Zeile titel={t`About`} symbol="book" onDruck={onUeber} pfeil />
         </Liste>
       </Abschnitt>
     </>

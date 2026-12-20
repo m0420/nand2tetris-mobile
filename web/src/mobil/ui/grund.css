@@ -28,6 +28,21 @@
     background: var(--farbe-paper);
     color: var(--farbe-ink);
     font-family: var(--schrift-text);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  /* Textauswahl in der Wash-Farbe, wie in der Vorgabe (theme.md). */
+  ::selection {
+    background: var(--farbe-blue-wash);
+    color: var(--farbe-ink);
+  }
+
+  /* Überschriften brechen ausgewogen, kein einzelnes Wort allein in Zeile 2. */
+  h1,
+  h2,
+  h3 {
+    text-wrap: balance;
   }
 
   h1,

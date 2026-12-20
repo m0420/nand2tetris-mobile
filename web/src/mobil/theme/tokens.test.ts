@@ -4,6 +4,7 @@ import { pathToFileURL } from "node:url";
 import { afterEach, describe, expect, it } from "vitest";
 import { dauer } from "./bewegung";
 import { type Dauer, dauerMs } from "./tokens.gen";
+import { touch } from "./touch";
 
 // Pfade relativ zu web/, wie in locales.test.ts (Vitest läuft dort).
 const QUELLE = resolve("../docs/design/tokens.json");
@@ -14,6 +15,7 @@ const GENERATOR = pathToFileURL(resolve("scripts/tokens.mjs")).href;
 interface Tokens {
   color: { light: Record<string, string>; dark: Record<string, string> };
   "color-more": { light: Record<string, string>; dark: Record<string, string> };
+  touch: Record<string, number | string>;
 }
 
 interface Erzeuger {
@@ -27,7 +29,7 @@ const generator = (): Promise<Erzeuger> => import(/* @vite-ignore */ GENERATOR);
 const quelle = (): Tokens => JSON.parse(readFileSync(QUELLE, "utf8"));
 const dauern = Object.keys(dauerMs) as Dauer[];
 
-// Liefert den Inhalt eines Blocks wie `:root[data-theme="hell"] { … }`.
+// Liefert den Inhalt eines Blocks wie `:root[data-theme="light"] { … }`.
 function blockVon(css: string, selektor: string): string {
   const start = css.indexOf(`${selektor} {`);
   expect(start, `Block ${selektor} fehlt`).toBeGreaterThanOrEqual(0);
@@ -52,8 +54,8 @@ describe("Farbe", () => {
   it("Farbe: jede Farbe steht in Hell und Dunkel mit dem Wert aus tokens.json", () => {
     const css = readFileSync(CSS, "utf8");
     const t = quelle();
-    const hell = blockVon(css, ':root[data-theme="hell"]');
-    const dunkel = blockVon(css, ':root[data-theme="dunkel"]');
+    const hell = blockVon(css, ':root[data-theme="light"]');
+    const dunkel = blockVon(css, ':root[data-theme="dark"]');
     for (const [name, wert] of Object.entries(t.color.light)) {
       expect(hell, name).toContain(`--farbe-${name}: ${wert};`);
     }
@@ -68,7 +70,7 @@ describe("Farbe", () => {
     const hell = blockVon(css, ':root[data-kontrast="mehr"]');
     const dunkel = blockVon(
       css,
-      ':root[data-theme="dunkel"][data-kontrast="mehr"]',
+      ':root[data-theme="dark"][data-kontrast="mehr"]',
     );
     for (const [name, wert] of Object.entries(t["color-more"].light)) {
       expect(hell, name).toContain(`--farbe-${name}: ${wert};`);
@@ -120,5 +122,21 @@ describe("Bewegung", () => {
       expect(css.split(`--dauer-${name}: 0ms;`).length - 1, name).toBe(2);
     }
     expect(css).not.toContain("--dauer-tap: 0ms;");
+  });
+});
+
+describe("touch", () => {
+  const gruppe = (): Record<string, number> => {
+    const { $comment: _, ...werte } = quelle().touch as Record<string, unknown>;
+    return werte as Record<string, number>;
+  };
+
+  it("touch: touch.ts hat dieselben Schlüssel und Werte wie die Gruppe touch in tokens.json", () => {
+    expect(touch).toEqual(gruppe());
+  });
+
+  it("touch: pin-hit und target-min sind mindestens 44 pt", () => {
+    expect(touch["pin-hit"]).toBeGreaterThanOrEqual(44);
+    expect(touch["target-min"]).toBeGreaterThanOrEqual(44);
   });
 });

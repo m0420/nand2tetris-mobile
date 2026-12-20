@@ -4,7 +4,7 @@
 // stehen alle Helfer innen.
 
 export interface Variante {
-  theme: "hell" | "dunkel";
+  theme: "light" | "dark";
   schrift: number;
   locale: "en" | "lang";
   bewegung?: "aus";

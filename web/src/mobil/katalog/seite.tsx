@@ -16,7 +16,7 @@ import { aktiviereLang } from "./lang_locale";
 import stile from "./seite.module.css";
 
 export interface Variante {
-  theme: "hell" | "dunkel";
+  theme: "light" | "dark";
   /** Wurzelgröße in px. */
   schrift: number;
   locale: "en" | "lang";
@@ -82,7 +82,7 @@ export default function Katalog() {
   }, [halter]);
 
   useEffect(() => {
-    stelleEin({ theme: "hell", schrift: dynamik.base, locale: "en" });
+    stelleEin({ theme: "light", schrift: dynamik.base, locale: "en" });
     let lauf = 0;
     window.__katalog = {
       zustaende: () => [...alle.keys()],

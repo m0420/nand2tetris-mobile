@@ -20,8 +20,12 @@ import type { GestenAusgang } from "./geste";
 import { ebenen } from "./speicher";
 import { useGeste } from "./use_geste";
 
-/** Blatt von unten; sperrt die Seite wie ein Modal. */
-export function Blatt(props: EbeneProps) {
+/**
+ * Blatt von unten; sperrt die Seite wie ein Modal. Mit `modal={false}` bleibt
+ * es in niedriger Höhe über der Seite, die bedienbar bleibt, und geht nur über
+ * „Fertig“ oder den Griff zu.
+ */
+export function Blatt(props: EbeneProps & { modal?: boolean }) {
   return <Ebene {...props} art="blatt" />;
 }
 
@@ -47,6 +51,7 @@ export function DauerBlatt({
     stufe: anfang,
     ausloeser: null,
     erlaubtDarueber: false,
+    sperrt: false,
     dauerhaft: true,
   }));
   const stufe = useSyncExternalStore(

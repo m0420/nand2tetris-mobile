@@ -1,5 +1,6 @@
 import { KeyboardAdapter } from "@nand2tetris/simulator/cpu/memory.js";
-import { useEffect, useRef, useState } from "react";
+import { useContext, useEffect, useRef, useState } from "react";
+import { SheetContext } from "../sheet.js";
 import { RegisterComponent } from "./register.js";
 
 const KeyMap: Record<string, number | undefined> = {
@@ -42,7 +43,7 @@ function getKeyDisplay(key: string) {
   return keyDisplays[key] ?? key;
 }
 
-function keyPressToHackCharacter(keypress: KeyboardEvent): number {
+export function keyPressToHackCharacter(keypress: { key: string }): number {
   const mapping = KeyMap[keypress.key];
   if (mapping !== undefined) {
     return mapping;
@@ -57,6 +58,136 @@ function keyPressToHackCharacter(keypress: KeyboardEvent): number {
   return 0;
 }
 
+const chars = (from: number, to: number) =>
+  Array.from({ length: to - from + 1 }, (_, i) =>
+    String.fromCharCode(from + i),
+  );
+
+const LETTERS = chars(65, 90);
+
+// Together with the letters and the control keys every code of the Hack
+// character set. Keys are named like KeyboardEvent.key.
+const LAYERS = {
+  ABC: LETTERS,
+  "123": [
+    ...chars(48, 57), // digits
+    ...chars(33, 47),
+  ],
+  "#+=": [...chars(58, 64), ...chars(91, 96), ...chars(123, 126)],
+  More: [
+    ...Array.from({ length: 12 }, (_, i) => `F${i + 1}`),
+    "Home",
+    "End",
+    "PageUp",
+    "PageDown",
+    "Insert",
+    "Delete",
+  ],
+};
+type Layer = keyof typeof LAYERS;
+// Object.keys would put "123" first.
+const LAYER_NAMES: Layer[] = ["ABC", "123", "#+=", "More"];
+
+const CONTROL_KEYS = [
+  "Escape",
+  " ",
+  "Enter",
+  "Backspace",
+  "ArrowLeft",
+  "ArrowUp",
+  "ArrowDown",
+  "ArrowRight",
+];
+
+const keyLabels: Record<string, string> = {
+  Escape: "Esc",
+  " ": "␣",
+  Enter: "↵",
+  Backspace: "⌫",
+  ArrowLeft: "←",
+  ArrowUp: "↑",
+  ArrowDown: "↓",
+  ArrowRight: "→",
+  PageUp: "PgUp",
+  PageDown: "PgDn",
+  Insert: "Ins",
+  Delete: "Del",
+};
+
+/** Keys that are down while a finger is on them. */
+function HackKeys({
+  onHold,
+  onRelease,
+}: {
+  onHold: (key: string) => void;
+  /** Without a key: whatever is held. */
+  onRelease: (key?: string) => void;
+}) {
+  const [layer, setLayer] = useState<Layer>("ABC");
+  const [lowercase, setLowercase] = useState(false);
+
+  const holdKey = (key: string) => (
+    <button
+      type="button"
+      key={key}
+      aria-label={key === " " ? "Space" : getKeyDisplay(key)}
+      onPointerDown={(event) => {
+        // A finger that slides off still releases this key.
+        event.currentTarget.setPointerCapture?.(event.pointerId);
+        onHold(key);
+      }}
+      onPointerUp={() => onRelease(key)}
+      onPointerCancel={() => onRelease(key)}
+      onLostPointerCapture={() => onRelease(key)}
+    >
+      {keyLabels[key] ?? key}
+    </button>
+  );
+
+  // Low enough for a sheet that leaves the Hack screen visible: one row of
+  // control keys, then the layout switches and at most 26 keys in four rows.
+  return (
+    <>
+      <div className="hack-keys">{CONTROL_KEYS.map(holdKey)}</div>
+      <div className="hack-keys">
+        {LAYER_NAMES.map((name) => (
+          <button
+            type="button"
+            key={name}
+            aria-pressed={layer === name}
+            onClick={() => {
+              onRelease();
+              setLayer(name);
+            }}
+          >
+            {name}
+          </button>
+        ))}
+        {layer === "ABC" && (
+          <button
+            type="button"
+            aria-label="Lowercase"
+            aria-pressed={lowercase}
+            onClick={() => {
+              onRelease();
+              setLowercase(!lowercase);
+            }}
+          >
+            a/A
+          </button>
+        )}
+        {LAYERS[layer].map((key) =>
+          holdKey(layer === "ABC" && lowercase ? key.toLowerCase() : key),
+        )}
+      </div>
+    </>
+  );
+}
+
+/**
+ * The Hack keyboard (RAM[24576]): a button that opens a sheet of keys. A key is
+ * pressed for as long as it is touched.
+ */
 export const Keyboard = ({
   keyboard,
   update,
@@ -64,92 +195,58 @@ export const Keyboard = ({
   keyboard: KeyboardAdapter;
   update?: () => void;
 }) => {
-  const [enabled, setEnabled] = useState(false);
+  const { Sheet, onPress } = useContext(SheetContext);
+  const [open, setOpen] = useState(false);
   const [character, setCharacter] = useState("");
-  const [bits, setBits] = useState(keyboard.getKey());
-  let currentKey = 0;
+  // The name of the held key, "" for none.
+  const held = useRef("");
 
-  const toggleRef = useRef<HTMLButtonElement>(null);
-
-  const toggleEnabled = () => {
-    setEnabled(!enabled);
-  };
-
-  const onKeyDown = (event: KeyboardEvent) => {
-    if (!enabled) {
-      return;
-    }
-
-    setCharacter(getKeyDisplay(event.key));
-    toggleRef.current?.blur();
-    const key = keyPressToHackCharacter(event);
-    if (key) {
-      event.preventDefault();
-    }
-    if (key === currentKey) {
-      return;
-    }
-    setKey(key);
+  const hold = (key: string) => {
+    held.current = key;
+    keyboard.setKey(keyPressToHackCharacter({ key }));
+    setCharacter(getKeyDisplay(key));
+    onPress?.();
     update?.();
   };
 
-  const onKeyUp = (event: KeyboardEvent) => {
-    toggleRef.current?.blur();
-    if (!enabled) {
-      return;
-    }
-
-    if (keyboard.getKey()) {
-      event.preventDefault();
-    }
-
-    currentKey = 0;
+  // Releasing a key that another one has replaced does nothing.
+  const release = (key?: string) => {
+    if (!held.current || (key !== undefined && key !== held.current)) return;
+    held.current = "";
     keyboard.clearKey();
-    update?.();
-    setBits(keyboard.getKey());
     setCharacter("");
+    update?.();
   };
 
-  // note on setCharacter vs setKey:
-  // setCharacter sets the string value that will be displayed in the component,
-  // while setKey actually sets and tracks the value that will be stored in the keyboard memory
-
-  const setKey = (key: number) => {
-    if (key === 0) {
-      return;
-    }
-    keyboard.setKey(key);
-    setBits(keyboard.getKey());
-    currentKey = key;
-  };
-
-  useEffect(() => {
-    window.addEventListener("keydown", onKeyDown);
-    window.addEventListener("keyup", onKeyUp);
-
-    return () => {
-      window.removeEventListener("keydown", onKeyDown);
-      window.removeEventListener("keyup", onKeyUp);
-    };
-  });
+  // A key must not stay down when the keyboard goes away.
+  const releaseRef = useRef(release);
+  releaseRef.current = release;
+  useEffect(() => () => releaseRef.current(), []);
 
   return (
     <article className="panel">
       <div className="flex row align-baseline">
-        <button
-          onClick={toggleEnabled}
-          ref={toggleRef}
-          className="flex-0"
-          style={{ whiteSpace: "pre" }}
-        >
-          {`${enabled ? "Disable" : "Enable"} Keyboard`}
+        <button type="button" onClick={() => setOpen(true)} className="flex-0">
+          Keyboard
         </button>
         <div className="flex-1"></div> {/* padding */}
         <div className="flex-4">Key: {character}</div>
         <div className="flex-4">
-          <RegisterComponent name="Char code" bits={bits} />
+          <RegisterComponent name="Char code" bits={keyboard.getKey()} />
         </div>
       </div>
+      {open && (
+        <Sheet
+          title="Hack keyboard"
+          modal={false}
+          onClose={() => {
+            release();
+            setOpen(false);
+          }}
+        >
+          <HackKeys onHold={hold} onRelease={release} />
+        </Sheet>
+      )}
     </article>
   );
 };

@@ -17,7 +17,7 @@ import { schliesstBlatt } from "./blatt_stufen";
 import styles from "./ebene.module.css";
 import { ausloeser, SchichtContext } from "./ebenen_wurzel";
 import type { GestenAusgang } from "./geste";
-import { type Grund, oberstes } from "./modell";
+import type { Grund } from "./modell";
 import { ebenen } from "./speicher";
 import { useGeste } from "./use_geste";
 
@@ -44,9 +44,11 @@ export function Ebene({
   onSchliessen,
   erlaubtDarueber = false,
   schliessKnopf = "fertig",
+  modal = true,
   children,
 }: EbeneProps & {
   art: "blatt" | "modal";
+  modal?: boolean;
   schliessKnopf?: "fertig" | "abbrechen";
 }) {
   useBesitz(
@@ -57,15 +59,17 @@ export function Ebene({
       art,
       ausloeser: ausloeser(),
       erlaubtDarueber,
+      sperrt: modal,
       dauerhaft: false,
     }),
     onSchliessen,
   );
   const schicht = useContext(SchichtContext);
   const stelle = useSyncExternalStore(ebenen.abonniere, () => {
-    const zustand = ebenen.zustand();
-    if (!zustand.stapel.some((e) => e.id === id)) return "weg";
-    return oberstes(zustand)?.id === id ? "oben" : "darunter";
+    const { stapel } = ebenen.zustand();
+    const i = stapel.findIndex((e) => e.id === id);
+    if (i < 0) return "weg";
+    return stapel.slice(i + 1).some((e) => e.sperrt) ? "gesperrt" : "frei";
   });
   const titelId = useId();
   const flaeche = useRef<HTMLDivElement>(null);
@@ -110,7 +114,8 @@ export function Ebene({
       className={styles.ebene}
       data-ebene={id}
       data-art={art}
-      inert={stelle !== "oben"}
+      data-modal={modal ? "" : undefined}
+      inert={stelle === "gesperrt"}
       onClickCapture={(ereignis) => {
         // Der zweite Tipp eines Doppeltipps auf den Öffner träfe schon die
         // Ebene und schlösse sie wieder. `detail` ist 0, wenn kein Zeiger
@@ -124,16 +129,18 @@ export function Ebene({
         }
       }}
     >
-      <div
-        className={styles.abdeckung}
-        data-abdeckung
-        onClick={() => schliesse("abdeckung")}
-      />
+      {modal && (
+        <div
+          className={styles.abdeckung}
+          data-abdeckung
+          onClick={() => schliesse("abdeckung")}
+        />
+      )}
       <div
         ref={flaeche}
         className={styles.flaeche}
         role="dialog"
-        aria-modal="true"
+        aria-modal={modal || undefined}
         aria-labelledby={titelId}
         data-animiert
         style={zug ? { transform: `translateY(${zug}px)` } : undefined}
@@ -165,7 +172,7 @@ export function Ebene({
           {children}
         </div>
       </div>
-      <div className={styles.kante} data-kante {...geste} />
+      {modal && <div className={styles.kante} data-kante {...geste} />}
     </div>,
     schicht,
   );

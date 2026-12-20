@@ -43,7 +43,7 @@ async function zeigeGeschlossen(page: Page, id: string) {
   await page.evaluate(
     (id) =>
       window.__katalog?.zeige(id, {
-        theme: "hell",
+        theme: "light",
         schrift: 17,
         locale: "en",
       }),
@@ -55,7 +55,7 @@ async function zeigeGeschlossen(page: Page, id: string) {
   });
   await expect(ausloeser).toBeAttached();
   // Manche Zustände sind von Anfang an offen; dann gab es keinen Auslöser.
-  if (!id.endsWith("/geschlossen")) {
+  if (!id.endsWith("geschlossen")) {
     await steht(page);
     await schliessKnopf(page).tap();
   }
@@ -124,7 +124,7 @@ for (const [weg, schliesse] of Object.entries(SCHLIESSWEGE)) {
   }) => {
     const ids = (
       await page.evaluate(() => window.__katalog?.zustaende() ?? [])
-    ).filter((id) => /^ebenen\/(blatt|modal)\/(?!dauer)/.test(id));
+    ).filter((id) => /^ebenen\/(blatt|modal)\/(?!dauer|nichtmodal)/.test(id));
     expect(ids.length).toBeGreaterThanOrEqual(6);
 
     for (const id of ids) {
@@ -180,4 +180,63 @@ test("Ebenen F3: Zurück-Wischen schließt zuerst nur die Ebene", async ({
     await expect(page.getByRole("dialog")).toHaveCount(0);
     await expect(ausloeser).toBeFocused();
   }
+});
+
+test("Ebenen F2: nicht-modales Blatt sperrt nichts und geht nur über Knopf oder Griff", async ({
+  page,
+}) => {
+  const ausloeser = await zeigeGeschlossen(
+    page,
+    "ebenen/blatt/nichtmodal-geschlossen",
+  );
+  const hinten = await mitte(ausloeser);
+  const ebene = page.getByRole("dialog");
+  const offen = async () => {
+    await ausloeser.tap();
+    await expect(ebene).toHaveCount(1);
+    await expect(ebene.locator(":focus")).toHaveCount(1);
+    await expect(page.locator("[inert]")).toHaveCount(0);
+    await steht(page);
+  };
+  const zu = async () => {
+    await expect(ebene).toHaveCount(0);
+    await expect(ausloeser).toBeFocused();
+  };
+
+  await offen();
+  // Ein Tipp daneben trifft die Seite, und das Blatt bleibt.
+  await page.touchscreen.tap(hinten.x, hinten.y);
+  await steht(page);
+  await expect(ebene).toHaveCount(1);
+  await ebene.getByRole("button").tap();
+  await zu();
+
+  await offen();
+  await SCHLIESSWEGE.Wischen(page, hinten);
+  await zu();
+});
+
+test("Ebenen F2: Hack-Tastatur lässt die Seite bedienbar und gibt den Fokus zurück", async ({
+  page,
+}) => {
+  await page.goto("cpu");
+  await page.getByRole("tab", { name: "Screen", exact: true }).tap();
+  const ausloeser = page.getByRole("button", {
+    name: "Keyboard",
+    exact: true,
+  });
+  await ausloeser.tap();
+
+  const ebene = page.getByRole("dialog");
+  await expect(ebene).toHaveCount(1);
+  await expect(ebene.locator(":focus")).toHaveCount(1);
+  await expect(page.locator("[inert]")).toHaveCount(0);
+
+  await steht(page);
+  await page.locator("canvas").tap();
+  await steht(page);
+  await expect(ebene).toHaveCount(1);
+  await ebene.getByRole("button", { name: "Done" }).tap();
+  await expect(ebene).toHaveCount(0);
+  await expect(ausloeser).toBeFocused();
 });

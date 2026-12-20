@@ -28,7 +28,7 @@ describe("katalog", () => {
     for (const id of erwartet) {
       act(() =>
         window.__katalog?.zeige(id, {
-          theme: "hell",
+          theme: "light",
           schrift: 17,
           locale: "en",
         }),

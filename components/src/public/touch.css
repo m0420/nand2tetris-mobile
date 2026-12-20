@@ -1,0 +1,85 @@
+/* Grids of touch keys: 44 pt targets, also where the host stretches buttons. */
+.hack-keys,
+.bit-row {
+  display: grid;
+  gap: 1px;
+  margin-bottom: 8px;
+}
+
+.hack-keys {
+  grid-template-columns: repeat(auto-fill, minmax(44px, 1fr));
+}
+
+/* The keyboard has to stay low. */
+.hack-keys {
+  margin-bottom: 4px;
+}
+
+.hack-keys:last-child {
+  margin-bottom: 0;
+}
+
+/* Two rows of eight, most significant bit first. */
+.bit-row {
+  grid-template-columns: repeat(8, minmax(44px, 1fr));
+}
+
+.hack-keys button,
+.bit-row button {
+  width: auto;
+  min-width: 44px;
+  height: auto;
+  min-height: 44px;
+  margin: 0;
+  padding: 0;
+  font-size: 16px;
+  white-space: nowrap;
+}
+
+/*
+ * A held key must neither scroll nor open the iOS callout or loupe. The layout
+ * switches (aria-pressed) still scroll the sheet where it is too low, sideways.
+ */
+.hack-keys button:not([aria-pressed]) {
+  touch-action: none;
+}
+
+.hack-keys button {
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+
+.word-field input {
+  width: 100%;
+  min-height: 44px;
+  margin: 0;
+  font-size: 16px;
+}
+
+.plain-sheet {
+  position: absolute;
+  z-index: 10;
+  padding: 8px;
+  border: 1px solid;
+  background: Canvas;
+  color: CanvasText;
+  text-align: left;
+}
+
+/* Filled means set. */
+.bit-row button[aria-pressed="false"] {
+  background: transparent;
+  color: inherit;
+}
+
+/* The switches sit between the keys: outlined, the active one heavier. */
+.hack-keys button[aria-pressed] {
+  background: transparent;
+  color: inherit;
+}
+
+.hack-keys button[aria-pressed="true"] {
+  border-width: 3px;
+  font-weight: bold;
+}

@@ -1,5 +1,5 @@
 import { Timer } from "@nand2tetris/simulator/timer.js";
-import { ChangeEvent, ReactNode, useEffect, useRef } from "react";
+import { ChangeEvent, ReactNode, useEffect } from "react";
 import { useStateInitializer } from "./react.js";
 import { useTimer } from "./timer.js";
 
@@ -49,22 +49,6 @@ export const Runbar = (props: {
     props.onSpeedChange?.(speed);
   };
 
-  const toggleRef = useRef<HTMLButtonElement>(null);
-
-  const onKeyPress = (event: KeyboardEvent) => {
-    toggleRef.current?.blur();
-  };
-
-  useEffect(() => {
-    window.addEventListener("keydown", onKeyPress);
-    window.addEventListener("keyup", onKeyPress);
-
-    return () => {
-      window.removeEventListener("keydown", onKeyPress);
-      window.removeEventListener("keyup", onKeyPress);
-    };
-  });
-
   return (
     <div className="flex row wrap runbar">
       <fieldset role="group">
@@ -81,7 +65,6 @@ export const Runbar = (props: {
         </button>
         <button
           className="flex-0 runbar-main"
-          ref={toggleRef}
           disabled={props.disabled}
           onClick={() =>
             runner.state.running

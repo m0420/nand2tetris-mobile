@@ -49,7 +49,7 @@ Abhängigkeiten zeigen nur nach unten: Seiten → `ui/`, `ebenen/`, `zustand/`, 
 
 `docs/design/tokens.json` ist die einzige Quelle. Das Skript `web/scripts/tokens.mjs` erzeugt daraus:
 
-- `web/src/mobil/theme/tokens.gen.css`: CSS-Variablen `--farbe-*`, `--abstand-*`, `--radius-*`, `--dauer-*`, `--kurve-*`, `--schrift-*`, `--groesse-*`, `--schatten-*`, `--strich-*`, je unter `:root[data-theme="hell"]` und `[data-theme="dunkel"]`.
+- `web/src/mobil/theme/tokens.gen.css`: CSS-Variablen `--farbe-*`, `--abstand-*`, `--radius-*`, `--dauer-*`, `--kurve-*`, `--schrift-*`, `--groesse-*`, `--schatten-*`, `--strich-*`, je unter `:root[data-theme="light"]` und `[data-theme="dark"]`.
 - `web/src/mobil/theme/tokens.gen.ts`: dieselben Namen als TypeScript-Literaltypen (`type Abstand = "1" | "2" | …`, `type Farbe = …`, `type Dauer = …`), damit Props wie `abstand="3"` geprüft werden.
 
 Beide Dateien werden eingecheckt. Ein Unit-Test erzeugt sie im Speicher neu und vergleicht (Drift-Test). Wer `tokens.json` ändert und das Skript nicht laufen lässt, bekommt einen roten Test mit dem Befehl zur Behebung in der Meldung. So braucht der Build keinen zusätzlichen Schritt, und `npm run check` bleibt bei 3 s.
@@ -137,6 +137,8 @@ Nur diese Bausteine berühren Tokens. Jeder hat eine Datei `*.zustaende.tsx`, di
 **Darstellung.** `<EbenenWurzel>` liegt einmal unter `App`. Sie rendert die Einträge über ein Portal in eine eigene Schicht. Für jeden modalen Eintrag setzt sie `inert` auf alle Geschwister der Schicht und `role="dialog" aria-modal="true"` auf den Eintrag. Kein `<dialog>.showModal()`, weil `tastenkuerzel.md` §5 `showModal` verbietet (Escape wäre ein Tastenkürzel). Beim Öffnen geht der Fokus auf das erste Element mit `data-autofokus` oder den Titel. Beim Schließen geht er an `ausloeser` zurück, und wenn der nicht mehr im Dokument ist, an die Navigationsleiste.
 
 **Schließen.** Abwärts-Wischen am Griff oder an der Kopfzeile (Gestenreducer, Abschnitt 8), Tipp auf die Abdeckung (Opazität 92 %), „Fertig“ bzw. „Abbrechen“, Zurück-Wischen vom linken Rand. Zurück schließt zuerst die oberste Ebene, erst dann den Bildschirm. Diese Reihenfolge sitzt in `nav/`, das vor `zurueck()` `ebenen.hatModal()` fragt.
+
+**Nicht-modales Blatt.** `<Blatt modal={false}>` ist ein Blatt, das die Seite nicht sperrt: kein `inert`, kein `aria-modal`, keine Abdeckung und keine Randzone. Es bleibt fest auf der niedrigen Höhe `--groesse-sheet-medium`, die Seite darüber bleibt bedienbar und läuft weiter. Ein Tipp daneben schließt es nicht; es geht nur über „Fertig“, Wischen nach unten am Griff oder an der Kopfzeile, oder wenn sein Besitzer verschwindet. Zurück gehört ihm nicht (`hatModal` ist falsch). Der Fokus geht wie beim Modal beim Öffnen hinein und beim Schließen an den Auslöser. Ein Modal legt sich darüber, ohne es zu ersetzen; ein weiteres nicht-modales Blatt ersetzt es. Erster Nutzer ist die Hack-Tastatur.
 
 **Komponenten in `components/`.** K7 baut die Hack-Tastatur als Blatt, aber `components/` darf `web/src/mobil/` nicht importieren (Paketreihenfolge). Deshalb liefert `components/` nur Inhalt und Zustand (Haltetasten, Abbildung `keyPressToHackCharacter`), und `web/` legt ihn in ein `Blatt`. Das ist ein Zusatzkriterium für K7 in [welle-0.md](welle-0.md).
 

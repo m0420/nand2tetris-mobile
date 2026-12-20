@@ -1,6 +1,5 @@
 // Die Werkbank eines HDL-Chips: schreiben, testen, Pins ausprobieren
 // (docs/design/kapitel-1.md 2 und 3).
-
 import { useLingui } from "@lingui/react/macro";
 import { BaseContext } from "@nand2tetris/components/stores/base.context.js";
 import { useChipPageStore } from "@nand2tetris/components/stores/chip.store.js";
@@ -24,7 +23,6 @@ import { ebenen } from "../ebenen/speicher";
 import { KAPITEL_MANIFESTE } from "../kapitel";
 import { Bildschirm } from "../ui/bildschirm";
 import { Leerzustand } from "../ui/leerzustand";
-import { markiert } from "../ui/markiert";
 import { Navigationsleiste } from "../ui/navigationsleiste";
 // biome-ignore lint/suspicious/noShadowRestrictedNames: framework.md 4.4 nennt den Baustein <Symbol>
 import { Symbol } from "../ui/symbol";
@@ -73,7 +71,7 @@ export function Werkbank({ chip, kapitel, onZurueck }: Props) {
       >
         <Leerzustand
           symbol={<Symbol name="chip" />}
-          satz={markiert(t`There is no file for this *chip*.`)}
+          satz={t`There is no file for this chip.`}
         />
       </Bildschirm>
     );
@@ -177,7 +175,7 @@ function HdlWerkbank({
       const { cmp, out, run } = await actions.runTest(tst);
       actions.setInputs(werte.current());
       const ergebnis = bewerte(cmp, out);
-      if (!ergebnis) throw new Error(t`This *chip* has no test.`);
+      if (!ergebnis) throw new Error(t`This chip has no test.`);
       return { ergebnis, run };
     },
     melde: actions.reportTest,
@@ -283,7 +281,7 @@ function HdlWerkbank({
       >
         <Leerzustand
           symbol={<Symbol name="chip" />}
-          satz={markiert(t`There is no file for this *chip*.`)}
+          satz={t`There is no file for this chip.`}
         />
       </Bildschirm>
     );

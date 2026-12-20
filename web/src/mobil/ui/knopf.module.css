@@ -1,0 +1,81 @@
+/* Pico gestaltet jeden button (in einer Ebene, also schlagen diese Regeln):
+   Breite, Außenabstand, Schatten und der Ladekreis bei aria-busy. */
+.knopf {
+  display: inline-flex;
+  box-sizing: border-box;
+  align-items: center;
+  justify-content: center;
+  gap: var(--abstand-2);
+  width: auto;
+  min-width: var(--groesse-target);
+  min-height: var(--groesse-target);
+  margin: 0;
+  padding: var(--abstand-2) var(--abstand-4);
+  border: 0;
+  /* Bei 44 Höhe eine Kapsel, mit umbrochenem Text keine Ellipse. */
+  border-radius: var(--radius-sheet);
+  background: var(--farbe-blue-wash);
+  color: var(--farbe-blue);
+  box-shadow: none;
+  font-family: var(--schrift-body-schrift);
+  font-size: var(--schrift-body-groesse);
+  font-weight: var(--schrift-group-gewicht);
+  line-height: var(--schrift-body-zeile);
+  text-align: center;
+  overflow-wrap: anywhere;
+  hyphens: auto;
+  touch-action: manipulation;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent;
+  transition:
+    transform var(--dauer-tap) var(--kurve-ease-out),
+    opacity var(--dauer-ui);
+
+  &[data-variante="primaer"] {
+    background: var(--farbe-blue);
+    color: var(--farbe-on-blue);
+  }
+
+  &[data-variante="still"] {
+    background: transparent;
+  }
+
+  &[data-variante="zerstoerend"] {
+    background: var(--farbe-coral-wash);
+    color: var(--farbe-coral);
+  }
+
+  &[data-nur-symbol] {
+    padding: var(--abstand-2);
+  }
+
+  &:active:not(:disabled, [aria-disabled="true"]) {
+    transform: scale(0.97);
+  }
+
+  &:disabled {
+    background: var(--farbe-sunken);
+    color: var(--farbe-ink-3);
+    opacity: 1;
+  }
+
+  &[aria-busy="true"] {
+    opacity: 0.6;
+  }
+
+  &[aria-busy="true"]::before {
+    content: none;
+  }
+
+  &:focus-visible {
+    outline: var(--groesse-focus-width) solid var(--farbe-blue);
+    outline-offset: var(--groesse-focus-offset);
+  }
+}
+
+.symbol {
+  display: inline-flex;
+  flex: none;
+}

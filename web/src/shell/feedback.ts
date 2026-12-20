@@ -9,7 +9,9 @@ export type FeedbackEvent =
   // A running test wrote a line; `diverged` marks the run's first mismatch.
   | { type: "testStep"; diverged: boolean }
   // HDL, ASM, VM or Jack code that cannot be translated.
-  | { type: "compileError" };
+  | { type: "compileError" }
+  // The learner operates a button, segment or switch.
+  | { type: "press" };
 
 export interface Feedback {
   haptic?: HapticKind;
@@ -32,6 +34,8 @@ export function feedbackFor(event: FeedbackEvent): Feedback {
       return { haptic: "success", animation: "badgeCard" };
     case "compileError":
       return { haptic: "error", animation: "jump" };
+    case "press":
+      return { haptic: "light" };
   }
 }
 

@@ -1,0 +1,16 @@
+/* Was in der App ein Bildschirm vorgibt: Fläche, Tinte und Fließtext. */
+.buehne {
+  position: fixed;
+  inset: 0;
+  box-sizing: border-box;
+  overflow: auto;
+  background: var(--farbe-paper);
+  color: var(--farbe-ink);
+  font:
+    var(--schrift-body-gewicht) var(--schrift-body-groesse) /
+    var(--schrift-body-zeile) var(--schrift-body-schrift);
+}
+
+.rand {
+  padding: var(--abstand-4);
+}

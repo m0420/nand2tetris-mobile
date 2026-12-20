@@ -8,5 +8,5 @@
     "module": "nodenext",
     "types": ["node"],
   },
-  "include": ["fixtures", "src", "tests"]
+  "include": ["fixtures", "katalog", "src", "tests"]
 }

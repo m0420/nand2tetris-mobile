@@ -20,7 +20,10 @@
 
 .knopf {
   border: 0;
+  border-radius: var(--radius-card);
   background: transparent;
+  box-shadow: none;
+  transition: none;
   cursor: pointer;
 
   &:active .gehaeuse {

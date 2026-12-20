@@ -4,6 +4,7 @@
   z-index: var(--ebene-sheet);
   display: flex;
   flex-direction: column;
+  margin: 0;
   padding-bottom: env(safe-area-inset-bottom);
   border-radius: var(--radius-sheet) var(--radius-sheet) 0 0;
   background: var(--farbe-sheet);
@@ -51,7 +52,10 @@
   margin: 0;
   padding: 0;
   border: 0;
+  border-radius: 0;
   background: none;
+  box-shadow: none;
+  transition: none;
 }
 
 .griff {
@@ -65,6 +69,7 @@
   margin: 0;
   padding: 0 var(--abstand-4) var(--abstand-2);
   overflow-wrap: anywhere;
+  color: inherit;
   font-family: var(--schrift-display);
   font-size: var(--schrift-title-groesse);
   line-height: var(--schrift-title-zeile);

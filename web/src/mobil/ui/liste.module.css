@@ -10,6 +10,7 @@
 
 .eintrag {
   position: relative;
+  margin: 0;
 }
 
 /* Haarlinie zwischen den Zeilen, links eingerückt wie in iOS. */
@@ -21,6 +22,8 @@
   left: var(--abstand-4);
   height: var(--strich-hair);
   background: var(--farbe-rule);
+  /* Die Linie nimmt der Zeile keinen Druck weg. */
+  pointer-events: none;
 }
 
 .zeile {
@@ -34,8 +37,12 @@
 }
 
 .knopf {
+  margin: 0;
   border: 0;
+  border-radius: 0;
   background: transparent;
+  box-shadow: none;
+  transition: none;
   color: inherit;
   text-align: start;
   font:

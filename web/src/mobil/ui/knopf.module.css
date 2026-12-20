@@ -67,6 +67,7 @@
 
   &[aria-busy="true"]::before {
     content: none;
+    animation: none;
   }
 
   &:focus-visible {

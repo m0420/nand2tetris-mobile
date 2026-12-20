@@ -135,7 +135,11 @@ export function DauerBlatt({
           {titel}
         </h2>
       </div>
-      <div className={styles.inhalt}>{children}</div>
+      {/* Scrollfläche: ohne Zeiger nur mit Fokus zu bewegen. */}
+      {/* biome-ignore lint/a11y/noNoninteractiveTabindex: siehe oben */}
+      <div className={styles.inhalt} tabIndex={0}>
+        {children}
+      </div>
       {STUFEN.map((s) => (
         <span key={s} className={styles.mass} data-mass={s} />
       ))}

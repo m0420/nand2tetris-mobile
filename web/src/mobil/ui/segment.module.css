@@ -36,9 +36,11 @@
   margin: 0;
   padding: calc(var(--schrift-segment-einzug) + var(--strich-part-more)) 0;
   border: 0;
+  border-radius: var(--radius-control);
   background: transparent;
   color: var(--farbe-ink-2);
   box-shadow: none;
+  transition: none;
   touch-action: manipulation;
   user-select: none;
   -webkit-user-select: none;

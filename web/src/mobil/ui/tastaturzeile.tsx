@@ -53,7 +53,9 @@ export function Tastaturzeile({
       onMouseDown={(ereignis) => ereignis.preventDefault()}
     >
       {anfang && <div className={stil.rand}>{anfang}</div>}
-      <div className={stil.mitte}>{children}</div>
+      <div className={stil.mitte} data-rollt-quer>
+        {children}
+      </div>
       {ende && <div className={stil.rand}>{ende}</div>}
     </div>
   );

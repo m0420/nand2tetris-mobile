@@ -6,7 +6,7 @@ import {
   useBaseContext,
 } from "@nand2tetris/components/stores/base.context.js";
 import type { MirrorFileSystemAdapter } from "@nand2tetris/components/stores/mirror.js";
-import { Suspense, useEffect, useRef, useState } from "react";
+import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import { Route, BrowserRouter as Router, Routes } from "react-router-dom";
 import { AppContext, useAppContext } from "./App.context";
 import { ErrorBoundary, RenderError } from "./ErrorBoundary";
@@ -33,9 +33,29 @@ i18n.load(messages);
 i18n.load("en-US", messages.en);
 i18n.activate(navigator.language);
 
+// Der Katalog der mobilen Grundbausteine; die iOS-App enthält ihn nicht.
+const Katalog =
+  import.meta.env.MODE !== "ios"
+    ? lazy(() => import("./mobil/katalog/seite"))
+    : null;
+
 type STATE = "none" | "initializing" | "initialized";
 
-function App({ mirror }: { mirror?: MirrorFileSystemAdapter }) {
+function App(props: { mirror?: MirrorFileSystemAdapter }) {
+  if (
+    Katalog &&
+    window.location.pathname === `${import.meta.env.BASE_URL}katalog`
+  ) {
+    return (
+      <Suspense fallback={null}>
+        <Katalog />
+      </Suspense>
+    );
+  }
+  return <Anwendung {...props} />;
+}
+
+function Anwendung({ mirror }: { mirror?: MirrorFileSystemAdapter }) {
   const baseContext = useBaseContext(mirror);
   const appContext = useAppContext();
   const state = useRef<STATE>("none");

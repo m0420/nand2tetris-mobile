@@ -65,6 +65,8 @@
 
 .zeile {
   display: flex;
+  /* Passen Titel und Knopf nicht nebeneinander, rückt der Knopf darunter. */
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: var(--abstand-3);
@@ -72,9 +74,12 @@
 }
 
 .titel {
-  min-width: 0;
+  /* Mindestens so breit wie sein längstes Wort, erst dann rückt der Knopf. */
+  flex: 1 1 0;
+  max-width: 100%;
   margin: 0;
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
+  color: inherit;
   font-family: var(--schrift-display);
   font-size: var(--schrift-title-groesse);
   line-height: var(--schrift-title-zeile);
@@ -88,13 +93,21 @@
 }
 
 .knopf {
-  flex: none;
+  /* Pico macht jeden button so breit wie die Zeile. */
+  flex: 0 1 auto;
+  width: auto;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  hyphens: auto;
   min-width: var(--groesse-target);
   min-height: var(--groesse-target);
   margin: 0;
   padding: 0;
   border: 0;
+  border-radius: 0;
   background: none;
+  box-shadow: none;
+  transition: none;
   color: var(--farbe-blue);
   font-family: var(--schrift-text);
   font-size: var(--schrift-body-groesse);

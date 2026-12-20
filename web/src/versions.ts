@@ -29,6 +29,9 @@ export async function updateVersion(fs: FileSystem) {
     }
   } catch (_e) {
     await resetFiles(fs);
+    // New files need no migration. Migrating them on the next start would
+    // overwrite what the user has written by then.
+    version = CURRENT_VERSION;
   }
 
   setVersion(version);

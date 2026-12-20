@@ -309,4 +309,104 @@ describe("file mirror", () => {
 
     expect(target.files).toEqual({ [NOT]: "binary", [AND]: "new" });
   });
+
+  const conflicts = (target: Target) =>
+    Object.entries(target.files)
+      .filter(([path]) => path.startsWith("/konflikte/"))
+      .map(([path, content]) => [
+        path.replace(/^\/konflikte\/[^/]+/, ""),
+        content,
+      ]);
+
+  it("keeps the local file aside before a mirrored one replaces it", async () => {
+    // As after a change whose record did not fit into storage.
+    const target = new Target({ [AND]: "old mirror" });
+    const storage: Record<string, string> = { [AND]: "local work" };
+    await open(target, storage);
+
+    expect(storage[AND]).toBe("old mirror");
+    expect(conflicts(target)).toEqual([[AND, "local work"]]);
+  });
+
+  it("loses neither version when the clock was set back", async () => {
+    const target = new Target({ [AND]: "old" });
+    const storage: Record<string, string> = { [AND]: "old" };
+    const first = await open(target, storage);
+    vi.setSystemTime(Date.now() - 60_000);
+    await first.writeFile(AND, "newer in the app");
+    vi.clearAllTimers();
+
+    await open(target, storage);
+    await later();
+
+    expect(conflicts(target)).toEqual([[AND, "newer in the app"]]);
+  });
+
+  it("loses neither version when the clock was set forward", async () => {
+    const target = new Target({ [AND]: "old" });
+    const storage: Record<string, string> = { [AND]: "old" };
+    const first = await open(target, storage);
+    vi.setSystemTime(Date.now() + 60_000);
+    await first.writeFile(AND, "in the app");
+    vi.clearAllTimers();
+    vi.setSystemTime(Date.now() - 60_000);
+    target.edit(AND, "edited in Files");
+
+    await open(target, storage);
+    await later();
+
+    expect(target.files[AND]).toBe("in the app");
+    expect(conflicts(target)).toEqual([[AND, "edited in Files"]]);
+  });
+
+  it("keeps an edit made in Files while the app was running", async () => {
+    const target = new Target({ [AND]: "old" });
+    const mirror = await open(target, {});
+    target.edit(AND, "edited in Files");
+
+    await mirror.writeFile(AND, "typed in the app");
+    await later();
+    await mirror.writeFile(AND, "typed more");
+    await later();
+
+    expect(target.files[AND]).toBe("typed more");
+    expect(conflicts(target)).toEqual([[AND, "edited in Files"]]);
+  });
+
+  it("does not overwrite what it cannot set aside", async () => {
+    const target = new Target({ [AND]: "old mirror" });
+    const storage: Record<string, string> = { [AND]: "local work" };
+    target.full = true;
+    const mirror = await open(target, storage);
+    await mirror.writeFile(AND, "more work");
+    await later();
+
+    expect(storage[AND]).toBe("more work");
+    expect(target.files[AND]).toBe("old mirror");
+  });
+
+  it("writes at once if the change cannot be recorded", async () => {
+    const target = new Target();
+    const storage: Record<string, string> = {};
+    const full = new Proxy(storage, {
+      set(files, key: string, value: string) {
+        if (key.startsWith("mirror:")) throw new Error("quota");
+        files[key] = value;
+        return true;
+      },
+    });
+    const mirror = await open(target, full);
+
+    await mirror.writeFile(AND, "and");
+    await vi.advanceTimersByTimeAsync(0);
+
+    expect(target.files[AND]).toBe("and");
+  });
+
+  it("mirrors a version that changed without a file", async () => {
+    const target = new Target({ "/projects/.version": "0" });
+    await open(target, { version: "13" });
+
+    expect(target.files["/projects/.version"]).toBe("13");
+  });
 });

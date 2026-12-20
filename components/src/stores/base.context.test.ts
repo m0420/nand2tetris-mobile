@@ -110,6 +110,13 @@ describe("file mirror", () => {
     await hide();
     expect(files[path]).toBe("changed");
 
+    // Capacitor's event for entering the background, while still "visible".
+    await act(() => result.current.fs.writeFile(path, "paused"));
+    await act(async () => {
+      document.dispatchEvent(new Event("pause"));
+    });
+    expect(files[path]).toBe("paused");
+
     vi.spyOn(console, "warn").mockImplementation(() => undefined);
     vi.spyOn(target, "writeFile").mockRejectedValue(new Error("disk full"));
     await act(() => result.current.fs.writeFile(path, "again"));

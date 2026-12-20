@@ -16,11 +16,14 @@ const ROOT = "/projects";
 // files without it would be migrated, and so overwritten, again.
 const VERSION_KEY = "version";
 const VERSION_FILE = `${ROOT}/.version`;
+// Versions that lost against another one are kept here: outside of ROOT, so
+// they are never restored, and not hidden, so the Files app shows them.
+const CONFLICTS = "/konflikte";
 // Storage key prefix holding when a file changed that the mirror doesn't have yet.
 const CHANGED = "mirror:";
 const DEBOUNCE_MS = 500;
 
-async function listFiles(
+export async function listFiles(
   fs: Pick<FileSystem, "scandir">,
   dir: string,
 ): Promise<string[]> {
@@ -35,7 +38,9 @@ async function listFiles(
 
 /**
  * The localStorage file system, with every change copied to `target`. Nothing
- * is ever removed from `target`.
+ * is ever removed from `target`, and a version that would be replaced without
+ * having been part of the app's history is copied to CONFLICTS first. So a
+ * wrong guess about which side is newer never loses work.
  */
 export class MirrorFileSystemAdapter extends RecordFileSystemAdapter {
   private timers = new Map<string, ReturnType<typeof setTimeout>>();
@@ -44,6 +49,8 @@ export class MirrorFileSystemAdapter extends RecordFileSystemAdapter {
   // written to, so that content survives.
   private blocked: string[] = [];
   private localAtStart = new Set<string>();
+  // The content of each file in `target` as this adapter last read or wrote it.
+  private seen = new Map<string, string>();
   private listener?: (message: string) => void;
   private lastError?: string;
 
@@ -127,7 +134,13 @@ export class MirrorFileSystemAdapter extends RecordFileSystemAdapter {
       }
     }
 
-    if (this.storage[VERSION_KEY] === undefined && mirrored.has(VERSION_FILE)) {
+    const version = this.storage[VERSION_KEY];
+    if (version !== undefined) {
+      // It may have changed without a later change of a file.
+      await this.target
+        .writeFile(VERSION_FILE, version)
+        .catch((e) => this.report("Could not mirror the version", e));
+    } else if (mirrored.has(VERSION_FILE)) {
       this.storage[VERSION_KEY] = await this.target.readFile(VERSION_FILE);
     }
 
@@ -137,7 +150,8 @@ export class MirrorFileSystemAdapter extends RecordFileSystemAdapter {
   }
 
   // The newer side wins. A file without a pending change is as it was last
-  // mirrored, so a different mirrored file is the newer one.
+  // mirrored, so a different mirrored file is the newer one. That is a guess:
+  // the change may not have been recorded, and the clock may have been moved.
   private async reconcile(path: string): Promise<void> {
     const ours = this.storage[path];
     const theirs = await this.target.readFile(path);
@@ -145,11 +159,19 @@ export class MirrorFileSystemAdapter extends RecordFileSystemAdapter {
       const changedAt = this.storage[CHANGED + path];
       if (ours !== undefined && changedAt !== undefined) {
         const { mtime = 0 }: MirrorStats = await this.target.stat(path);
+        // push() sets their version aside, as it has not been seen.
         if (mtime <= Number(changedAt)) return this.schedule(path);
       }
+      if (ours !== undefined) await this.keep(path, ours);
       await super.writeFile(path, theirs);
     }
+    this.seen.set(path, theirs);
     delete this.storage[CHANGED + path];
+  }
+
+  private async keep(path: string, content: string): Promise<void> {
+    const time = new Date().toISOString().replace(/[:.]/g, "-");
+    await this.target.writeFile(`${CONFLICTS}/${time}${path}`, content);
   }
 
   private isBlocked(path: string): boolean {
@@ -165,6 +187,10 @@ export class MirrorFileSystemAdapter extends RecordFileSystemAdapter {
         this.storage[CHANGED + path] = String(Date.now());
       } catch (e) {
         this.report(`Could not record the change to ${path}`, e);
+        // Without the record, the next start would prefer the old mirrored
+        // file. Don't leave time for the app to end before it is written.
+        clearTimeout(this.timers.get(path));
+        return this.enqueue(path);
       }
     }
     this.schedule(path);
@@ -189,7 +215,19 @@ export class MirrorFileSystemAdapter extends RecordFileSystemAdapter {
   private async push(path: string): Promise<void> {
     const content = this.storage[path];
     if (content === undefined || this.isBlocked(path)) return;
+    // E.g. edited in the Files app while this app was in the background.
+    const exists = await this.target.stat(path).then(
+      () => true,
+      () => false,
+    );
+    if (exists) {
+      const theirs = await this.target.readFile(path);
+      if (theirs !== content && theirs !== this.seen.get(path)) {
+        await this.keep(path, theirs);
+      }
+    }
     await this.target.writeFile(path, content);
+    this.seen.set(path, content);
     if (this.storage[path] === content) delete this.storage[CHANGED + path];
     // Changed during the write: keep it newer than what just landed.
     else this.storage[CHANGED + path] = String(Date.now());

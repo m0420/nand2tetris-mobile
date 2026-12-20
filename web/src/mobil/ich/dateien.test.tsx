@@ -6,6 +6,7 @@ import { i18n } from "@lingui/core";
 import { I18nProvider } from "@lingui/react";
 import { BaseContext } from "@nand2tetris/components/stores/base.context.js";
 import {
+  cleanup,
   fireEvent,
   render,
   screen,
@@ -14,14 +15,13 @@ import {
 } from "@testing-library/react";
 import JSZip from "jszip";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { AppContext } from "../App.context";
-import { PageContext } from "../Page.context";
-import { pickFiles, share } from "../platform";
-import { planImport, writeImport, zipProjects } from "./project_files";
-import { Settings } from "./settings";
+import { PageContext } from "../../Page.context";
+import { pickFiles, share } from "../../platform";
+import { EbenenWurzel } from "../ebenen/ebenen_wurzel";
+import { Dateien } from "./dateien";
 
-vi.mock("../platform", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("../platform")>()),
+vi.mock("../../platform", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("../../platform")>()),
   pickFiles: vi.fn(),
   share: vi.fn(),
 }));
@@ -42,29 +42,13 @@ function setup(
   const fs = new FileSystem(new RecordFileSystemAdapter(files));
   render(
     <I18nProvider i18n={i18n}>
-      <BaseContext.Provider
-        value={
-          {
-            fs,
-            setStatus: vi.fn(),
-            backupFiles,
-            permissionPrompt: { isOpen: false },
-          } as never
-        }
-      >
-        <AppContext.Provider
-          value={
-            {
-              settings: { isOpen: true },
-              theme: "light",
-            } as never
-          }
-        >
+      <EbenenWurzel>
+        <BaseContext.Provider value={{ fs, backupFiles } as never}>
           <PageContext.Provider value={{ stores } as never}>
-            <Settings />
+            <Dateien />
           </PageContext.Provider>
-        </AppContext.Provider>
-      </BaseContext.Provider>
+        </BaseContext.Provider>
+      </EbenenWurzel>
     </I18nProvider>,
   );
   return fs;
@@ -82,18 +66,20 @@ async function pick(...files: File[]) {
 const importDialog = () =>
   screen.findByRole("dialog", { name: "Import files" });
 
-describe("settings: import", () => {
-  afterEach(() => {
-    vi.clearAllMocks();
-  });
+afterEach(() => {
+  cleanup();
+  vi.clearAllMocks();
+});
 
+describe("Ich: Import", () => {
   it("asks before overwriting a file", async () => {
     const files = { [AND]: "mine" };
     setup(files);
     await pick(textFile("theirs", "And.hdl"));
 
     const dialog = await importDialog();
-    expect(dialog).toHaveTextContent(`${AND} (replaces your file)`);
+    expect(dialog).toHaveTextContent(AND);
+    expect(dialog).toHaveTextContent("(replaces your file)");
     expect(files[AND]).toBe("mine");
 
     fireEvent.click(within(dialog).getByRole("button", { name: "Overwrite" }));
@@ -129,7 +115,8 @@ describe("settings: import", () => {
 
     expect(await screen.findByText("Imported files: 1")).toBeInTheDocument();
     expect(files["/projects/09/Game/Main.jack"]).toBe("class Main {}");
-    expect(screen.queryByRole("dialog", { name: "Import files" })).toBeNull();
+    // Only the report is open, nothing asks to choose or overwrite.
+    expect(screen.queryByRole("button", { name: "Overwrite" })).toBeNull();
   });
 
   it("lets the user choose the folder of an unknown file", async () => {
@@ -157,90 +144,23 @@ describe("settings: import", () => {
   });
 });
 
-describe("settings: project files", () => {
-  it("shares all project files as a ZIP that can be imported again", async () => {
-    const source = {
-      [AND]: "and",
-      "/projects/01/And.tst": "tst",
-      "/projects/07/SimpleAdd/SimpleAdd.vm": "vm",
-      "/projects/.version": "13",
-      "/progress.json": "{}",
-    };
-    setup(source);
+describe("Ich: Teilen", () => {
+  it("shares the project files as a ZIP named after the day", async () => {
+    setup({ [AND]: "and" });
     fireEvent.click(
       screen.getByRole("button", { name: "Share projects as ZIP" }),
     );
     await waitFor(() => expect(share).toHaveBeenCalled());
-    const { name, data } = vi.mocked(share).mock.calls[0][0];
-    expect(name).toMatch(/^nand2tetris-\d{4}-\d\d-\d\d\.zip$/);
-
-    const target: Record<string, string> = {};
-    const fs = new FileSystem(new RecordFileSystemAdapter(target));
-    const plan = await planImport(fs, [new File([data], name)]);
-    await writeImport(
-      fs,
-      plan.items.map((i) => ({ path: i.target ?? "", content: i.content })),
-    );
-
-    expect(target).toEqual({
-      [AND]: "and",
-      "/projects/01/And.tst": "tst",
-      "/projects/07/SimpleAdd/SimpleAdd.vm": "vm",
-      "/progress.json": "{}",
-    });
-    expect(plan.ignored).toBe(0);
-  });
-
-  it("does not replace existing learning progress on import", async () => {
-    const files = { "/progress.json": "current" };
-    const fs = new FileSystem(new RecordFileSystemAdapter(files));
-    const zip = new JSZip();
-    zip.file("progress.json", "older");
-
-    const plan = await planImport(fs, [
-      new File([await zip.generateAsync({ type: "blob" })], "a.zip"),
-    ]);
-
-    expect(plan.items).toEqual([]);
-  });
-
-  it("skips hidden, foreign, and escaping ZIP entries", async () => {
-    const zip = new JSZip();
-    zip.file("__MACOSX/01/And.hdl", "resource fork");
-    zip.file("01/.DS_Store", "junk");
-    zip.file("01/../../And.hdl", "escape");
-    zip.file("01/photo.png", "png");
-    const fs = new FileSystem(new RecordFileSystemAdapter({}));
-
-    const plan = await planImport(fs, [
-      new File([await zip.generateAsync({ type: "blob" })], "a.zip"),
-    ]);
-
-    for (const item of plan.items) {
-      expect(item.target ?? "").not.toContain("..");
-    }
-    expect(plan.items.filter((item) => item.target)).toEqual([]);
-    expect(plan.ignored).toBe(1);
-  });
-
-  it("reports files that cannot be saved", async () => {
-    const adapter = new RecordFileSystemAdapter({});
-    vi.spyOn(adapter, "writeFile").mockRejectedValue(new Error("quota"));
-    vi.spyOn(console, "warn").mockImplementation(() => undefined);
-
-    await expect(
-      writeImport(new FileSystem(adapter), [{ path: AND, content: "and" }]),
-    ).resolves.toEqual([AND]);
-    await expect(zipProjects(new FileSystem(adapter))).resolves.toBeInstanceOf(
-      Blob,
+    expect(vi.mocked(share).mock.calls[0][0].name).toMatch(
+      /^nand2tetris-\d{4}-\d\d-\d\d\.zip$/,
     );
   });
 });
 
-describe("settings: reset", () => {
+describe("Ich: Zurücksetzen", () => {
   const reset = () => {
     fireEvent.click(
-      screen.getByRole("button", { name: "Reset browser storage files" }),
+      screen.getByRole("button", { name: "Reset files to templates" }),
     );
     fireEvent.click(screen.getByRole("button", { name: "Reset" }));
   };

@@ -118,7 +118,9 @@ function werte(
   expect(blind, "Prüfungen, die ihren Fehler nicht finden").toEqual([]);
 }
 
-test.describe.configure({ mode: "parallel" });
+// Ein Test geht durch alle Zustände und wächst mit ihnen; nebeneinander
+// reichen die 60 s der Konfiguration dafür nicht.
+test.describe.configure({ mode: "parallel", timeout: 180_000 });
 
 for (const [name, variante] of VARIANTEN) {
   test(`Katalog ${name}`, async ({ context, browserName }) => {

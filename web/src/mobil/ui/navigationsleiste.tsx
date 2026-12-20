@@ -56,7 +56,8 @@ export function Navigationsleiste({
         </div>
       </div>
       {gross && (
-        <div className={stile.gross}>
+        // Er steht fest und gehört zur Leiste: höchstens 1,35-fach.
+        <div className={stile.gross} data-leiste>
           {/* Zwei Zeilen höchstens: bei AX-Schrift bleibt Platz für den Inhalt. */}
           <Text art="title-large" als="h1" zeilen={2}>
             {titel}

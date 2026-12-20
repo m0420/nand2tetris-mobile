@@ -1,0 +1,63 @@
+.karte {
+  display: flex;
+  box-sizing: border-box;
+  align-items: center;
+  gap: var(--abstand-3);
+  width: 100%;
+  min-height: var(--groesse-continue-card);
+  margin: 0;
+  padding: var(--abstand-2) var(--abstand-4);
+  border: var(--strich-part) solid var(--farbe-blue);
+  border-radius: var(--radius-card);
+  background: var(--farbe-sheet);
+  color: var(--farbe-ink);
+  font:
+    var(--schrift-body-gewicht) var(--schrift-body-groesse) /
+    var(--schrift-body-zeile) var(--schrift-body-schrift);
+  text-align: start;
+  box-shadow: none;
+  transition: transform var(--dauer-tap) var(--kurve-ease-out);
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+  cursor: pointer;
+
+  &:active {
+    transform: scale(0.97);
+  }
+}
+
+.text {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.aktion {
+  display: flex;
+  box-sizing: border-box;
+  flex: 0 1 auto;
+  min-width: 0;
+  max-width: 50%;
+  align-items: center;
+  justify-content: center;
+  gap: var(--abstand-2);
+  min-height: var(--groesse-target);
+  padding: var(--abstand-2) var(--abstand-4);
+  border-radius: var(--radius-sheet);
+  background: var(--farbe-blue);
+  color: var(--farbe-on-blue);
+}
+
+/* Bei AX-Schrift oben der Text, darunter der Knopf in voller Breite. */
+:global(:root[data-schrift="ax"]) {
+  .karte {
+    flex-direction: column;
+    align-items: stretch;
+    padding-block: var(--abstand-4);
+  }
+
+  .aktion {
+    max-width: none;
+  }
+}

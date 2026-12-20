@@ -1,5 +1,4 @@
 import { FileSystem } from "@davidsouther/jiffies/fs.ts";
-import { useDialog } from "@nand2tetris/components/dialog.js";
 import { createContext, useEffect, useState } from "react";
 import { useFilePicker } from "./shell/file_select";
 import {
@@ -17,7 +16,6 @@ export function useAppContext(_fs: FileSystem = new FileSystem()) {
   }, [theme]);
 
   return {
-    settings: useDialog(),
     filePicker: useFilePicker(),
     tracking: useTracking(),
     theme,
@@ -39,15 +37,6 @@ export const AppContext = createContext<ReturnType<typeof useAppContext>>({
     isOpen: false,
     suffix: undefined,
   } as ReturnType<typeof useFilePicker>,
-  settings: {
-    close() {
-      return undefined;
-    },
-    open() {
-      return undefined;
-    },
-    isOpen: false,
-  },
   tracking: {
     canTrack: false,
     haveAsked: false,

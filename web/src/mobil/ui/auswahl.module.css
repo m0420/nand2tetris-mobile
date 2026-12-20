@@ -1,0 +1,15 @@
+.auswahl {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: var(--groesse-target);
+  margin: 0;
+  padding: var(--abstand-2) var(--abstand-3);
+  border: var(--strich-part) solid var(--farbe-rule);
+  border-radius: var(--radius-control);
+  background: var(--farbe-sheet);
+  color: var(--farbe-ink);
+  font:
+    var(--schrift-body-gewicht) var(--schrift-body-groesse) /
+    var(--schrift-body-zeile) var(--schrift-body-schrift);
+  appearance: none;
+}

@@ -14,12 +14,25 @@ export interface KapitelGruppe {
   chips: ChipName[];
 }
 
+/** Die Breite jedes Ein- und Ausgangs eines Chips, in der Reihenfolge der Pins. */
+export interface Anschluesse {
+  ein: readonly number[];
+  aus: readonly number[];
+}
+
 export interface KapitelManifest {
   /** 1 bis 12. */
   nummer: number;
   titel: MessageDescriptor;
   werkzeug: WerkzeugId;
   grundstein?: ChipName;
+  /** Was das Blatt des Grundsteins erklärt. Nie, wie man damit baut. */
+  grundsteinInfo?: {
+    einleitung: MessageDescriptor;
+    fakten: MessageDescriptor[];
+  };
+  /** Für die gezeichneten Pins der Bausteine. */
+  anschluesse?: Record<ChipName, Anschluesse>;
   gruppen: KapitelGruppe[];
   blattReiter: BlattReiterId[];
   /** Die Spezifikation jedes Chips, den das Kapitel zeigt. */

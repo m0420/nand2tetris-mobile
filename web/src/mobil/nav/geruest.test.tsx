@@ -22,10 +22,7 @@ function zeige() {
   const ansicht = render(
     <I18nProvider i18n={i18n}>
       <BaseContext.Provider value={{ fs } as never}>
-        <Geruest
-          werkzeug={(id) => <p>altes Werkzeug {id}</p>}
-          onEinstellungen={() => undefined}
-        />
+        <Geruest werkzeug={(id) => <p>altes Werkzeug {id}</p>} />
       </BaseContext.Provider>
     </I18nProvider>,
   );
@@ -33,7 +30,7 @@ function zeige() {
 }
 
 const titel = () => document.querySelector("[data-oben] h1")?.textContent ?? "";
-const knopf = (name: string) => screen.getByRole("button", { name });
+const knopf = (name: string | RegExp) => screen.getByRole("button", { name });
 
 function sichtbarkeit(wert: "hidden" | "visible") {
   vi.spyOn(document, "visibilityState", "get").mockReturnValue(wert);
@@ -74,7 +71,7 @@ describe("Gerüst", () => {
     const { fs } = zeige();
     expect(titel()).toBe("Chapter 1");
 
-    fireEvent.click(knopf("Xor"));
+    fireEvent.click(knopf(/^Xor, /));
     expect(titel()).toBe("Xor");
     expect(window.location.pathname).toBe("/bauen/platine/01/werkbank/Xor");
     await waitFor(async () => {
@@ -96,7 +93,7 @@ describe("Gerüst", () => {
   it("beginnt nach 31 Minuten im Hintergrund auf der Platine", () => {
     const jetzt = vi.spyOn(Date, "now").mockReturnValue(0);
     zeige();
-    fireEvent.click(knopf("Xor"));
+    fireEvent.click(knopf(/^Xor, /));
 
     sichtbarkeit("hidden");
     jetzt.mockReturnValue(29 * 60_000);

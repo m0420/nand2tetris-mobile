@@ -2,23 +2,12 @@ import { FileSystem } from "@davidsouther/jiffies/fs.ts";
 import { useDialog } from "@nand2tetris/components/dialog.js";
 import { createContext, useCallback, useEffect, useState } from "react";
 import { useFilePicker } from "./shell/file_select";
+import {
+  readStoredTheme,
+  type Theme,
+  writeStoredTheme,
+} from "./shell/theme_store";
 import { useTracking } from "./tracking";
-
-export type Theme = "light" | "dark" | "system";
-
-const THEME_KEY = "/theme";
-
-const isTheme = (v: unknown): v is Theme =>
-  v === "light" || v === "dark" || v === "system";
-
-function readStoredTheme(): Theme {
-  const stored = localStorage.getItem(THEME_KEY);
-  return isTheme(stored) ? stored : "system";
-}
-
-function writeStoredTheme(theme: Theme): void {
-  localStorage.setItem(THEME_KEY, theme);
-}
 
 export function useMonaco() {
   const canUseMonaco = true;

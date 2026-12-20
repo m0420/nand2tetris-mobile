@@ -29,7 +29,7 @@ test("Platine nach Not: grün, Abzeichen Erstes Grün und Serie 1", async ({
   await expect(
     page.getByRole("img", { name: "Erstes Grün, earned" }),
   ).toBeVisible();
-  await expect(page.getByText("1 day", { exact: true })).toBeVisible();
+  await expect(page.getByText("1 day in a row", { exact: true })).toBeVisible();
 });
 
 test("Platine: Nand ausprobieren, langer Druck zeigt die Vorschau", async ({

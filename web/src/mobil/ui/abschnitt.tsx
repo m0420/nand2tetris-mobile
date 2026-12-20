@@ -12,9 +12,11 @@ export function Abschnitt({
   const id = useId();
   return (
     <section className={stile.abschnitt} aria-labelledby={id}>
-      <Text art="group" als="h2" farbe="ink-2" id={id}>
-        {titel}
-      </Text>
+      <div className={stile.kopf}>
+        <Text art="group" als="h2" farbe="ink-2" id={id}>
+          {titel}
+        </Text>
+      </div>
       {children}
     </section>
   );

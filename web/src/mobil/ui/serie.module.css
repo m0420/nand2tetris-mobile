@@ -1,0 +1,21 @@
+.zahl {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--abstand-2);
+  margin: 0;
+}
+
+.stand {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--abstand-1);
+}
+
+.flamme {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--abstand-1);
+  color: var(--farbe-gold);
+}

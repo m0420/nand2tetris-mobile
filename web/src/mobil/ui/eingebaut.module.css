@@ -1,0 +1,69 @@
+/* Die eingebaute Zeile: gestrichelter, schraffierter Baustein und Erklärtext. */
+.eingebaut {
+  display: flex;
+  align-items: center;
+  gap: var(--abstand-3);
+  width: 100%;
+  margin: 0;
+  padding: var(--abstand-2) 0;
+  border: 0;
+  background: transparent;
+  color: var(--farbe-ink-2);
+  text-align: start;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.spalte {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--abstand-1);
+  min-width: var(--groesse-builtin-row);
+  max-width: 50%;
+}
+
+.bild {
+  box-sizing: border-box;
+  width: var(--groesse-builtin-row);
+  aspect-ratio: 1.15;
+  border: var(--strich-part) dashed var(--farbe-ink);
+  border-radius: var(--radius-control);
+  background-color: var(--farbe-sheet);
+  background-image: repeating-linear-gradient(
+    calc(0.375turn),
+    transparent 0 calc(var(--abstand-1) * 1.25),
+    var(--farbe-sunken) calc(var(--abstand-1) * 1.25)
+      calc(var(--abstand-1) * 1.25 + var(--strich-hair) * 2)
+  );
+}
+
+.name > * {
+  font-weight: var(--schrift-title-gewicht);
+}
+
+.stempelt {
+  animation: stempel var(--dauer-stamp) var(--kurve-ease-out);
+}
+
+@keyframes stempel {
+  from {
+    transform: translateY(calc(var(--abstand-2) * -1));
+    opacity: 0;
+  }
+}
+
+.eingebaut > :last-child {
+  min-width: 0;
+}
+
+:global(:root[data-schrift="ax"]) {
+  .spalte {
+    min-width: var(--groesse-target);
+  }
+
+  .bild {
+    width: var(--groesse-target);
+  }
+}

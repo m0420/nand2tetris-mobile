@@ -5,7 +5,8 @@
   align-items: center;
   gap: var(--abstand-3);
   width: 100%;
-  min-height: var(--groesse-builtin-row);
+  /* Wie die Zeile im Vorbild: Zielhöhe plus ein Schritt. */
+  min-height: calc(var(--groesse-target) + var(--abstand-2));
   margin: 0;
   padding: var(--abstand-2) var(--abstand-3);
   overflow: hidden;
@@ -35,24 +36,14 @@
   border-color: var(--farbe-blue);
 }
 
+/* Feine Linien mit breitem Zwischenraum, wie im Vorbild. */
 .schraffiert {
   background-image: repeating-linear-gradient(
     calc(0.375turn),
-    transparent 0 var(--abstand-1),
-    var(--farbe-sunken) var(--abstand-1) var(--abstand-2)
+    transparent 0 calc(var(--abstand-1) * 1.25),
+    var(--farbe-sunken) calc(var(--abstand-1) * 1.25)
+      calc(var(--abstand-1) * 1.25 + var(--strich-hair) * 2)
   );
-}
-
-.stempelt {
-  animation: stempel var(--dauer-stamp) var(--kurve-ease-out);
-}
-
-/* Ohne Skalierung: Der Inhalt darf in der bewegten Fläche nicht springen. */
-@keyframes stempel {
-  from {
-    transform: translateY(calc(var(--abstand-2) * -1));
-    opacity: 0;
-  }
 }
 
 .fuellung {
@@ -69,9 +60,14 @@
   position: relative;
 }
 
+/* Die Nummer steht in Mono und fett, wie im Vorbild. */
 .nummer {
   flex: none;
   min-width: var(--abstand-6);
+  font:
+    var(--schrift-code-gewicht-stark) var(--schrift-digits-groesse) /
+    var(--schrift-digits-zeile) var(--schrift-digits-schrift);
+  color: var(--farbe-ink-3);
   font-variant-numeric: tabular-nums;
 }
 

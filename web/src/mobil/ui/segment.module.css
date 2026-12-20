@@ -46,8 +46,9 @@
   -webkit-user-select: none;
   -webkit-tap-highlight-color: transparent;
 
+  /* Prototyp: die gewählte Option ist ein helles Blatt mit Tinte, kein Blau. */
   &[aria-pressed="true"] {
-    color: var(--farbe-blue);
+    color: var(--farbe-ink);
   }
 
   &:focus-visible {
@@ -75,6 +76,6 @@
   transition: background-color var(--dauer-ui);
 
   .option[aria-pressed="true"] & {
-    background: var(--farbe-blue-wash);
+    background: var(--farbe-sheet);
   }
 }

@@ -5,8 +5,8 @@ import { Symbol } from "./symbol";
 import { Text } from "./text";
 
 /**
- * Eine Zeile als Schicht: im Bauplan ein Kapitel, auf der Platine der
- * Grundstein. Sie füllt sich mit dem Fortschritt.
+ * Eine Zeile als Schicht: im Bauplan ein Kapitel oder der Grundstein. Sie
+ * füllt sich mit dem Fortschritt.
  */
 export function Schicht({
   nummer,
@@ -18,7 +18,6 @@ export function Schicht({
   aktuell = false,
   schraffiert = false,
   versiegelt = false,
-  stempelt = false,
   onDruck,
 }: {
   /** Zweistellig. */
@@ -35,8 +34,6 @@ export function Schicht({
   schraffiert?: boolean;
   /** Das Kapitel ist komplett. */
   versiegelt?: boolean;
-  /** Der Grundstein wird beim ersten Mal aufgestempelt. */
-  stempelt?: boolean;
   onDruck?: () => void;
 }) {
   const inhalt = (
@@ -48,13 +45,7 @@ export function Schicht({
           aria-hidden="true"
         />
       )}
-      {nummer && (
-        <span className={stile.nummer}>
-          <Text art="footnote" farbe="ink-2">
-            {nummer}
-          </Text>
-        </span>
-      )}
+      {nummer && <span className={stile.nummer}>{nummer}</span>}
       <span className={stile.mitte}>
         <Text art="title-small">{titel}</Text>
         {unter && (
@@ -79,23 +70,18 @@ export function Schicht({
     stile.schicht,
     aktuell ? stile.aktuell : "",
     schraffiert ? stile.schraffiert : "",
-    stempelt ? stile.stempelt : "",
   ].join(" ");
-  const animiert = stempelt || undefined;
   return onDruck ? (
     <button
       type="button"
       className={`${klasse} ${stile.knopf} ${fokus.ring}`}
       aria-label={label}
       aria-current={aktuell ? "step" : undefined}
-      data-animiert={animiert}
       onClick={onDruck}
     >
       {inhalt}
     </button>
   ) : (
-    <div className={klasse} data-animiert={animiert}>
-      {inhalt}
-    </div>
+    <div className={klasse}>{inhalt}</div>
   );
 }

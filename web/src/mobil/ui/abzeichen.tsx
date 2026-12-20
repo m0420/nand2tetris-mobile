@@ -1,18 +1,21 @@
 import stile from "./abzeichen.module.css";
 // biome-ignore lint/suspicious/noShadowRestrictedNames: framework.md 4.4 nennt den Baustein <Symbol>
-import { Symbol } from "./symbol";
+import { Symbol, type SymbolName } from "./symbol";
 import { Text } from "./text";
 
-/** Ein Siegel im Regal: verliehen gefüllt, sonst gestrichelt. */
+/** Ein Siegel im Regal: verliehen gefüllt, sonst gestrichelt; das Symbol steht im Siegel. */
 export function Abzeichen({
   titel,
   verliehen,
   label,
+  symbol = "seal",
 }: {
   titel: string;
   verliehen: boolean;
   /** Titel und Stand, für VoiceOver. */
   label: string;
+  /** Das Zeichen im Siegel, etwa „chip“ oder „flame“. */
+  symbol?: SymbolName;
 }) {
   return (
     <div
@@ -21,7 +24,7 @@ export function Abzeichen({
       aria-label={label}
     >
       <span className={stile.siegel}>
-        {verliehen && <Symbol name="check" />}
+        <Symbol name={symbol} />
       </span>
       <Text art="footnote">{titel}</Text>
     </div>

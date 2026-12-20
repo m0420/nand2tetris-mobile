@@ -81,11 +81,14 @@
     }
   }
 
+  // The prototype's gutter is no column: the numbers stand on the paper, small
+  // and in ink-3, one 24 pt row per code line.
   .cm-gutters {
-    background-color: var(--farbe-sunken);
+    background-color: transparent;
     color: var(--farbe-ink-3);
     border-right: none;
-    font-size: 13px;
+    font-family: var(--schrift-code-gutter-schrift);
+    font-size: var(--schrift-code-gutter-groesse);
     // A long press opens the line menu, not the iOS callout.
     user-select: none;
     -webkit-user-select: none;
@@ -94,6 +97,8 @@
 
   .cm-lineNumbers .cm-gutterElement {
     min-width: 36px;
+    // Same 24 pt row as the code (.cm-scroller), so the numbers line up.
+    line-height: 24px;
   }
 
   .cm-matchingBracket {
@@ -110,7 +115,7 @@
   }
 
   .cm-lineNumbers .cm-errorGutter {
-    background-color: var(--farbe-coral-wash);
+    background-color: transparent;
     color: var(--farbe-coral);
     font-weight: bold;
   }
@@ -133,12 +138,26 @@
     letter-spacing: normal;
   }
 
+  // The folded row takes one code line (24 pt), so the line number of line 1
+  // and the row share a baseline. The 44 pt tap area comes from padding that a
+  // negative margin takes back out of the line box.
   .cm-header-comment {
     display: inline-block;
-    padding: 0 4px;
+    box-sizing: content-box;
+    height: 24px;
+    min-height: 0;
+    margin: -10px 0;
+    padding: 10px 4px;
+    vertical-align: baseline;
     background: transparent;
-    color: var(--farbe-ink-3);
+    color: var(--farbe-ink-2);
     font: italic 15px / 24px var(--schrift-display);
+  }
+
+  .cm-header-range {
+    font: 400 13px / 1 var(--schrift-mono);
+    font-style: normal;
+    color: var(--farbe-ink-3);
   }
 
   .cm-margin-note {

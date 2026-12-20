@@ -432,4 +432,48 @@ describe("file mirror", () => {
     target.full = true;
     await expect(mirror.backup()).rejects.toThrow("disk full");
   });
+
+  const PROGRESS = "/progress.json";
+
+  it("restores the learning progress into empty storage", async () => {
+    const target = new Target();
+    const mirror = await open(target, {});
+    await mirror.writeFile(PROGRESS, "streak");
+    await later();
+    expect(target.files).toEqual({ [PROGRESS]: "streak" });
+
+    const storage: Record<string, string> = {};
+    await open(target, storage);
+
+    expect(storage).toEqual({ [PROGRESS]: "streak" });
+  });
+
+  it("mirrors existing progress and backs it up", async () => {
+    const target = new Target();
+    const mirror = await open(target, { [PROGRESS]: "streak" });
+    await later();
+    expect(target.files[PROGRESS]).toBe("streak");
+
+    await mirror.backup();
+
+    expect(
+      Object.keys(target.files).filter((path) =>
+        /^\/sicherungen\/[^/]+\/progress\.json$/.test(path),
+      ),
+    ).toHaveLength(1);
+  });
+
+  it("mirrors backups, also after the app ended before writing", async () => {
+    const copy = "/sicherungen/2026-01-01/projects/04/Mult/Mult.asm";
+    const target = new Target();
+    const storage: Record<string, string> = {};
+    await (await open(target, storage)).writeFile(copy, "solution");
+    vi.clearAllTimers();
+
+    await open(target, storage);
+    await later();
+
+    expect(target.files[copy]).toBe("solution");
+    expect(storage).toEqual({ [copy]: "solution" });
+  });
 });

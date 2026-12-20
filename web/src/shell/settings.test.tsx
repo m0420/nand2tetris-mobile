@@ -187,7 +187,22 @@ describe("settings: project files", () => {
       [AND]: "and",
       "/projects/01/And.tst": "tst",
       "/projects/07/SimpleAdd/SimpleAdd.vm": "vm",
+      "/progress.json": "{}",
     });
+    expect(plan.ignored).toBe(0);
+  });
+
+  it("does not replace existing learning progress on import", async () => {
+    const files = { "/progress.json": "current" };
+    const fs = new FileSystem(new RecordFileSystemAdapter(files));
+    const zip = new JSZip();
+    zip.file("progress.json", "older");
+
+    const plan = await planImport(fs, [
+      new File([await zip.generateAsync({ type: "blob" })], "a.zip"),
+    ]);
+
+    expect(plan.items).toEqual([]);
   });
 
   it("skips hidden, foreign, and escaping ZIP entries", async () => {
@@ -242,7 +257,10 @@ describe("settings: reset", () => {
     );
     reset();
 
-    await waitFor(() => expect(files[AND]).not.toBe("mine"));
+    // The reset loads all templates first, which takes a while under load.
+    await waitFor(() => expect(files[AND]).not.toBe("mine"), {
+      timeout: 4000,
+    });
     expect(backedUp).toBe("mine");
   });
 

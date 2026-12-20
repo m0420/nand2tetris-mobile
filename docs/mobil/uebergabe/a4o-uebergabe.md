@@ -13,3 +13,8 @@ Zusätzlich ansehen: Einstellungen > Sicherung (ZIP teilen; Importieren: lassen 
 ## Offen
 - "Reset browser storage files" überschreibt auch den Ordner in der Dateien-App mit Vorlagen, ohne Sicherung.
 - /progress.json (B1) liegt nicht unter /projects und wird weder gespiegelt noch ins ZIP gepackt.
+
+## Nachtrag: Migrationen und Fortschritt
+- Was Laden oder Migrieren der Projektdateien ersetzt oder löscht, wird vorher nach `/sicherungen/<zeit>/` im IDE-Dateisystem kopiert (`web/src/versions.ts`), auch im Web. In der App wird der Ordner in die Dateien-App gespiegelt.
+- `/progress.json` wird gespiegelt, wiederhergestellt, beim Zurücksetzen gesichert und ins ZIP gepackt. Der Import spielt es nur ein, wenn die App noch keinen Fortschritt hat.
+- Beim Zurücksetzen verschwindet der Fortschritt aus dem WebView-Speicher wie bisher; in der App holt ihn der nächste Start aus dem Spiegel zurück, falls bis dahin kein neuer Testlauf stattfand.

@@ -3,11 +3,15 @@
  * `/progress.json` in the IDE's file system.
  */
 import { FileSystem } from "@davidsouther/jiffies/fs.ts";
+import { CHIP_PROJECTS } from "@nand2tetris/projects/base.js";
 import { Observable, ReplaySubject, Subject } from "rxjs";
-import { BADGES, Badge } from "./progress.badges.js";
+import { BADGES, Badge, fileStatus, PROJECT_FILES } from "./progress.badges.js";
 
 export const PROGRESS_PATH = "/progress.json";
 const BROKEN_PROGRESS_PATH = "/progress.broken.json";
+// The opened files are kept apart from the progress: opening a file must not
+// create a progress file, which would win over a backup or mirrored copy.
+export const RECENT_PATH = "/recent.json";
 
 /** A calendar day in device time, `YYYY-MM-DD`. */
 export type Day = string;
@@ -65,6 +69,10 @@ export interface ProgressStore {
   load: () => Promise<ProgressData>;
   /** Records a complete test run. Repeats of the same `run` are ignored. */
   testRun: (result: TestRun) => Promise<void>;
+  /** Notes that a tool opened the file. Files outside the course are ignored. */
+  openFile: (path: string) => Promise<void>;
+  /** Paths of the opened course files, the latest first. */
+  recentFiles: () => Promise<string[]>;
 }
 
 export function emptyProgress(): ProgressData {
@@ -147,6 +155,51 @@ export function baseName(path: string): string {
   return (path.split("/").pop() ?? "").replace(/(VME)?\.\w+$/, "");
 }
 
+export interface FileRef {
+  project: string;
+  file: string;
+}
+
+/** The course file at `path`, named as its progress is. */
+export function trackedFile(path: string): FileRef | undefined {
+  const project = projectOfPath(path);
+  const name = baseName(path);
+  // FillAutomatic.tst is the graded test of Fill.asm.
+  const file = project === "04" && name === "Fill" ? "FillAutomatic" : name;
+  return PROJECT_FILES[project]?.includes(file) ? { project, file } : undefined;
+}
+
+/**
+ * What to work on next: the latest opened file that is not green. Without one,
+ * the next untested chip after the latest opened chip, in course order.
+ */
+export function nextUp(
+  progress: ProgressData,
+  recent: string[],
+): (FileRef & { path?: string }) | undefined {
+  const status = ({ project, file }: FileRef) =>
+    fileStatus(progress, project, file);
+  const chips = Object.entries(CHIP_PROJECTS).flatMap(([project, files]) =>
+    files.map((file) => ({ project, file })),
+  );
+
+  let last = -1;
+  for (const path of recent) {
+    const ref = trackedFile(path);
+    if (!ref) continue;
+    if (status(ref) !== "green") return { ...ref, path };
+    if (last < 0) {
+      last = chips.findIndex(
+        (chip) => chip.project === ref.project && chip.file === ref.file,
+      );
+    }
+  }
+
+  return [...chips.slice(last + 1), ...chips.slice(0, last + 1)].find(
+    (chip) => status(chip) === "open",
+  );
+}
+
 export function makeProgressStore(
   fs: FileSystem,
   now: () => Date = () => new Date(),
@@ -216,6 +269,26 @@ export function makeProgressStore(
     }
   }
 
+  // Only a convenience, so whatever cannot be read starts over.
+  async function readRecent(): Promise<string[]> {
+    try {
+      const recent = JSON.parse(await fs.readFile(RECENT_PATH));
+      return Array.isArray(recent) ? recent : [];
+    } catch (_e) {
+      return [];
+    }
+  }
+
+  async function remember(path: string, { project, file }: FileRef) {
+    const recent = await readRecent();
+    if (recent[0] === path) return;
+    const others = recent.filter((other) => {
+      const ref = trackedFile(other);
+      return ref && (ref.project !== project || ref.file !== file);
+    });
+    await fs.writeFile(RECENT_PATH, JSON.stringify([path, ...others]));
+  }
+
   return {
     data: data.asObservable(),
     events: events.asObservable(),
@@ -239,6 +312,14 @@ export function makeProgressStore(
         console.error("Could not save progress", e);
       });
     },
+    openFile: (path) => {
+      const ref = trackedFile(path);
+      if (!ref) return Promise.resolve();
+      return enqueue(() => remember(path, ref)).catch((e) => {
+        console.error("Could not note the opened file", e);
+      });
+    },
+    recentFiles: () => enqueue(readRecent),
   };
 }
 

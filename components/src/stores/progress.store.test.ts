@@ -14,12 +14,14 @@ import {
   emptyProgress,
   lastWeek,
   makeProgressStore,
+  nextUp,
   PROGRESS_PATH,
   ProgressData,
   ProgressEvent,
   ProgressStore,
   progressStore,
   streak,
+  trackedFile,
 } from "./progress.store.js";
 import { makeVmStore } from "./vm.store.js";
 
@@ -263,6 +265,72 @@ function sharedStore(files: Record<string, string>) {
 async function finish(step: () => Promise<boolean>) {
   while (!(await step()));
 }
+
+describe("opened files", () => {
+  const not = "/projects/01/Not.hdl";
+  const mux = "/projects/01/Mux.hdl";
+
+  it("keeps the latest first, once each, and survives a new store", async () => {
+    const { fs, store } = testStore();
+    await store.openFile(not);
+    await store.openFile(mux);
+    await store.openFile(not);
+
+    expect(await makeProgressStore(fs).recentFiles()).toEqual([not, mux]);
+  });
+
+  it("creates no progress file and ignores files outside the course", async () => {
+    const { fs, store } = testStore();
+    await store.openFile("/projects/05/Add.hack");
+    await store.openFile("tmp.asm");
+    expect(await store.recentFiles()).toEqual([]);
+
+    await store.openFile(not);
+    await expect(fs.readFile(PROGRESS_PATH)).rejects.toBeDefined();
+  });
+
+  it("names a file as its progress is named", () => {
+    expect(trackedFile("/projects/04/Fill/Fill.asm")).toEqual({
+      project: "04",
+      file: "FillAutomatic",
+    });
+    expect(trackedFile("/projects/07/SimpleAdd/SimpleAddVME.tst")).toEqual({
+      project: "07",
+      file: "SimpleAdd",
+    });
+  });
+
+  it("continues with the latest opened file that is not green", async () => {
+    const { store } = testStore();
+    await store.testRun(green);
+    const progress = await store.load();
+
+    expect(nextUp(progress, [not, mux])).toEqual({
+      project: "01",
+      file: "Mux",
+      path: mux,
+    });
+  });
+
+  it("continues with the next untested chip in course order", async () => {
+    const { store } = testStore();
+    expect(nextUp(await store.load(), [])).toEqual({
+      project: "01",
+      file: "Not",
+    });
+
+    await store.testRun(green);
+    expect(nextUp(await store.load(), [not])).toEqual({
+      project: "01",
+      file: "And",
+    });
+    await store.testRun({ project: "02", file: "ALU", passed: true });
+    expect(nextUp(await store.load(), ["/projects/02/ALU.hdl", not])).toEqual({
+      project: "03",
+      file: "Bit",
+    });
+  });
+});
 
 describe("test runs reported by the tools", () => {
   it("chip: one event per complete run", async () => {

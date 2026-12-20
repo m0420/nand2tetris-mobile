@@ -58,6 +58,8 @@ export interface VmSim {
 
 export interface VMTestSim {
   highlight: Span | undefined;
+  /** The loaded test script. */
+  path?: string;
 }
 
 export interface VmPageState {
@@ -189,6 +191,7 @@ export function makeVmStore(
     update(state: VmPageState) {
       state.vm = reduceVMTest(test, dispatch, setStatus, showHighlight);
       state.test.highlight = test.currentStep?.span;
+      state.test.path = testPath || undefined;
     },
     setAnimate(state: VmPageState, value: boolean) {
       state.controls.animate = value;

@@ -8,3 +8,4 @@
 - While iterating, use a TypeScript language server for type errors instead of the slow `npm run check`, and run `npm test -w <package>` for the package you changed.
 - Do not edit files under any `build/` directory. Change the source and rebuild.
 - Do not claim a task is complete until the [validation gates](./DEVELOPMENT.md#validation-gates) pass.
+- Mobile app only. The target is the iOS app (iPhone 15). Ignore the legacy web IDE completely: do not fix, polish or test its pages, desktop layout, old shell or styles, and do not run `--project=chromium`. If an app change breaks a legacy-only test, delete that test (or the replaced legacy code) instead of repairing it. The core the app uses (`simulator`, `runner`, `projects`, stores and tools in `components`) is not legacy and stays tested.

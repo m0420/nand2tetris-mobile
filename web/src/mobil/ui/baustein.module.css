@@ -4,9 +4,9 @@
   flex-direction: column;
   align-items: center;
   gap: var(--abstand-2);
-  /* Wird breiter, wenn der Name bei großer Schrift sonst nicht passt. */
-  width: max-content;
-  min-width: var(--groesse-part);
+  /* Füllt die Spalte des Rasters; bei großer Schrift nimmt der Name mehr Platz. */
+  width: 100%;
+  min-width: 0;
   max-width: 100%;
   min-height: var(--groesse-target);
   margin: 0;
@@ -34,10 +34,12 @@
   }
 }
 
+/* Seitenverhältnis 1,15 wie im Vorbild. Die Pins liegen außen am Gehäuse. */
 .bild {
   display: flex;
   align-items: stretch;
-  width: var(--groesse-part);
+  width: 100%;
+  aspect-ratio: 1.15;
 }
 
 .stifte {
@@ -67,7 +69,6 @@
   align-items: center;
   justify-content: center;
   min-width: 0;
-  min-height: var(--abstand-9);
   border: var(--strich-part) solid var(--farbe-ink);
   border-radius: var(--radius-card);
   background: var(--farbe-sheet);
@@ -89,6 +90,11 @@
   flex-direction: column;
   min-width: 0;
   max-width: 100%;
+}
+
+/* Der Name steht halbfett unter dem Gehäuse, wie im Vorbild. */
+.schild > :first-child {
+  font-weight: var(--schrift-title-gewicht);
 }
 
 .stand {
@@ -156,6 +162,7 @@
   .bild {
     flex: none;
     width: var(--groesse-target);
+    aspect-ratio: auto;
   }
 
   .gehaeuse {

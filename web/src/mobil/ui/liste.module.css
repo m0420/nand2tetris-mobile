@@ -32,8 +32,22 @@
   align-items: center;
   gap: var(--abstand-3);
   width: 100%;
-  min-height: var(--groesse-target);
+  /* Etwas höher als das Mindestziel, wie die Zeilen im Vorbild. */
+  min-height: calc(var(--groesse-target) + var(--abstand-1));
   padding: var(--abstand-2) var(--abstand-4);
+}
+
+/* Das Werkzeug-Symbol links, in der Textfarbe der Zeile. */
+.symbol {
+  display: flex;
+  flex: none;
+  color: var(--farbe-ink-2);
+}
+
+.chevron {
+  display: flex;
+  flex: none;
+  color: var(--farbe-ink-3);
 }
 
 .knopf {

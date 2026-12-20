@@ -6,6 +6,20 @@
   min-width: 0;
 }
 
+/* Gruppenüberschrift mit Haarlinie rechts daneben (theme.md, Vorbild). */
+.kopf {
+  display: flex;
+  align-items: center;
+  gap: var(--abstand-3);
+}
+
+.kopf::after {
+  content: "";
+  flex: 1;
+  height: var(--strich-part);
+  background: var(--farbe-rule);
+}
+
 /* Zwischen Gruppen 24 pt (theme.md). */
 .abschnitt + .abschnitt {
   margin-top: var(--abstand-6);

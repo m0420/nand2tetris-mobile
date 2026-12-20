@@ -19,7 +19,37 @@
   box-shadow: var(--schatten-float);
 }
 
+.schliessbar {
+  position: relative;
+  padding-right: var(--abstand-8);
+}
+
+.schliessen {
+  position: absolute;
+  top: 0;
+  right: 0;
+  display: grid;
+  width: var(--groesse-target);
+  height: var(--groesse-target);
+  place-items: center;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: transparent;
+  color: var(--farbe-ink-3);
+  font:
+    var(--schrift-title-gewicht) var(--schrift-title-groesse) /
+    var(--schrift-title-zeile) var(--schrift-title-schrift);
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
 /* Der Innenabstand von Textflächen wächst bei AX mit. */
 :global(:root[data-schrift="ax"]) .karte {
   padding: var(--abstand-6);
+}
+
+:global(:root[data-schrift="ax"]) .schliessbar {
+  padding-right: var(--groesse-target);
 }

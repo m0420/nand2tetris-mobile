@@ -16,7 +16,6 @@ export const zustaende = [
         titel="Nand"
         unter="Eingebaut. Antippen zum Ausprobieren."
         schraffiert
-        stempelt
         onDruck={nichts}
       />
     ),

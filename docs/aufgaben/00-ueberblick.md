@@ -64,6 +64,8 @@ Regeln für die Hülle:
 
 Desktop ist egal. Keine Desktop-Tests (kein `--project=chromium`), keine Desktop-Kriterien in Aufgaben oder Prüfungen, Desktop-Fehlschläge werden nicht behoben. Desktop-Kriterien in den Aufgabendateien (z. B. A2 Kriterium 7, A3 Kriterium 7) entfallen. Es zählen `npm run check`, `npm test` und `--project=iphone15`.
 
+Screenshots und Bilder sehen Sessions und Prüfer selbst mit dem Read-Tool an, nicht über `agy` (entschieden 2026-12-20; ersetzt hier die globale Regel).
+
 ## Aufgaben und Reihenfolge
 
 | Datei | Aufgabe | Hängt ab von | Modell |

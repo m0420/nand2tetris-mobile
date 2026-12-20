@@ -1,9 +1,10 @@
 import { Trans } from "@lingui/react/macro";
+import type { ProgressData } from "@nand2tetris/components/stores/progress.store.js";
 import {
   CompilationError,
   Span,
 } from "@nand2tetris/simulator/languages/base.js";
-import { CSSProperties, lazy, Suspense } from "react";
+import { CSSProperties, lazy, type Ref, Suspense } from "react";
 
 import "./editor.scss";
 import { Action } from "@nand2tetris/simulator/types";
@@ -27,6 +28,22 @@ export const ErrorPanel = ({ error }: { error?: CompilationError }) => {
 
 export type HighlightType = "highlight" | "error";
 
+/** What the workbench wants to know from, and offer in, the editor. */
+export interface EditorAnschluss {
+  /** ▶ in the keyboard row, and a long press on the key that hides it. */
+  onTesten: () => void;
+  /** The keyboard, the parts sheet or a line menu is in use. */
+  onBearbeiten: (aktiv: boolean) => void;
+  /** Teststände je Datei, für die Haken im Bauteil-Blatt. */
+  teststaende: () => ProgressData["files"];
+}
+
+export interface EditorGriff {
+  oeffneBauteile: () => void;
+  oeffneSuche: () => void;
+  zumFehler: () => void;
+}
+
 export const Editor = ({
   className = "",
   style = {},
@@ -42,6 +59,8 @@ export const Editor = ({
   dynamicHeight = false,
   alwaysRecenter = true,
   lineNumberTransform,
+  werkbank,
+  griff,
 }: {
   className?: string;
   style?: CSSProperties;
@@ -57,6 +76,8 @@ export const Editor = ({
   dynamicHeight?: boolean;
   alwaysRecenter?: boolean;
   lineNumberTransform?: (n: number) => string;
+  werkbank?: EditorAnschluss;
+  griff?: Ref<EditorGriff>;
 }) => {
   return (
     <div
@@ -76,6 +97,8 @@ export const Editor = ({
           highlightType={highlightType}
           alwaysRecenter={alwaysRecenter}
           lineNumberTransform={lineNumberTransform}
+          werkbank={werkbank}
+          griff={griff}
         />
         {/* HDL shows the message as a note at its line. */}
         {(language !== "hdl" || !error?.span) && <ErrorPanel error={error} />}

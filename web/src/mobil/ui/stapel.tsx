@@ -49,6 +49,14 @@ export function Reihe({
   );
 }
 
+/**
+ * Überschrift links, ihre Handlung rechts. So hoch wie eine Berührfläche, auch
+ * ohne Handlung: Erscheint sie, rückt darunter nichts.
+ */
+export function Kopfzeile({ children }: { children: ReactNode }) {
+  return <div className={stile.kopfzeile}>{children}</div>;
+}
+
 /** Gleich breite Spalten; bei AX-Schrift höchstens zwei, oder eine Liste. */
 export function Raster({
   abstand = "3",

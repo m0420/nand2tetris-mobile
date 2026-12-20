@@ -2,6 +2,7 @@
 // Knopf, Wischen nach unten und vom linken Rand.
 import { Trans } from "@lingui/react/macro";
 import {
+  type CSSProperties,
   type ReactNode,
   useContext,
   useId,
@@ -20,6 +21,7 @@ import type { GestenAusgang } from "./geste";
 import type { Grund } from "./modell";
 import { ebenen } from "./speicher";
 import { useGeste } from "./use_geste";
+import { useVerdeckt } from "./use_verdeckt";
 
 // Zurück-Wischen ohne Schwung zählt ab diesem Anteil der Breite (framework.md 6.3).
 const ZURUECK_ANTEIL = 0.35;
@@ -72,6 +74,8 @@ export function Ebene({
     return stapel.slice(i + 1).some((e) => e.sperrt) ? "gesperrt" : "frei";
   });
   const titelId = useId();
+  // Ein Blatt steht über der Tastatur, nicht hinter ihr.
+  const unten = `${useVerdeckt()}px`;
   const flaeche = useRef<HTMLDivElement>(null);
   const [zug, setZug] = useState(0);
   const offenSeit = useRef(0);
@@ -115,6 +119,7 @@ export function Ebene({
       data-ebene={id}
       data-art={art}
       data-modal={modal ? "" : undefined}
+      style={{ "--tastatur-unten": unten } as CSSProperties}
       inert={stelle === "gesperrt"}
       onClickCapture={(ereignis) => {
         // Der zweite Tipp eines Doppeltipps auf den Öffner träfe schon die

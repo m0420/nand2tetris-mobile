@@ -31,9 +31,13 @@
   box-shadow: none;
   transition: none;
 
-  /* Nicht nur Farbe: der aktive Tab liegt auch auf einer Fläche. */
+  /* Keine Fläche hinter dem aktiven Tab: Farbe plus stärkere Schrift. */
   &[aria-current="page"] {
-    background: var(--farbe-blue-wash);
     color: var(--farbe-blue);
+
+    /* Die Beschriftung setzt ihre Schrift selbst (Text), daher das Kind. */
+    & > :last-child {
+      font-weight: var(--schrift-group-gewicht);
+    }
   }
 }

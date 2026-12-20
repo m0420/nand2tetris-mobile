@@ -6,6 +6,10 @@
   flex-direction: column;
   justify-content: flex-end;
 
+  &[data-art="blatt"] {
+    bottom: var(--tastatur-unten);
+  }
+
   &[data-art="modal"] {
     justify-content: center;
     padding: var(--abstand-4);
@@ -25,7 +29,11 @@
   display: flex;
   flex-direction: column;
   min-height: 0;
-  max-height: calc(100dvh - var(--groesse-sheet-large-top));
+  max-height: calc(
+    100dvh -
+    var(--groesse-sheet-large-top) -
+    var(--tastatur-unten)
+  );
   background: var(--farbe-sheet);
   color: var(--farbe-ink);
   font-family: var(--schrift-text);

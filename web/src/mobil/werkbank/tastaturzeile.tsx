@@ -122,17 +122,28 @@ export function WerkbankTastaturzeile({
   namen,
   ausfuehren,
   onBauteil,
+  onTesten,
 }: {
   namen: string[];
   /** Wendet den Befehl auf den Editor an. */
   ausfuehren: (befehl: Command) => void;
   onBauteil: () => void;
+  /** Fehlt außerhalb der Werkbank. Der Test schließt die Tastatur. */
+  onTesten?: () => void;
 }) {
   // Die iOS-Formularleiste nähme über der Zeile noch eine zweite Höhe weg.
   useEffect(() => {
     void setKeyboardAccessoryBarVisible(false);
     return () => void setKeyboardAccessoryBarVisible(true);
   }, []);
+
+  // Erst die Tastatur schließen, sonst bleibt das Ergebnis verdeckt.
+  const teste =
+    onTesten &&
+    (() => {
+      ausfuehren(schliesseTastatur);
+      onTesten();
+    });
 
   return (
     <Tastaturzeile
@@ -149,7 +160,9 @@ export function WerkbankTastaturzeile({
         <Taste
           label={t`Hide keyboard`}
           kappe={<Symbol name="kbdDown" />}
+          marke={onTesten && <Symbol name="play" groesse="klein" />}
           onDruck={() => ausfuehren(schliesseTastatur)}
+          onLang={teste}
         />
       }
     >
@@ -193,6 +206,9 @@ export function WerkbankTastaturzeile({
         kappe="⇤"
         onDruck={() => ausfuehren(indentLess)}
       />
+      {teste && (
+        <Taste label={t`Test`} kappe={<Symbol name="play" />} onDruck={teste} />
+      )}
     </Tastaturzeile>
   );
 }

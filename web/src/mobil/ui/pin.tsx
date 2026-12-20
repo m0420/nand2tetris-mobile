@@ -61,7 +61,7 @@ export function Pin({ name, wert, breite = 1, onSchalten }: PinProps) {
   const bits = Array.from({ length: breite }, (_, i) => breite - 1 - i);
   return (
     <div className={stile.bus} role="group" aria-label={name}>
-      <Code art="digits">{`${name}[${breite}]`}</Code>
+      <Code art="digits">{`${name}[${breite}] = ${wert}`}</Code>
       <div className={stile.bits}>
         {bits.map((bit) => (
           <Leitung

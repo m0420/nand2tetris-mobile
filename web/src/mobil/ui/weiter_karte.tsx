@@ -32,12 +32,15 @@ export function WeiterKarte({
         <Text art="footnote" farbe="ink-2">
           {ueber}
         </Text>
-        <Text art="title-small" trennen={false}>
+        <Text art="title" trennen={false}>
           {titel}
         </Text>
       </span>
-      <span className={stile.aktion}>
+      <span className={stile.go} aria-hidden="true">
         <Symbol name="play" groesse="klein" />
+      </span>
+      {/* Sichtbar nur bei AX-Schrift; sonst trägt der aria-label den Namen. */}
+      <span className={stile.aktion}>
         <Text art="callout">{aktion}</Text>
       </span>
     </button>

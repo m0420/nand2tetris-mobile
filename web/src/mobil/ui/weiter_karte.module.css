@@ -33,23 +33,30 @@
   min-width: 0;
 }
 
-.aktion {
-  display: flex;
+/* Runder Knopf mit Abspielzeichen, 44 pt. */
+.go {
+  display: grid;
+  flex: none;
   box-sizing: border-box;
-  flex: 0 1 auto;
-  min-width: 0;
-  max-width: 50%;
-  align-items: center;
-  justify-content: center;
-  gap: var(--abstand-2);
-  min-height: var(--groesse-target);
-  padding: var(--abstand-2) var(--abstand-4);
-  border-radius: var(--radius-sheet);
+  width: var(--groesse-target);
+  height: var(--groesse-target);
+  place-items: center;
+  border-radius: var(--radius-pill);
   background: var(--farbe-blue);
   color: var(--farbe-on-blue);
+
+  & svg {
+    fill: currentColor;
+    stroke: none;
+  }
 }
 
-/* Bei AX-Schrift oben der Text, darunter der Knopf in voller Breite. */
+/* Die Beschriftung braucht es nur, wenn die Schrift groß ist. */
+.aktion {
+  display: none;
+}
+
+/* Bei AX-Schrift oben der Text, darunter die Beschriftung in voller Breite. */
 :global(:root[data-schrift="ax"]) {
   .karte {
     flex-direction: column;
@@ -57,7 +64,20 @@
     padding-block: var(--abstand-4);
   }
 
+  .go {
+    display: none;
+  }
+
   .aktion {
-    max-width: none;
+    display: flex;
+    box-sizing: border-box;
+    align-items: center;
+    justify-content: center;
+    gap: var(--abstand-2);
+    min-height: var(--groesse-target);
+    padding: var(--abstand-2) var(--abstand-4);
+    border-radius: var(--radius-sheet);
+    background: var(--farbe-blue);
+    color: var(--farbe-on-blue);
   }
 }

@@ -1,4 +1,5 @@
-import { type CSSProperties, type ReactNode, useEffect, useState } from "react";
+import type { CSSProperties, ReactNode } from "react";
+import { useVerdeckt } from "../ebenen/use_verdeckt";
 import stil from "./tastaturzeile.module.css";
 
 export type TastaturzeileProps = {
@@ -11,27 +12,6 @@ export type TastaturzeileProps = {
   /** Feste Stelle rechts. */
   ende?: ReactNode;
 };
-
-/** Höhe, die Tastatur und Zoom unten vom Fenster verdecken. */
-function useVerdeckt(): number {
-  const [verdeckt, setVerdeckt] = useState(0);
-  useEffect(() => {
-    const sicht = window.visualViewport;
-    if (!sicht) return;
-    const messen = () =>
-      setVerdeckt(
-        Math.max(0, window.innerHeight - sicht.height - sicht.offsetTop),
-      );
-    messen();
-    sicht.addEventListener("resize", messen);
-    sicht.addEventListener("scroll", messen);
-    return () => {
-      sicht.removeEventListener("resize", messen);
-      sicht.removeEventListener("scroll", messen);
-    };
-  }, []);
-  return verdeckt;
-}
 
 /** Leiste über der iOS-Tastatur. Der Aufrufer zeigt sie, solange die offen ist. */
 export function Tastaturzeile({

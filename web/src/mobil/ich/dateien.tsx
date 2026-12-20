@@ -139,14 +139,17 @@ export function Dateien() {
       <Liste>
         <Zeile
           titel={t`Share projects as ZIP`}
+          symbol="share"
           onDruck={() => teile().catch(scheitert)}
         />
         <Zeile
           titel={t`Import files`}
+          symbol="copy"
           onDruck={() => liesEin().catch(scheitert)}
         />
         <Zeile
           titel={t`Reset files to templates`}
+          symbol="restart"
           onDruck={() => setFragt(true)}
         />
         {appFiles && (

@@ -1,16 +1,10 @@
 import { expect, type Page, test } from "@playwright/test";
-import { ChipPage } from "../../src/pages/ChipPage";
 
 const hdl = (page: Page) => page.getByTestId("editor-hdl");
 const row = (page: Page) =>
   page.getByRole("toolbar", { name: "Keyboard row" });
 const key = (page: Page, name: string) =>
   row(page).getByRole("button", { name, exact: true });
-// The run controls sit in the dock, outside of the panel they belong to.
-const docked = (page: Page, tooltip: string) =>
-  page.locator(`.dock-item:visible [data-tooltip="${tooltip}"]`);
-const segment = (page: Page, name: string) =>
-  page.locator(".segments").getByRole("tab", { name, exact: true });
 
 /**
  * Open a new line below "PARTS:". The phone has no End key, so a tap behind the
@@ -25,13 +19,9 @@ async function newPartLine(page: Page): Promise<void> {
 }
 
 /** Open Not.hdl and put the cursor on a new line for a part. */
-async function openNot(page: Page): Promise<ChipPage> {
-  await page.goto("bauen/werkzeug/chip");
-  const chipPage = new ChipPage(page);
-  await chipPage.selectProject("01");
-  await chipPage.selectChip("Not");
+async function openNot(page: Page): Promise<void> {
+  await page.goto("bauen/platine/01/werkbank/Not");
   await newPartLine(page);
-  return chipPage;
 }
 
 const KEYS: Record<string, string> = {
@@ -57,8 +47,8 @@ test("Not über die Tastaturzeile fertigschreiben", async ({ page }) => {
   await enter(page, "Nand(a=in, b=in, out=out);");
   await expect(hdl(page)).toContainText("Nand(a=in, b=in, out=out);");
 
-  await docked(page, "Run").tap();
-  await expect(page.locator("body")).toContainText("Simulation successful");
+  await key(page, "Test").tap();
+  await expect(page.getByRole("status")).toHaveText("All 2 rows match ✓");
 });
 
 test("Teil + fügt leere Anschlüsse ein", async ({ page }) => {
@@ -89,7 +79,10 @@ test("kein Monaco auf dem iPhone", async ({ page }) => {
   const requests: string[] = [];
   page.on("request", (request) => requests.push(request.url()));
 
-  for (const path of ["bauen/werkzeug/chip", "bauen/werkzeug/asm"]) {
+  for (const path of [
+    "bauen/platine/01/werkbank/Not",
+    "bauen/werkzeug/asm",
+  ]) {
     await page.goto(path);
     await expect(page.locator(".cm-editor").first()).toBeVisible();
     await page.waitForLoadState("networkidle");
@@ -98,23 +91,11 @@ test("kein Monaco auf dem iPhone", async ({ page }) => {
   expect(requests.filter((url) => /monaco/i.test(url))).toEqual([]);
 });
 
-test("Hervorhebung von Testzeile und Fehlerzeile", async ({ page }) => {
-  const chipPage = await openNot(page);
-  const testPanel = page.locator("article._test_panel");
+test("Hervorhebung der Fehlerzeile", async ({ page }) => {
+  await openNot(page);
 
-  await docked(page, "Step").tap();
-  await segment(page, "Test").tap();
-  await expect(
-    testPanel.getByTestId("editor-tst").locator(".highlight").first(),
-  ).toBeVisible();
-
-  await segment(page, "HDL").tap();
-  await newPartLine(page);
   await enter(page, "Nand(;");
 
   await expect(hdl(page).locator(".cm-errorLine")).toContainText("Nand(;");
   await expect(hdl(page).locator(".cm-margin-note")).toBeVisible();
-
-  await segment(page, "Pins").tap();
-  await chipPage.expectSyntaxError();
 });

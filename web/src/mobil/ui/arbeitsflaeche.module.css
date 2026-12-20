@@ -1,0 +1,33 @@
+.flaeche {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.kopf {
+  display: flex;
+  flex: none;
+  justify-content: center;
+  padding: var(--abstand-1) var(--abstand-4);
+
+  & > * {
+    flex: 1;
+  }
+}
+
+.werk {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+
+  &[hidden] {
+    display: none;
+  }
+
+  & > * {
+    flex: 1;
+    min-height: 0;
+  }
+}

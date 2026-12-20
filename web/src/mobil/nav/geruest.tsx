@@ -7,7 +7,9 @@ import { BaseContext } from "@nand2tetris/components/stores/base.context.js";
 import { progressStore } from "@nand2tetris/components/stores/progress.store.js";
 import {
   type ContextType,
+  lazy,
   type ReactNode,
+  Suspense,
   useContext,
   useEffect,
   useReducer,
@@ -41,8 +43,14 @@ import {
   startOrt,
 } from "./rueckkehr";
 import { spiegle, urlAus } from "./url";
-import { Werkbank } from "./werkbank";
+import { WerkbankLaedt } from "./werkbank_laedt";
 import { WerkzeugBildschirm } from "./werkzeug_bildschirm";
+
+// Erst beim Öffnen geladen: Der Start braucht weder Editor noch Testlauf, und
+// das Einstiegsbündel hat ein Budget (qualitaet.md 8, L2).
+const Werkbank = lazy(() =>
+  import("../werkbank/werkbank").then((m) => ({ default: m.Werkbank })),
+);
 
 type FileSystem = ContextType<typeof BaseContext>["fs"];
 
@@ -190,11 +198,17 @@ export function Geruest({
         );
       case "werkbank":
         return (
-          <Werkbank
-            chip={b.parameter as string}
-            kapitel={kapitelDerWerkbank(stapel, b.parameter as string)}
-            onZurueck={zurueck}
-          />
+          <Suspense
+            fallback={
+              <WerkbankLaedt chip={b.parameter as string} onZurueck={zurueck} />
+            }
+          >
+            <Werkbank
+              chip={b.parameter as string}
+              kapitel={kapitelDerWerkbank(stapel, b.parameter as string)}
+              onZurueck={zurueck}
+            />
+          </Suspense>
         );
       case "werkzeug":
         return (

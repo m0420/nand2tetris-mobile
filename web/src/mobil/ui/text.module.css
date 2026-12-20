@@ -23,6 +23,7 @@
     var(--schrift-title-large-gewicht) var(--schrift-title-large-groesse) /
     var(--schrift-title-large-zeile) var(--schrift-title-large-schrift);
   letter-spacing: var(--schrift-title-large-laufweite);
+  text-wrap: balance;
 }
 
 .title {

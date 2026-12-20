@@ -10,6 +10,7 @@ export function Navigationsleiste({
   onZurueck,
   zurueckText,
   aktionen,
+  onTitel,
 }: {
   titel: string;
   /** Großer Titel unter der Leiste statt in ihr. */
@@ -19,6 +20,8 @@ export function Navigationsleiste({
   /** Titel des Bildschirms darunter, sichtbar neben dem Pfeil. */
   zurueckText?: string;
   aktionen?: [ReactNode] | [ReactNode, ReactNode];
+  /** Macht den Titel zum Knopf. */
+  onTitel?: () => void;
 }) {
   return (
     <header className={stile.kopf}>
@@ -46,7 +49,17 @@ export function Navigationsleiste({
         {!gross && (
           <div className={stile.titel}>
             <Text art="title-small" als="h1">
-              {titel}
+              {onTitel ? (
+                <button
+                  type="button"
+                  className={`${stile.titelKnopf} ${fokus.ring}`}
+                  onClick={onTitel}
+                >
+                  {titel}
+                </button>
+              ) : (
+                titel
+              )}
             </Text>
           </div>
         )}

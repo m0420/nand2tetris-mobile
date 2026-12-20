@@ -1,7 +1,9 @@
 import { t } from "@lingui/core/macro";
 import {
+  type CSSProperties,
   type ReactNode,
   useId,
+  useLayoutEffect,
   useRef,
   useState,
   useSyncExternalStore,
@@ -32,17 +34,24 @@ export function Blatt(props: EbeneProps & { modal?: boolean }) {
 /**
  * Das dauerhafte Blatt der Werkbank: liegt in der Seite, sperrt nichts, hat die
  * Stufen klein, mittel und groß. Von außen ansteuern mit
- * `ebenen.sende({ art: "stufe", id, stufe })`.
+ * `ebenen.sende({ art: "stufe", id, stufe })`. An seiner Stelle im Fluss hält
+ * ein Platzhalter den Raum frei, den es verdeckt, höchstens bis „mittel“.
  */
 export function DauerBlatt({
   id,
   titel,
   anfang = "klein",
+  kopf,
+  verborgen = false,
   children,
 }: {
   id: string;
   titel: string;
   anfang?: Stufe;
+  /** Zeile unter dem Griff statt der Überschrift. */
+  kopf?: ReactNode;
+  /** Fokus-Modus oder offene Tastatur. */
+  verborgen?: boolean;
   children?: ReactNode;
 }) {
   useBesitz(id, true, () => ({
@@ -63,6 +72,20 @@ export function DauerBlatt({
   // Während des Ziehens: Höhe beim Start und Weg des Fingers.
   const [zug, setZug] = useState<{ hoehe: number; dy: number } | null>(null);
   const beginn = useRef({ hoehe: 0, gezogen: false });
+  // Die Stufe „klein“ richtet sich nach der Höhe des Kopfs.
+  const kopfzeile = useRef<HTMLDivElement>(null);
+  const [kopfHoehe, setKopfHoehe] = useState(0);
+  // Vor dem ersten Bild, sonst springt die Seite darüber.
+  useLayoutEffect(() => {
+    const element = kopfzeile.current;
+    if (!element || !window.ResizeObserver) return;
+    setKopfHoehe(element.offsetHeight);
+    const beobachter = new ResizeObserver(() =>
+      setKopfHoehe(element.offsetHeight),
+    );
+    beobachter.observe(element);
+    return () => beobachter.disconnect();
+  }, []);
 
   const setze = (neu: Stufe) => ebenen.sende({ art: "stufe", id, stufe: neu });
 
@@ -112,42 +135,56 @@ export function DauerBlatt({
     },
   );
 
+  const masse = { "--kopf-hoehe": `${kopfHoehe}px` } as CSSProperties;
+
   return (
-    <section
-      ref={blatt}
-      className={styles.blatt}
-      aria-labelledby={titelId}
-      data-stufe={stufe}
-      data-ziehend={zug ? "" : undefined}
-      data-animiert
-      style={zug ? { height: zug.hoehe - zug.dy } : undefined}
-    >
-      <div className={styles.kopf} data-kopf {...geste}>
-        <button
-          type="button"
-          className={styles.griffKnopf}
-          data-griff
-          aria-label={t`Resize sheet`}
-          onClick={() => {
-            // Nach dem Ziehen kommt noch ein Klick; er zählt nicht.
-            if (!beginn.current.gezogen) setze(naechsteStufe(stufe));
-            beginn.current.gezogen = false;
-          }}
-        >
-          <span className={styles.griff} />
-        </button>
-        <h2 id={titelId} className={styles.titel}>
-          {titel}
-        </h2>
-      </div>
-      {/* Scrollfläche: ohne Zeiger nur mit Fokus zu bewegen. */}
-      {/* biome-ignore lint/a11y/noNoninteractiveTabindex: siehe oben */}
-      <div className={styles.inhalt} tabIndex={0}>
-        {children}
-      </div>
-      {STUFEN.map((s) => (
-        <span key={s} className={styles.mass} data-mass={s} />
-      ))}
-    </section>
+    <>
+      <div
+        className={styles.platz}
+        data-stufe={stufe}
+        hidden={verborgen}
+        style={masse}
+      />
+      <section
+        ref={blatt}
+        className={styles.blatt}
+        aria-label={kopf ? titel : undefined}
+        aria-labelledby={kopf ? undefined : titelId}
+        data-stufe={stufe}
+        data-ziehend={zug ? "" : undefined}
+        data-animiert
+        hidden={verborgen}
+        style={zug ? { ...masse, height: zug.hoehe - zug.dy } : masse}
+      >
+        <div ref={kopfzeile} className={styles.kopf} data-kopf {...geste}>
+          <button
+            type="button"
+            className={styles.griffKnopf}
+            data-griff
+            aria-label={t`Resize sheet`}
+            onClick={() => {
+              // Nach dem Ziehen kommt noch ein Klick; er zählt nicht.
+              if (!beginn.current.gezogen) setze(naechsteStufe(stufe));
+              beginn.current.gezogen = false;
+            }}
+          >
+            <span className={styles.griff} />
+          </button>
+          {kopf ?? (
+            <h2 id={titelId} className={styles.titel}>
+              {titel}
+            </h2>
+          )}
+        </div>
+        {/* Scrollfläche: ohne Zeiger nur mit Fokus zu bewegen. */}
+        {/* biome-ignore lint/a11y/noNoninteractiveTabindex: siehe oben */}
+        <div className={styles.inhalt} tabIndex={0}>
+          {children}
+        </div>
+        {STUFEN.map((s) => (
+          <span key={s} className={styles.mass} data-mass={s} />
+        ))}
+      </section>
+    </>
   );
 }

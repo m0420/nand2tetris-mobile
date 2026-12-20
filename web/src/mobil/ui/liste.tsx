@@ -1,6 +1,8 @@
 import type { ReactNode } from "react";
 import fokus from "./fokus.module.css";
 import stile from "./liste.module.css";
+// biome-ignore lint/suspicious/noShadowRestrictedNames: framework.md 4.4 nennt den Baustein <Symbol>
+import { Symbol, type SymbolName } from "./symbol";
 import { Text } from "./text";
 
 export function Liste({ children }: { children: ReactNode }) {
@@ -14,11 +16,27 @@ interface ZeileProps {
   ende?: ReactNode;
   /** Macht die ganze Zeile zum Knopf. */
   onDruck?: () => void;
+  /** Symbol links vor dem Titel. */
+  symbol?: SymbolName;
+  /** Chevron rechts; zeigt an, dass die Zeile in eine Ansicht führt. */
+  pfeil?: boolean;
 }
 
-export function Zeile({ titel, unter, ende, onDruck }: ZeileProps) {
+export function Zeile({
+  titel,
+  unter,
+  ende,
+  onDruck,
+  symbol,
+  pfeil = false,
+}: ZeileProps) {
   const inhalt = (
     <>
+      {symbol && (
+        <span className={stile.symbol}>
+          <Symbol name={symbol} />
+        </span>
+      )}
       <span className={stile.mitte}>
         <Text>{titel}</Text>
         {unter !== undefined && (
@@ -27,7 +45,16 @@ export function Zeile({ titel, unter, ende, onDruck }: ZeileProps) {
           </Text>
         )}
       </span>
-      {ende !== undefined && <span className={stile.ende}>{ende}</span>}
+      {(ende !== undefined || pfeil) && (
+        <span className={stile.ende}>
+          {ende}
+          {pfeil && (
+            <span className={stile.chevron}>
+              <Symbol name="chevR" groesse="klein" />
+            </span>
+          )}
+        </span>
+      )}
     </>
   );
   return (

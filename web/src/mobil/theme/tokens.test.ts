@@ -1,0 +1,124 @@
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
+import { pathToFileURL } from "node:url";
+import { afterEach, describe, expect, it } from "vitest";
+import { dauer } from "./bewegung";
+import { type Dauer, dauerMs } from "./tokens.gen";
+
+// Pfade relativ zu web/, wie in locales.test.ts (Vitest läuft dort).
+const QUELLE = resolve("../docs/design/tokens.json");
+const CSS = resolve("src/mobil/theme/tokens.gen.css");
+const TS = resolve("src/mobil/theme/tokens.gen.ts");
+const GENERATOR = pathToFileURL(resolve("scripts/tokens.mjs")).href;
+
+interface Tokens {
+  color: { light: Record<string, string>; dark: Record<string, string> };
+  "color-more": { light: Record<string, string>; dark: Record<string, string> };
+}
+
+interface Erzeuger {
+  erzeuge(quelle: unknown): { css: string; ts: string };
+}
+
+// Die Erzeugung läuft über dynamischen Import mit Variable, damit TypeScript die
+// .mjs-Datei nicht auflöst (sie liegt außerhalb von src/).
+const generator = (): Promise<Erzeuger> => import(/* @vite-ignore */ GENERATOR);
+
+const quelle = (): Tokens => JSON.parse(readFileSync(QUELLE, "utf8"));
+const dauern = Object.keys(dauerMs) as Dauer[];
+
+// Liefert den Inhalt eines Blocks wie `:root[data-theme="hell"] { … }`.
+function blockVon(css: string, selektor: string): string {
+  const start = css.indexOf(`${selektor} {`);
+  expect(start, `Block ${selektor} fehlt`).toBeGreaterThanOrEqual(0);
+  return css.slice(start, css.indexOf("}", start));
+}
+
+function bewegungReduziert(an: boolean) {
+  Object.defineProperty(window, "matchMedia", {
+    configurable: true,
+    value: (abfrage: string) => ({
+      matches: an && abfrage.includes("reduce"),
+    }),
+  });
+}
+
+afterEach(() => {
+  delete (window as Partial<Window>).matchMedia;
+  localStorage.clear();
+});
+
+describe("Farbe", () => {
+  it("Farbe: jede Farbe steht in Hell und Dunkel mit dem Wert aus tokens.json", () => {
+    const css = readFileSync(CSS, "utf8");
+    const t = quelle();
+    const hell = blockVon(css, ':root[data-theme="hell"]');
+    const dunkel = blockVon(css, ':root[data-theme="dunkel"]');
+    for (const [name, wert] of Object.entries(t.color.light)) {
+      expect(hell, name).toContain(`--farbe-${name}: ${wert};`);
+    }
+    for (const [name, wert] of Object.entries(t.color.dark)) {
+      expect(dunkel, name).toContain(`--farbe-${name}: ${wert};`);
+    }
+  });
+
+  it("Farbe: erhöhter Kontrast überschreibt in Hell und Dunkel die Werte aus color-more", () => {
+    const css = readFileSync(CSS, "utf8");
+    const t = quelle();
+    const hell = blockVon(css, ':root[data-kontrast="mehr"]');
+    const dunkel = blockVon(
+      css,
+      ':root[data-theme="dunkel"][data-kontrast="mehr"]',
+    );
+    for (const [name, wert] of Object.entries(t["color-more"].light)) {
+      expect(hell, name).toContain(`--farbe-${name}: ${wert};`);
+    }
+    for (const [name, wert] of Object.entries(t["color-more"].dark)) {
+      expect(dunkel, name).toContain(`--farbe-${name}: ${wert};`);
+    }
+  });
+});
+
+describe("Drift", () => {
+  it("Drift: tokens.gen.css und tokens.gen.ts entsprechen tokens.json", async () => {
+    const { erzeuge } = await generator();
+    const { css, ts } = erzeuge(quelle());
+    const hinweis =
+      "Drift: tokens.json und die erzeugten Dateien laufen auseinander. Behebung: npm run tokens -w web";
+    expect(readFileSync(CSS, "utf8"), hinweis).toBe(css);
+    expect(readFileSync(TS, "utf8"), hinweis).toBe(ts);
+  });
+});
+
+describe("Bewegung", () => {
+  it("reduziert: dauer() liefert 0 außer für tap, wenn Bewegung reduziert ist", () => {
+    bewegungReduziert(true);
+    for (const name of dauern) {
+      expect(dauer(name), name).toBe(name === "tap" ? dauerMs.tap : 0);
+    }
+  });
+
+  it("reduziert: dauer() liefert 0 außer für tap, wenn Animationen in den Einstellungen aus sind", () => {
+    bewegungReduziert(false);
+    localStorage.setItem("/settings/animations", "off");
+    for (const name of dauern) {
+      expect(dauer(name), name).toBe(name === "tap" ? dauerMs.tap : 0);
+    }
+  });
+
+  it("reduziert: ohne beide Bedingungen liefert dauer() die Werte aus tokens.json", () => {
+    bewegungReduziert(false);
+    for (const name of dauern) {
+      expect(dauer(name), name).toBe(dauerMs[name]);
+    }
+  });
+
+  it("reduziert: tokens.gen.css setzt alle Dauern außer tap unter reduzierter Bewegung und data-bewegung=aus auf 0ms", () => {
+    const css = readFileSync(CSS, "utf8");
+    for (const name of dauern.filter((n) => n !== "tap")) {
+      // Einmal im Media-Block, einmal im data-bewegung-Block.
+      expect(css.split(`--dauer-${name}: 0ms;`).length - 1, name).toBe(2);
+    }
+    expect(css).not.toContain("--dauer-tap: 0ms;");
+  });
+});

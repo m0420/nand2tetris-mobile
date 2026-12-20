@@ -1,32 +1,14 @@
 import { expect, type Page, test } from "@playwright/test";
-import { ChipPage } from "../../src/pages/ChipPage";
+import { docked, writeNot } from "../../src/write_not";
 
 const RIGHT = "Nand(a=in, b=in, out=out);";
 // Always 1, so the second line of the test differs.
 const WRONG = "Nand(a=in, b=false, out=out);";
 
 const card = (page: Page, name: string) => page.getByRole("dialog", { name });
-// The run controls sit in the dock, outside of the panel they belong to.
-const docked = (page: Page, tooltip: string) =>
-  page.locator(`.dock-item:visible [data-tooltip="${tooltip}"]`);
 const run = (page: Page) => docked(page, "Run");
 const segment = (page: Page, name: string) =>
   page.locator(".segments").getByRole("tab", { name, exact: true });
-
-async function writeNot(page: Page, code: string): Promise<void> {
-  await page.goto("bauen/werkzeug/chip");
-  const chipPage = new ChipPage(page);
-  await chipPage.selectProject("01");
-  await chipPage.selectChip("Not");
-  const hdl = page.getByTestId("editor-hdl");
-  // The phone has no End key: a tap behind the text puts the cursor at the end.
-  await hdl
-    .locator(".cm-line")
-    .filter({ hasText: "PARTS:" })
-    .tap({ position: { x: 200, y: 10 } });
-  await page.keyboard.press("Enter");
-  await page.keyboard.type(code);
-}
 
 test("Abschluss-Karte nach dem ersten grünen Not", async ({ page }) => {
   await writeNot(page, RIGHT);
@@ -89,24 +71,14 @@ test("Sprung zur erste Abweichung", async ({ page }) => {
   await expect(page.getByRole("dialog")).toHaveCount(0);
 });
 
-async function openSettings(page: Page) {
-  await page
-    .locator("nav[data-leiste]")
-    .getByRole("button", { name: "Me", exact: true })
-    .tap();
-  await page.getByRole("button", { name: "Settings" }).tap();
-}
-
 test("Schalter für Haptik und Animationen", async ({ page }) => {
   await page.goto("ich");
-  await openSettings(page);
   const haptics = page.getByRole("switch", { name: "Haptics" });
   const animations = page.getByRole("switch", { name: "Animations" });
   await expect(haptics).toBeChecked();
   await animations.tap();
 
   await page.reload();
-  await openSettings(page);
   await expect(haptics).toBeChecked();
   await expect(animations).not.toBeChecked();
 });

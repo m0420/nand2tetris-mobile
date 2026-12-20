@@ -19,7 +19,6 @@ import { PageContextProvider } from "./Page.context";
 import { Celebration } from "./shell/celebration";
 import { FilePicker } from "./shell/file_select";
 import { usePico } from "./shell/pico_blatt";
-import { Settings } from "./shell/settings";
 import { SHEET_HOST } from "./shell/sheet_host";
 import { Tooltip } from "./shell/Tooltip";
 import "./pico/pico.scss";
@@ -68,11 +67,7 @@ function Anwendung({ mirror }: { mirror?: MirrorFileSystemAdapter }) {
   const state = useRef<STATE>("none");
   const [initialized, setInitialized] = useState(false);
   // Die alten Dialoge brauchen Pico.
-  usePico(
-    appContext.settings.isOpen ||
-      appContext.filePicker.isOpen ||
-      baseContext.permissionPrompt.isOpen,
-  );
+  usePico(appContext.filePicker.isOpen);
 
   const fs = baseContext.fs;
 
@@ -90,6 +85,16 @@ function Anwendung({ mirror }: { mirror?: MirrorFileSystemAdapter }) {
     });
   }, [fs, state]);
 
+  // Die gemerkte Sprache gilt vor der des Geräts; ohne Merker ist es Englisch.
+  useEffect(() => {
+    fs.readFile("/locale")
+      .then((locale) => i18n.activate(locale))
+      .catch(() => {
+        i18n.activate("en");
+        return fs.writeFile("/locale", "en");
+      });
+  }, [fs]);
+
   // theme.ts ist der einzige Schreiber von data-theme, data-kontrast und data-bewegung.
   useEffect(() => startTheme(), []);
   useEffect(
@@ -103,10 +108,8 @@ function Anwendung({ mirror }: { mirror?: MirrorFileSystemAdapter }) {
         <AppContext.Provider value={appContext}>
           {initialized ? (
             <PageContextProvider>
-              <Settings />
               <FilePicker />
               <Geruest
-                onEinstellungen={appContext.settings.open}
                 werkzeug={(id, sichtbar, oeffne) => (
                   <Suspense fallback={null}>
                     <AltesWerkzeug

@@ -13,16 +13,17 @@ import {
   useReducer,
   useRef,
 } from "react";
+import { Bauplan } from "../bauplan/bauplan";
 import { ebenen } from "../ebenen/speicher";
+import { Ich } from "../ich/ich";
 import { KAPITEL_MANIFESTE } from "../kapitel";
+import { Platine } from "../platine/platine";
 import { starteSchrift } from "../theme/schrift";
 import { BildschirmStapel, type Schicht } from "../ui/bildschirm_stapel";
 // biome-ignore lint/suspicious/noShadowRestrictedNames: framework.md 4.4 nennt den Baustein <Symbol>
 import { Symbol } from "../ui/symbol";
 import { TabLeiste } from "../ui/tab_leiste";
 import { Werkbank } from "../werkbank/werkbank";
-import { Bauplan } from "./bauplan";
-import { Ich } from "./ich";
 import { Kurs } from "./kurs";
 import {
   type Bildschirm,
@@ -32,7 +33,6 @@ import {
   TABS,
   type UnterArt,
 } from "./modell";
-import { Platine } from "./platine";
 import {
   abgelaufen,
   aufPlatine,
@@ -94,7 +94,6 @@ const MIT_LEISTE: Record<Bildschirm["art"], boolean> = {
 
 export function Geruest({
   werkzeug,
-  onEinstellungen,
 }: {
   /**
    * Die alte Seite eines Werkzeugs. Sie kommt von außen, weil mobil/ weder
@@ -105,7 +104,6 @@ export function Geruest({
     sichtbar: boolean,
     oeffne: (id: string) => void,
   ) => ReactNode;
-  onEinstellungen: () => void;
 }) {
   const { t } = useLingui();
   const { fs } = useContext(BaseContext);
@@ -159,6 +157,8 @@ export function Geruest({
     sende({ art: "zurueck", hatModal });
   };
 
+  const oeffneWerkzeug = (id: string) => oeffne("werkzeug", id);
+
   const inhalt = (
     stapel: readonly Bildschirm[],
     b: Bildschirm,
@@ -166,12 +166,25 @@ export function Geruest({
   ) => {
     switch (b.art) {
       case "bauplan":
-        return <Bauplan onKapitel={(k) => oeffne("platine", k)} />;
+        return (
+          <Bauplan
+            onKapitel={(k) => oeffne("platine", k)}
+            onWeiter={(k, c) => {
+              oeffne("platine", k);
+              oeffne("werkbank", c);
+            }}
+            onWerkzeug={oeffneWerkzeug}
+          />
+        );
       case "platine":
         return (
           <Platine
             kapitel={b.parameter as string}
             onChip={(c) => oeffne("werkbank", c)}
+            onNaechstes={(k) =>
+              sende({ art: "ersetzen", bildschirm: bildschirm("platine", k) })
+            }
+            onWerkzeug={oeffneWerkzeug}
             onZurueck={zurueck}
           />
         );
@@ -186,9 +199,7 @@ export function Geruest({
       case "werkzeug":
         return (
           <WerkzeugBildschirm id={b.parameter as string} onZurueck={zurueck}>
-            {werkzeug(b.parameter as string, sichtbar, (id) =>
-              oeffne("werkzeug", id),
-            )}
+            {werkzeug(b.parameter as string, sichtbar, oeffneWerkzeug)}
           </WerkzeugBildschirm>
         );
       case "kurs":
@@ -196,12 +207,7 @@ export function Geruest({
       case "einheit":
         return <Kurs onZurueck={zurueck} />;
       case "ich":
-        return (
-          <Ich
-            onEinstellungen={onEinstellungen}
-            onUeber={() => oeffne("werkzeug", "about")}
-          />
-        );
+        return <Ich onUeber={() => oeffneWerkzeug("about")} />;
     }
   };
 

@@ -57,16 +57,24 @@ export function Kopfzeile({ children }: { children: ReactNode }) {
   return <div className={stile.kopfzeile}>{children}</div>;
 }
 
-/** Gleich breite Spalten; bei AX-Schrift höchstens zwei. */
+/** Gleich breite Spalten; bei AX-Schrift höchstens zwei, oder eine Liste. */
 export function Raster({
   abstand = "3",
   spalten = 4,
+  beiAx = 2,
   children,
-}: Omit<LayoutProps, "ausrichtung"> & { spalten?: 2 | 3 | 4 }) {
+}: Omit<LayoutProps, "ausrichtung"> & {
+  spalten?: 2 | 3 | 4;
+  beiAx?: 1 | 2;
+}) {
   return (
     <div
       className={stile.raster}
-      style={{ ...gap(abstand), ["--spalten" as string]: spalten }}
+      style={{
+        ...gap(abstand),
+        ["--spalten" as string]: spalten,
+        ["--spalten-ax" as string]: beiAx,
+      }}
     >
       {children}
     </div>

@@ -25,21 +25,49 @@
   box-shadow: none;
   transition: none;
   cursor: pointer;
+  /* Senkrecht wird gescrollt, der lange Druck bleibt frei. */
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
 
   &:active .gehaeuse {
     background: var(--farbe-sunken);
   }
 }
 
+.bild {
+  display: flex;
+  align-items: stretch;
+  width: var(--groesse-part);
+}
+
+.stifte {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  justify-content: space-evenly;
+  width: var(--abstand-2);
+}
+
+.stift,
+.bus {
+  display: block;
+  height: var(--strich-part);
+  background: var(--farbe-signal-0);
+}
+
+.bus {
+  height: var(--strich-signal-1);
+}
+
 .gehaeuse {
   box-sizing: border-box;
   position: relative;
   display: flex;
+  flex: 1;
   align-items: center;
   justify-content: center;
-  width: var(--groesse-part);
-  min-height: var(--groesse-target);
-  aspect-ratio: 1.15;
+  min-width: 0;
+  min-height: var(--abstand-9);
   border: var(--strich-part) solid var(--farbe-ink);
   border-radius: var(--radius-card);
   background: var(--farbe-sheet);
@@ -50,6 +78,21 @@
   font:
     var(--schrift-title-gewicht) var(--schrift-title-groesse) /
     var(--schrift-title-zeile) var(--schrift-title-schrift);
+}
+
+.breite {
+  color: var(--farbe-ink-3);
+}
+
+.schild {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.stand {
+  display: none;
 }
 
 /* Gebaut ist blau; grün bleibt dem laufenden Test vorbehalten (theme.md). */
@@ -94,4 +137,45 @@
 
 :global(:root[data-kontrast="mehr"]) .gehaeuse {
   border-width: var(--strich-part-more);
+}
+
+.gruen .stift,
+.gruen .bus {
+  background: var(--farbe-blue);
+}
+
+/* Bei AX-Schrift eine Zeile je Chip: kleiner Baustein, Name und Zustand. */
+:global(:root[data-schrift="ax"]) {
+  .baustein {
+    flex-direction: row;
+    gap: var(--abstand-4);
+    width: 100%;
+    text-align: start;
+  }
+
+  .bild {
+    flex: none;
+    width: var(--groesse-target);
+  }
+
+  .gehaeuse {
+    min-height: var(--groesse-target);
+    height: var(--groesse-target);
+  }
+
+  .stifte,
+  .zeichen,
+  .breite {
+    display: none;
+  }
+
+  .schild > :first-child {
+    font:
+      var(--schrift-body-gewicht) var(--schrift-body-groesse) /
+      var(--schrift-body-zeile) var(--schrift-body-schrift);
+  }
+
+  .stand {
+    display: block;
+  }
 }

@@ -34,10 +34,10 @@ test("Navigation Kapitel 1: Bauplan, Platine, Werkbank und zurück", async ({
 
   await zurueck(page).tap();
   await expect(titel(page, "Blueprint")).toBeVisible();
-  await page.getByRole("button", { name: /^Chapter 1 ?Boolean/ }).tap();
+  await page.getByRole("button", { name: /^Chapter 1, Boolean/ }).tap();
   await expect(titel(page, "Chapter 1")).toBeVisible();
 
-  await page.getByRole("button", { name: "Xor", exact: true }).tap();
+  await page.getByRole("button", { name: /^Xor, / }).tap();
   await expect(page).toHaveURL(/\/bauen\/platine\/01\/werkbank\/Xor$/);
   await expect(titel(page, "Xor")).toBeVisible();
   await ohneLeiste(page);
@@ -60,8 +60,7 @@ test("Navigation Zustand bleibt: Tabwechsel und Zurück", async ({ page }) => {
   await tab(page, "Build").tap();
   expect(await main.evaluate((e) => e.scrollTop)).toBe(200);
 
-  // Im Bildschirm: Der Titel der Werkbank darüber ist auch ein Knopf „Mux16“.
-  const mux16 = main.getByRole("button", { name: "Mux16", exact: true });
+  const mux16 = page.getByRole("button", { name: /^Mux16, / });
   await mux16.scrollIntoViewIfNeeded();
   const stand = await main.evaluate((e) => e.scrollTop);
   await mux16.tap();
@@ -146,7 +145,9 @@ test("Pico gilt nur für die alten Oberflächen", async ({ page }) => {
   const pico = page.locator("link#pico");
   await expect(pico).toHaveAttribute("media", "not all");
   await tab(page, "Me").tap();
-  await page.getByRole("button", { name: "Settings" }).tap();
+  await expect(titel(page, "Me")).toBeVisible();
+  await expect(pico).toHaveAttribute("media", "not all");
+  await page.getByRole("button", { name: "About" }).tap();
   await expect(pico).toHaveAttribute("media", "all");
   // Es muss auch geladen sein, samt dem importierten Pico.
   await expect
@@ -157,5 +158,4 @@ test("Pico gilt nur für die alten Oberflächen", async ({ page }) => {
       }),
     )
     .toBeGreaterThan(0);
-  await page.getByRole("button", { name: "About" }).waitFor();
 });

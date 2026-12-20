@@ -69,13 +69,22 @@
 
 .ende {
   display: flex;
+  min-width: 0;
+  /* Ein langer Wert bricht um, statt den Titel zu verdrängen. */
+  max-width: 50%;
   align-items: center;
   gap: var(--abstand-2);
   color: var(--farbe-ink-3);
 }
 
-:global(:root[data-schrift="ax"]) .zeile {
-  flex-direction: column;
-  align-items: stretch;
-  padding-block: var(--abstand-4);
+:global(:root[data-schrift="ax"]) {
+  .zeile {
+    flex-direction: column;
+    align-items: stretch;
+    padding-block: var(--abstand-4);
+  }
+
+  .ende {
+    max-width: none;
+  }
 }

@@ -8,4 +8,10 @@ export const zustaende = [
   { id: "code", darstellung: <Code>{ZEILEN}</Code> },
   { id: "lange-zeile", darstellung: <Code>{LANG}</Code> },
   { id: "ziffern", darstellung: <Code art="digits">{ZIFFERN}</Code> },
+  {
+    id: "markiert",
+    darstellung: (
+      <Code marke={{ zeile: 2, hinweis: "expected" }}>{ZEILEN}</Code>
+    ),
+  },
 ];

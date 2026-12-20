@@ -1,7 +1,7 @@
 import { assertExists } from "@davidsouther/jiffies/assert.ts";
 import { display } from "@davidsouther/jiffies/display.ts";
 import { FileSystem } from "@davidsouther/jiffies/fs.ts";
-import { Err, isErr, Ok } from "@davidsouther/jiffies/result.ts";
+import { Err, isErr, Ok, type Result } from "@davidsouther/jiffies/result.ts";
 import {
   BUILTIN_CHIP_PROJECTS,
   CHIP_PROJECTS,
@@ -22,6 +22,7 @@ import {
 } from "@nand2tetris/simulator/languages/base.js";
 import { TST } from "@nand2tetris/simulator/languages/tst.js";
 import { ChipTest } from "@nand2tetris/simulator/test/chiptst.js";
+import type { Breakpoint } from "@nand2tetris/simulator/test/tst.js";
 import { Action } from "@nand2tetris/simulator/types.js";
 import { Dispatch, MutableRefObject, useContext, useMemo, useRef } from "react";
 import { compare } from "../compare.js";
@@ -45,6 +46,10 @@ const TEST_NAMES: Record<string, string[]> = {
   CPU: ["CPU", "CPU-external"],
   Computer: ["ComputerAdd", "ComputerMax", "ComputerRect"],
 };
+
+/** The test scripts of a chip, the first one is the default. */
+export const testsOf = (chipName: string): string[] =>
+  TEST_NAMES[chipName] ?? [chipName];
 
 export function isBuiltinOnly(
   project: keyof typeof CHIP_PROJECTS,
@@ -101,6 +106,35 @@ export interface ControlsState {
   visualizationParameters: Set<string>;
 }
 
+/** Where a test run stands after some script steps. */
+export interface TestStep {
+  /** Line of the script that runs next. */
+  line: number;
+  /** Output rows written so far, without the header. */
+  rows: number;
+  /** Text of the script's last `echo`. */
+  echo: string;
+  /** Script steps so far; steps that change nothing else are merged. */
+  count: number;
+  halt?: Breakpoint;
+}
+
+export interface TestRun {
+  cmp: string;
+  out: string;
+  run: Run;
+  steps: TestStep[];
+}
+
+export interface TestRunOptions {
+  breakpoints?: readonly Breakpoint[];
+  /** Called now and then while a long script is still running. */
+  progress?: (so_far: TestRun) => void;
+}
+
+/** After so many script steps a running test lets the page breathe. */
+const YIELD_AFTER = 1000;
+
 export interface HDLFile {
   name: string;
   content: string;
@@ -141,6 +175,102 @@ export function makeChipStore(
   let usingBuiltin = false;
   let invalid = false;
   let run: Run = { own: true };
+  // The text `chip` was built from, and the running test, one at a time.
+  let chipHdl = "";
+  let testAbort = new AbortController();
+  let testQueue: Promise<unknown> = Promise.resolve();
+
+  /** A second chip like the one shown, for a test to drive. */
+  async function copyOfChip(): Promise<SimChip> {
+    const copy: Result<SimChip, { message: string }> = usingBuiltin
+      ? await getBuiltinChip(_chipName)
+      : await parseChip(chipHdl, _dir, _chipName, fs);
+    if (isErr(copy)) throw new Error(Err(copy).message);
+    return Ok(copy);
+  }
+
+  async function runScript(
+    file: string,
+    signal: AbortSignal,
+    { breakpoints = [], progress }: TestRunOptions,
+  ): Promise<TestRun> {
+    const tst = TST.parse(file);
+    if (isErr(tst)) {
+      throw new Error(`Failed to parse test ${Err(tst).message}`);
+    }
+    let compareFile: Promise<string> = Promise.resolve("");
+    let echo = "";
+    const created = ChipTest.from(Ok(tst), {
+      dir: _dir,
+      setStatus: (message) => {
+        echo = message;
+      },
+      compareTo: async (name) => {
+        // The script does not wait for this, so keep the promise.
+        compareFile = fs.readFile(`${_dir}/${name}`);
+      },
+    });
+    if (isErr(created)) throw new Error(Err(created).message);
+
+    const copy = await copyOfChip();
+    const thisRun = { own: !usingBuiltin };
+    // The test has a chip and the clock to itself. The chip on screen keeps
+    // its state: it stops listening and gets the old time back afterwards.
+    const shown = chip;
+    const clockBefore = clock.state;
+    shown.remove();
+    try {
+      clock.reset();
+      copy.reset();
+      const script = Ok(created).with(copy).reset();
+      script.setFileSystem(fs);
+      for (const { variable, value } of breakpoints) {
+        script.addBreakpoint(variable, value);
+      }
+
+      const lastLine = file.trimEnd().split("\n").length;
+      const steps: TestStep[] = [];
+      const soFar = async () => ({
+        cmp: await compareFile,
+        out: script.log(),
+        run: thisRun,
+        steps: [...steps],
+      });
+      let done = false;
+      let count = 0;
+      while (!done && !signal.aborted) {
+        done = await script.step(signal);
+        const step: TestStep = {
+          line: script.currentStep?.span?.line ?? lastLine,
+          rows: Math.max(0, script.log().split("\n").length - 2),
+          echo,
+          count: ++count,
+          halt: script.halt,
+        };
+        const last = steps.at(-1);
+        const same =
+          last &&
+          !last.halt &&
+          !step.halt &&
+          last.line === step.line &&
+          last.rows === step.rows &&
+          last.echo === step.echo;
+        steps.splice(same ? -1 : steps.length, 1, step);
+        if (count % YIELD_AFTER === 0) {
+          progress?.(await soFar());
+          await new Promise((resolve) => setTimeout(resolve, 0));
+        }
+      }
+      return await soFar();
+    } finally {
+      copy.remove();
+      // A chip compiled meanwhile has reset the clock and follows it already.
+      if (chip === shown) {
+        clock.restore(clockBefore);
+        shown.restoreClock();
+      }
+    }
+  }
 
   const reducers = {
     setFiles(
@@ -400,11 +530,13 @@ export function makeChipStore(
         });
         return false;
       }
+      chipHdl = hdl;
       this.replaceChip(Ok(maybeChip));
       return true;
     },
 
     replaceChip(nextChip: SimChip) {
+      testAbort.abort();
       // Store current inPins
       const inPins = chip.ins;
       for (const [pin, { busVoltage }] of inPins) {
@@ -598,35 +730,25 @@ export function makeChipStore(
     },
 
     /**
-     * Runs the whole test script at once and returns the compare file and the
-     * output, without reporting anything yet: a view that reveals the rows one
-     * by one calls `reportTest` only when it is done, so an aborted run never
-     * counts.
+     * Runs a test script on a chip of its own and returns the compare file,
+     * the output and the steps on the way, without reporting anything yet: a
+     * view that reveals them one by one calls `reportTest` only when it is
+     * done, so an aborted run never counts. A new run ends the one before.
      */
-    async runTest(
-      file: string,
-    ): Promise<{ cmp: string; out: string; run: Run }> {
-      const tst = TST.parse(file);
-      if (isErr(tst)) throw new Error(Err(tst).message);
-      let compareFile: Promise<string> = Promise.resolve("");
-      const created = ChipTest.from(Ok(tst), {
-        dir: _dir,
-        setStatus,
-        compareTo: async (name) => {
-          // The script does not wait for this, so keep the promise.
-          compareFile = fs.readFile(`${_dir}/${name}`);
-        },
-      });
-      if (isErr(created)) throw new Error(Err(created).message);
-      const script = Ok(created).with(chip).reset();
-      script.setFileSystem(fs);
-      const thisRun = { own: !usingBuiltin };
-      while (!(await script.step()));
-      const cmp = await compareFile;
-      // The script has driven the pins.
-      dispatch.current({ action: "setFiles", payload: { cmp } });
-      dispatch.current({ action: "updateChip" });
-      return { cmp, out: script.log(), run: thisRun };
+    runTest(file: string, options: TestRunOptions = {}): Promise<TestRun> {
+      testAbort.abort();
+      testAbort = new AbortController();
+      const { signal } = testAbort;
+      const result = testQueue
+        .catch(() => undefined)
+        .then(() => runScript(file, signal, options));
+      testQueue = result;
+      return result;
+    },
+
+    /** Ends a running test, e.g. one that waits for a key. */
+    abortTest() {
+      testAbort.abort();
     },
 
     reportTest(passed: boolean, finished: Run) {

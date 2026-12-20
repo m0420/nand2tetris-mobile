@@ -1,8 +1,13 @@
-// Der Reiter „Test“: Soll und Ist, Zeile für Zeile.
+// Der Reiter „Test“: Tabelle, Skript, Vergleich und Ausgabe, darunter die
+// Steuerung des Laufs.
 import { useLingui } from "@lingui/react/macro";
 import { cellMatches } from "@nand2tetris/components/compare.js";
+import { Auswahl } from "../ui/auswahl";
+import { Code } from "../ui/code";
 import { Knopf } from "../ui/knopf";
 import { markiert } from "../ui/markiert";
+import { Rollfeld } from "../ui/rollfeld";
+import { Segment } from "../ui/segment";
 import { Reihe, Stapel } from "../ui/stapel";
 // biome-ignore lint/suspicious/noShadowRestrictedNames: framework.md 4.4 nennt den Baustein <Symbol>
 import { Symbol } from "../ui/symbol";
@@ -12,18 +17,19 @@ import {
   type TabellenZeile,
   Wahrheitstabelle,
 } from "../ui/wahrheitstabelle";
-import type { Tabelle, Testlauf } from "./testlauf";
-
-/** So viele Zeilen sind geprüft und zu sehen. */
-export const gezeigt = (lauf: Testlauf): number =>
-  lauf.art === "fertig"
-    ? lauf.ergebnis.soll.length
-    : lauf.art === "laeuft"
-      ? lauf.zeile
-      : 0;
-
-export const ergebnisVon = (lauf: Testlauf) =>
-  lauf.art === "fertig" || lauf.art === "laeuft" ? lauf.ergebnis : undefined;
+import type { Format } from "../ui/zahlenblock";
+import {
+  breiteVon,
+  ergebnisVon,
+  gezeigt,
+  istLang,
+  schritte,
+  standVon,
+  type Tabelle,
+  TEMPO,
+  type Testlauf,
+  zellwert,
+} from "./testlauf";
 
 /**
  * Die Werte der Eingänge einer Zeile. Die Vergleichsdateien aus Kapitel 1
@@ -44,28 +50,58 @@ export function zeilenEingaenge(
   );
 }
 
+export type Testteil = "tabelle" | "skript" | "vergleich" | "ausgabe";
+
 export interface TestansichtProps {
+  /** Die Tests des Chips nach Namen; der gewählte steht in `test`. */
+  tests: readonly string[];
+  test: string;
+  onTest: (test: string) => void;
+  teil: Testteil;
+  onTeil: (teil: Testteil) => void;
+  skript: string;
+  vergleich: string;
   /** Aus der Vergleichsdatei, schon vor dem ersten Lauf. */
   tabelle?: Pick<Tabelle, "spalten" | "soll">;
   eingaenge: readonly string[];
+  /** Zahlenformat des Chips und die Breiten seiner Pins, für die Tabelle. */
+  format: Format;
+  breiten: Readonly<Record<string, number>>;
   lauf: Testlauf;
   onZeile: (zeile: number) => void;
-  onAlle: () => void;
+  /** ▶/⏸: anfangen, anhalten oder weiterlaufen. */
+  onSpiele: () => void;
   onSchritt: () => void;
   onVonVorn: () => void;
+  /** Stufe 0 bis 4; wählbar nur bei langen Läufen. */
+  tempo: number;
+  onTempo: (tempo: number) => void;
+  onHaltepunkte: () => void;
   /** Aus dieser Zeile sind die Eingänge festgestellt. */
   festAus?: number;
   onGrafik: () => void;
 }
 
 export function Testansicht({
+  tests,
+  test,
+  onTest,
+  teil,
+  onTeil,
+  skript,
+  vergleich,
   tabelle,
   eingaenge,
+  format,
+  breiten,
   lauf,
   onZeile,
-  onAlle,
+  onSpiele,
   onSchritt,
   onVonVorn,
+  tempo,
+  onTempo,
+  onHaltepunkte,
   festAus,
   onGrafik,
 }: TestansichtProps) {
@@ -73,13 +109,20 @@ export function Testansicht({
   const ergebnis = ergebnisVon(lauf);
   const stand = ergebnis ?? tabelle;
   const sichtbar = gezeigt(lauf);
+  const erste = ergebnis?.abweichend[0];
+  // Die erste abweichende Zeile, sobald sie gezeigt ist.
+  const abweichung =
+    erste !== undefined && erste < sichtbar ? erste : undefined;
+  const hat = tabelle !== undefined || skript !== "";
 
-  let inhalt = (
+  const nichts = (satz: string) => (
     <Text als="p" farbe="ink-2">
-      {markiert(t`This *chip* has no test.`)}
+      {markiert(satz)}
     </Text>
   );
-  if (stand) {
+
+  const alsTabelle = () => {
+    if (!stand) return nichts(t`This *chip* has no test.`);
     const namen = stand.spalten;
     const ein = namen.filter((name) => eingaenge.includes(name));
     const aus = namen.filter((name) => !eingaenge.includes(name));
@@ -102,11 +145,13 @@ export function Testansicht({
         (name) =>
           ist !== undefined && !cellMatches(von(name, soll), von(name, ist)),
       );
+      const zelle = (name: string, werte: string[]) =>
+        zellwert(von(name, werte), breiteVon(name, breiten), format);
       return {
         werte: [
-          ...ein.map((name) => von(name, soll)),
-          ...aus.map((name) => von(name, soll)),
-          ...aus.map((name) => (ist ? von(name, ist) : "")),
+          ...ein.map((name) => zelle(name, soll)),
+          ...aus.map((name) => zelle(name, soll)),
+          ...aus.map((name) => (ist ? zelle(name, ist) : "")),
         ],
         falsch: [...ein, ...aus].map(() => false).concat(falsch),
         zustand:
@@ -119,19 +164,12 @@ export function Testansicht({
               : undefined,
       };
     });
-    const erste = ergebnis?.abweichend[0];
-    inhalt = (
+    return (
       <Wahrheitstabelle
         name={t`Test results`}
         spalten={spalten}
         zeilen={zeilen}
-        zeige={
-          erste !== undefined && erste < sichtbar
-            ? erste
-            : lauf.art === "laeuft"
-              ? sichtbar
-              : undefined
-        }
+        zeige={abweichung ?? (lauf.art === "laeuft" ? sichtbar : undefined)}
         onZeile={{
           beschreibung: (i) => {
             const nummer = i + 1;
@@ -141,13 +179,83 @@ export function Testansicht({
         }}
       />
     );
-  }
+  };
 
+  const alsText = () => {
+    if (teil === "skript") {
+      if (skript === "") return nichts(t`This *chip* has no test.`);
+      const zeile = standVon(lauf)?.line;
+      return (
+        <Code marke={zeile === undefined ? undefined : { zeile }}>
+          {skript}
+        </Code>
+      );
+    }
+    // Zeile 1 ist in beiden Dateien die Kopfzeile.
+    const marke =
+      abweichung === undefined ? undefined : { zeile: abweichung + 2 };
+    if (teil === "vergleich") {
+      if (vergleich === "") return nichts(t`This test has no *compare file*.`);
+      return (
+        <Code marke={marke && { ...marke, hinweis: t`expected` }}>
+          {vergleich}
+        </Code>
+      );
+    }
+    const ausgabe = ergebnis?.ausgabe
+      .split("\n")
+      .slice(0, sichtbar + 1)
+      .join("\n")
+      .trimEnd();
+    if (!ausgabe || sichtbar === 0) return nichts(t`No output yet.`);
+    return <Code marke={marke}>{ausgabe}</Code>;
+  };
+
+  const laeuft = lauf.art === "laeuft" && !lauf.pause;
+  // Sichtbar kurz, damit die Steuerung in eine Zeile passt.
+  const [spiele, spieleName] = laeuft
+    ? [t`Pause`, undefined]
+    : lauf.art === "laeuft"
+      ? [t`Resume`, undefined]
+      : [t`Run`, t`Run all tests`];
+  const zaehlt = lauf.art === "laeuft" || lauf.art === "fertig";
+  const anzahl = schritte(lauf);
   const zeile = festAus === undefined ? undefined : festAus + 1;
+  const tempi = TEMPO.map((jeSekunde) => t`${jeSekunde}/s`);
+
   return (
     <Stapel abstand="3">
-      {inhalt}
-      {zeile !== undefined && (
+      {tests.length > 1 && (
+        <Auswahl label={t`Test`} optionen={tests} wert={test} onWahl={onTest} />
+      )}
+      {/* Eine Zeile: Die erste abweichende Zeile bleibt im mittleren Blatt, und
+          „⋯“ oben ausgerichtet ragt nicht unten heraus. */}
+      {hat && (
+        <Reihe abstand="1" ausrichtung="anfang">
+          <Segment
+            label={t`Test files`}
+            optionen={[
+              { wert: "tabelle", inhalt: t`Table` },
+              { wert: "skript", inhalt: t`Script` },
+              { wert: "vergleich", inhalt: t`Compare` },
+              { wert: "ausgabe", inhalt: t`Output` },
+            ]}
+            wert={teil}
+            onWahl={onTeil}
+          />
+          <Knopf
+            variante="still"
+            nurSymbol
+            symbol={<Symbol name="more" />}
+            label={t`Breakpoints`}
+            onDruck={onHaltepunkte}
+          />
+        </Reihe>
+      )}
+      <Rollfeld>
+        {teil === "tabelle" || !hat ? alsTabelle() : alsText()}
+      </Rollfeld>
+      {zeile !== undefined && teil === "tabelle" && (
         <Reihe umbruch>
           <Text als="p" art="footnote" farbe="ink-2">
             {t`Inputs from row ${zeile} latched`}
@@ -157,16 +265,37 @@ export function Testansicht({
           </Knopf>
         </Reihe>
       )}
-      <Reihe umbruch>
-        <Knopf symbol={<Symbol name="play" />} onDruck={onAlle}>
-          {t`Run all tests`}
+      {zaehlt && (
+        <Text als="p" art="footnote" farbe="ink-2">
+          {t`Steps ${anzahl} · Outputs ${sichtbar}`}
+        </Text>
+      )}
+      <Reihe abstand="1" umbruch>
+        <Knopf
+          symbol={<Symbol name={laeuft ? "pause" : "play"} />}
+          label={spieleName}
+          onDruck={onSpiele}
+        >
+          {spiele}
         </Knopf>
         <Knopf symbol={<Symbol name="step" />} onDruck={onSchritt}>
           {t`Step`}
         </Knopf>
-        <Knopf symbol={<Symbol name="restart" />} onDruck={onVonVorn}>
-          {t`Start over`}
-        </Knopf>
+        <Knopf
+          nurSymbol
+          symbol={<Symbol name="restart" />}
+          label={t`Start over`}
+          onDruck={onVonVorn}
+        />
+        {tabelle && istLang(tabelle.soll.length) && (
+          <Auswahl
+            label={t`Speed`}
+            optionen={tempi}
+            wert={tempi[tempo] ?? ""}
+            onWahl={(gewaehlt) => onTempo(tempi.indexOf(gewaehlt))}
+            schmal
+          />
+        )}
       </Reihe>
     </Stapel>
   );

@@ -14,7 +14,7 @@ export interface Stueck {
 // Ein Begriff besteht nur aus Wörtern: So bleibt „"*" or "/*"“ aus einer
 // Meldung des Kerns Text.
 const MARKE = /`([^`]+)`|\*(\p{L}(?:[\p{L} -]*\p{L})?)\*/gu;
-const WERT = /^(true|false|\[?\d+(\.\.\d+)?\]?)$/;
+const WERT = /^(true|false|-?\d+|0x[\dA-F]+|\[?\d+(\.\.\d+)?\]?)$/;
 
 function codeArt(name: string): MarkArt {
   if (HdlLanguage.keywords.includes(name)) return "keyword";

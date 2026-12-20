@@ -13,3 +13,7 @@
     var(--schrift-body-zeile) var(--schrift-body-schrift);
   appearance: none;
 }
+
+.auswahl.schmal {
+  width: calc(var(--groesse-target) * 1.6);
+}

@@ -6,7 +6,6 @@ import type { Stufe } from "../ebenen/blatt_stufen";
 import { Arbeitsflaeche } from "../ui/arbeitsflaeche";
 import { Bildschirm } from "../ui/bildschirm";
 import { Knopf } from "../ui/knopf";
-import { Leerzustand } from "../ui/leerzustand";
 import { Navigationsleiste } from "../ui/navigationsleiste";
 import { Segment } from "../ui/segment";
 // biome-ignore lint/suspicious/noShadowRestrictedNames: framework.md 4.4 nennt den Baustein <Symbol>
@@ -26,6 +25,8 @@ export interface WerkbankAnsichtProps {
   ansicht: Ansicht;
   onAnsicht: (ansicht: Ansicht) => void;
   editor: ReactNode;
+  /** Steht in der Ansicht „schaltplan“ statt des Editors. */
+  schaltplan?: ReactNode;
   /** Die iOS-Tastatur oder die Bauteil-Liste ist offen. */
   tastatur: boolean;
   fokus: boolean;
@@ -34,6 +35,8 @@ export interface WerkbankAnsichtProps {
   onBlattImFokus: () => void;
   blattId: string;
   befund: Befund;
+  /** Die Takt-Taste der Kapsel, nur bei getakteten Chips. */
+  takt?: ReactNode;
   onTesten: () => void;
   onAbbrechen: () => void;
   onZumFehler: () => void;
@@ -55,12 +58,14 @@ export function WerkbankAnsicht({
   ansicht,
   onAnsicht,
   editor,
+  schaltplan,
   tastatur,
   fokus,
   onFokus,
   onBlattImFokus,
   blattId,
   befund,
+  takt,
   onTesten,
   onAbbrechen,
   onZumFehler,
@@ -143,20 +148,14 @@ export function WerkbankAnsicht({
             />
           )
         }
-        andere={
-          ansicht === "schaltplan" ? (
-            <Leerzustand
-              symbol={<Symbol name="graph" />}
-              satz={t`The schematic view is not built yet.`}
-            />
-          ) : undefined
-        }
+        andere={ansicht === "schaltplan" ? schaltplan : undefined}
       >
         {editor}
       </Arbeitsflaeche>
       {fokus && !tastatur && (
         <Fokus
           befund={befund}
+          takt={takt}
           onTesten={onTesten}
           onEnde={beende}
           onBlatt={() => {

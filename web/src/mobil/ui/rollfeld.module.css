@@ -1,0 +1,4 @@
+.rollfeld {
+  max-height: 40dvh;
+  overflow-y: auto;
+}

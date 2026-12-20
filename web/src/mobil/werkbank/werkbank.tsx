@@ -1,12 +1,20 @@
 // Die Werkbank eines HDL-Chips: schreiben, testen, Pins ausprobieren
 // (docs/design/kapitel-1.md 2 und 3).
 import { useLingui } from "@lingui/react/macro";
+import { useClockface } from "@nand2tetris/components/clockface.js";
 import { BaseContext } from "@nand2tetris/components/stores/base.context.js";
-import { useChipPageStore } from "@nand2tetris/components/stores/chip.store.js";
+import {
+  type TestRun,
+  testsOf,
+  useChipPageStore,
+} from "@nand2tetris/components/stores/chip.store.js";
 import {
   type ProgressData,
   progressStore,
 } from "@nand2tetris/components/stores/progress.store.js";
+import { REGISTRY } from "@nand2tetris/simulator/chip/builtins/index.js";
+import type { Span } from "@nand2tetris/simulator/languages/base.js";
+import type { Breakpoint } from "@nand2tetris/simulator/test/tst.js";
 import {
   useContext,
   useEffect,
@@ -23,24 +31,26 @@ import { ebenen } from "../ebenen/speicher";
 import { KAPITEL_MANIFESTE } from "../kapitel";
 import { Bildschirm } from "../ui/bildschirm";
 import { Leerzustand } from "../ui/leerzustand";
+import { markiert } from "../ui/markiert";
 import { Navigationsleiste } from "../ui/navigationsleiste";
+import { Stapel } from "../ui/stapel";
 // biome-ignore lint/suspicious/noShadowRestrictedNames: framework.md 4.4 nennt den Baustein <Symbol>
 import { Symbol } from "../ui/symbol";
 import { useBildschirmZustand } from "../zustand/bildschirm_zustand";
 import { type Ansicht, WerkbankAnsicht } from "./ansicht";
 import { Auftrag, anschluesse, vorlage } from "./auftrag";
+import { Bauteile, bauteileVon, stelleImText } from "./bauteile";
 import { befundVon } from "./befund";
 import type { Reiter } from "./blatt";
 import { stelle as fehlerStelle } from "./fehlertexte";
+import { Haltepunkte, variablenVon } from "./haltepunkte";
 import { type Auswahl, WerkbankMenue } from "./menue";
 import { type Anschluss, Pins } from "./pins";
-import {
-  ergebnisVon,
-  gezeigt,
-  Testansicht,
-  zeilenEingaenge,
-} from "./testansicht";
-import { bewerte } from "./testlauf";
+import { lies as liesHdl } from "./schaltplan/modell";
+import { Schaltplan, type SchaltplanGriff } from "./schaltplan/schaltplan";
+import { Takt, TaktTaste } from "./takt";
+import { Testansicht, type Testteil, zeilenEingaenge } from "./testansicht";
+import { bewerte, ergebnisVon, gezeigt, TEMPO } from "./testlauf";
 import { useEingaenge } from "./use_eingaenge";
 import { useTestlauf } from "./use_testlauf";
 
@@ -71,7 +81,7 @@ export function Werkbank({ chip, kapitel, onZurueck }: Props) {
       >
         <Leerzustand
           symbol={<Symbol name="chip" />}
-          satz={t`There is no file for this chip.`}
+          satz={markiert(t`There is no file for this *chip*.`)}
         />
       </Bildschirm>
     );
@@ -115,9 +125,48 @@ function HdlWerkbank({
   const [tastatur, setTastatur] = useState(false);
   const [menue, setMenue] = useState<Auswahl>();
   const [festAus, setFestAus] = useState<number>();
+  // Das Bauteil, das „Im Text zeigen“ markiert.
+  const [markierteStelle, setMarkierteStelle] = useState<Span>();
+
+  const tests = testsOf(chip);
+  const [testWahl, setTestWahl] = useBildschirmZustand(
+    `werkbank/${chip}/test`,
+    chip,
+  );
+  const testName = tests.includes(testWahl) ? testWahl : tests[0];
+  const [testteil, setTestteil] = useBildschirmZustand<Testteil>(
+    `werkbank/${chip}/testteil`,
+    "tabelle",
+  );
+  const [tempo, setTempo] = useBildschirmZustand<number>(
+    `werkbank/${chip}/tempo`,
+    TEMPO.length - 1,
+  );
+  const [haltepunkte, setHaltepunkte] = useBildschirmZustand<Breakpoint[]>(
+    `werkbank/${chip}/haltepunkte`,
+    [],
+  );
+  const [halteOffen, setHalteOffen] = useState(false);
+  // Ob der Chip getaktet ist, sagt der eingebaute: In einer leeren Vorlage
+  // zählt der Kern jeden unverdrahteten Pin als getaktet.
+  const vorlageGetaktet = useMemo(() => {
+    const muster = REGISTRY.get(chip)?.();
+    const getaktet = muster?.clocked ?? false;
+    muster?.remove();
+    return getaktet;
+  }, [chip]);
+  const uhr = useClockface();
 
   const eingaenge = useEingaenge(fs, kapitel, chip);
   const griff = useRef<EditorGriff>(null);
+  const schaltplanGriff = useRef<SchaltplanGriff>(null);
+  // Der letzte lesbare Text: Ihn zeigt der Schaltplan bei einem Syntaxfehler.
+  const lesbar = useRef<{ pfad: string; text: string }>(undefined);
+  const istLesbar = useMemo(
+    () => datei === "da" && liesHdl(state.files.hdl).ok,
+    [datei, state.files.hdl],
+  );
+  if (istLesbar) lesbar.current = { pfad, text: state.files.hdl };
   const blattId = useId();
   const stufe = useSyncExternalStore(
     ebenen.abonniere,
@@ -129,12 +178,19 @@ function HdlWerkbank({
   useEffect(() => {
     let gilt = true;
     const lies = (endung: string) =>
-      fs.readFile(`${ordner}/${chip}.${endung}`).catch(() => "");
+      fs.readFile(`${ordner}/${testName}.${endung}`).catch(() => "");
     void Promise.all([lies("tst"), lies("cmp")]).then(([tst, cmp]) => {
       if (!gilt) return;
       setSkript(tst);
       setVergleich(cmp);
     });
+    return () => {
+      gilt = false;
+    };
+  }, [fs, ordner, testName]);
+
+  useEffect(() => {
+    let gilt = true;
     const laden = actions.loadChip(pfad, false).then(
       () => {
         if (gilt) setDatei("da");
@@ -149,7 +205,7 @@ function HdlWerkbank({
     return () => {
       gilt = false;
     };
-  }, [actions, fs, ordner, pfad, chip]);
+  }, [actions, pfad]);
 
   // Die Eingänge des Bildschirms gelten für den Chip, auch nach dem
   // Übersetzen und nach einem Testlauf.
@@ -169,16 +225,38 @@ function HdlWerkbank({
     [roh, state.files.hdl],
   );
   const test = useTestlauf({
-    rechne: async () => {
+    rechne: async (zwischen) => {
       if (!(await uebersetzt.current)) throw new Error(t`Syntax error`);
-      const tst = await fs.readFile(`${ordner}/${chip}.tst`);
-      const { cmp, out, run } = await actions.runTest(tst);
-      actions.setInputs(werte.current());
-      const ergebnis = bewerte(cmp, out);
-      if (!ergebnis) throw new Error(t`This chip has no test.`);
-      return { ergebnis, run };
+      const tst = await fs.readFile(`${ordner}/${testName}.tst`).catch(() => {
+        throw new Error(t`This *chip* has no test.`);
+      });
+      const auswerten = ({ cmp, out, run, steps }: TestRun) => {
+        // `CPU-external.tst` nennt keine Vergleichsdatei: Verglichen wird mit
+        // der gleichnamigen. Wie im Original ändert so ein Lauf keinen Stand.
+        const ergebnis = bewerte(cmp || vergleich, out);
+        return (
+          ergebnis && {
+            ergebnis,
+            run: cmp ? run : { own: false },
+            spur: steps,
+          }
+        );
+      };
+      const ende = auswerten(
+        await actions.runTest(tst, {
+          breakpoints: haltepunkte,
+          progress: (bisher) => {
+            const stand = auswerten(bisher);
+            if (stand) zwischen(stand);
+          },
+        }),
+      );
+      if (!ende) throw new Error(t`This *chip* has no test.`);
+      return ende;
     },
+    stoppe: actions.abortTest,
     melde: actions.reportTest,
+    tempo,
   });
   const { lauf } = test;
 
@@ -207,6 +285,7 @@ function HdlWerkbank({
 
   const schreibe = (hdl: string) => {
     if (lauf.art !== "bereit") test.verwerfen();
+    setMarkierteStelle(undefined);
     void actions.saveChip(hdl);
     uebersetzt.current = uebersetzt.current
       .catch(() => false)
@@ -228,6 +307,19 @@ function HdlWerkbank({
     setAnsicht("text");
     requestAnimationFrame(() => griff.current?.zumFehler());
   };
+
+  const markiere = (span: Span | undefined) => {
+    setAnsicht("text");
+    stelle("klein");
+    // Erst leeren, damit auch dieselbe Stelle wieder ins Bild rückt.
+    setMarkierteStelle(undefined);
+    requestAnimationFrame(() => setMarkierteStelle(span));
+  };
+  const zeigeImText = (nummer: number) =>
+    markiere(stelleImText(state.files.hdl, nummer));
+  // Ein eingebauter Chip verrät sein Inneres nicht.
+  const bauteile =
+    gebaut && !state.controls.usingBuiltin ? bauteileVon(gebaut) : [];
 
   const text = vorlage(chip);
   const eingangsNamen = state.sim.inPins.map(({ pin }) => pin.name);
@@ -273,6 +365,27 @@ function HdlWerkbank({
     schreibe(text);
   };
 
+  // Dazu getaktete Bauteile, die der Lernende selbst eingesetzt hat.
+  const getaktet =
+    vorlageGetaktet ||
+    [...state.sim.chip[0].parts].some((teil) => teil.clocked);
+  const taktTaste = {
+    zeit: uhr,
+    // Solange das Skript rechnet, gehört ihm die Uhr.
+    deaktiviert: lauf.art === "laeuft" && lauf.rechnet,
+    onTakt: () => actions.clock(),
+  };
+  // Der Kern setzt beim Zurücksetzen auch die Eingänge auf 0.
+  const taktZurueck = () => {
+    actions.reset();
+    actions.setInputs(werte.current());
+  };
+  const innere = state.sim.internalPins
+    .filter(({ pin }) => pin.name !== "true" && pin.name !== "false")
+    .map(anschluss);
+  const eingangsPins = state.sim.inPins.map(anschluss);
+  const ausgangsPins = state.sim.outPins.map(anschluss);
+
   if (datei === "fehlt") {
     return (
       <Bildschirm
@@ -281,7 +394,7 @@ function HdlWerkbank({
       >
         <Leerzustand
           symbol={<Symbol name="chip" />}
-          satz={t`There is no file for this chip.`}
+          satz={markiert(t`There is no file for this *chip*.`)}
         />
       </Bildschirm>
     );
@@ -297,13 +410,33 @@ function HdlWerkbank({
     ),
     test: (
       <Testansicht
+        tests={tests}
+        test={testName}
+        onTest={(neu) => {
+          test.verwerfen();
+          setTestWahl(neu);
+        }}
+        teil={testteil}
+        onTeil={setTestteil}
+        skript={skript}
+        vergleich={vergleich}
         tabelle={tabelle}
         eingaenge={tabellenEingaenge}
+        format={eingaenge.format}
+        breiten={Object.fromEntries(
+          [...state.sim.inPins, ...state.sim.outPins].map(({ pin }) => [
+            pin.name,
+            pin.width,
+          ]),
+        )}
         lauf={lauf}
         onZeile={stelleZeile}
-        onAlle={() => teste(false)}
+        onSpiele={() => (lauf.art === "laeuft" ? test.spiele() : teste(false))}
         onSchritt={() => teste(true)}
         onVonVorn={test.verwerfen}
+        tempo={tempo}
+        onTempo={setTempo}
+        onHaltepunkte={() => setHalteOffen(true)}
         festAus={nochAusZeile ? festAus : undefined}
         onGrafik={() => {
           setAnsicht("schaltplan");
@@ -313,20 +446,39 @@ function HdlWerkbank({
     ),
     pins: (
       <Pins
-        eingaenge={state.sim.inPins.map(anschluss)}
-        ausgaenge={state.sim.outPins.map(anschluss)}
-        innere={state.sim.internalPins
-          .filter(({ pin }) => pin.name !== "true" && pin.name !== "false")
-          .map(anschluss)}
+        eingaenge={eingangsPins}
+        ausgaenge={ausgangsPins}
+        innere={innere}
         fest={eingaenge.fest}
         veraltet={fehler !== undefined}
+        format={eingaenge.format}
+        onFormat={eingaenge.waehleFormat}
+        onSetze={eingaenge.setze}
         onDruecke={eingaenge.druecke}
         onLasseLos={eingaenge.lasseLos}
         onAbbruch={eingaenge.brichAb}
         onKippe={eingaenge.kippe}
         onKippeBit={eingaenge.kippeBit}
         onLoesen={eingaenge.loeseAlle}
-      />
+        takt={
+          getaktet ? (
+            <Takt {...taktTaste} onZuruecksetzen={taktZurueck} />
+          ) : undefined
+        }
+      >
+        {bauteile.length > 0 && (
+          <Bauteile
+            bauteile={bauteile}
+            format={eingaenge.format}
+            // Bei einem Fehler im Text stimmen die Stellen nicht mehr.
+            onImText={fehler ? undefined : zeigeImText}
+            onImSchaltplan={() => {
+              setAnsicht("schaltplan");
+              stelle("klein");
+            }}
+          />
+        )}
+      </Pins>
     ),
     // Der Reiter Geräte hat noch keinen Inhalt; er kommt mit H5.
     geraete: null,
@@ -352,6 +504,7 @@ function HdlWerkbank({
               path={pfad}
               language="hdl"
               error={fehler}
+              highlight={markierteStelle}
               disabled={state.controls.usingBuiltin}
               onChange={schreibe}
               griff={griff}
@@ -363,12 +516,51 @@ function HdlWerkbank({
             />
           )
         }
+        schaltplan={
+          datei === "da" && (
+            <Schaltplan
+              key={pfad}
+              griff={schaltplanGriff}
+              chip={chip}
+              kapitel={kapitel}
+              ordner={ordner}
+              fs={fs}
+              text={state.files.hdl}
+              gueltig={
+                lesbar.current?.pfad === pfad ? lesbar.current.text : undefined
+              }
+              // Nach einem Fehler gehören die Werte zu einem älteren Text.
+              signale={
+                fehler
+                  ? undefined
+                  : new Map(
+                      [...eingangsPins, ...ausgangsPins, ...innere].map((p) => [
+                        p.name,
+                        p,
+                      ]),
+                    )
+              }
+              eingebaut={state.controls.usingBuiltin}
+              eingaenge={eingaenge}
+              editor={griff}
+              onZumFehler={zumFehler}
+              onImText={markiere}
+              onBusEingang={() => {
+                setWahl("pins");
+                stelle("mittel");
+              }}
+              teststaende={teststaende}
+              takt={getaktet ? <TaktTaste {...taktTaste} /> : undefined}
+            />
+          )
+        }
         tastatur={tastatur}
         fokus={fokus}
         onFokus={setFokus}
         onBlattImFokus={() => stelle("klein")}
         blattId={blattId}
-        befund={befundVon(lauf, fehler, chip)}
+        befund={befundVon(lauf, fehler, chip, getaktet ? uhr : undefined)}
+        takt={getaktet ? <TaktTaste {...taktTaste} /> : undefined}
         onTesten={() => teste(false)}
         onAbbrechen={test.abbrechen}
         onZumFehler={zumFehler}
@@ -380,6 +572,18 @@ function HdlWerkbank({
         }}
         inhalt={inhalt[wahl]}
       />
+      <Haltepunkte
+        offen={halteOffen}
+        onSchliessen={() => setHalteOffen(false)}
+        liste={haltepunkte}
+        variablen={variablenVon(
+          chip,
+          [...eingangsPins, ...ausgangsPins, ...innere],
+          (speicher) => gebaut?.get(speicher, 0) !== undefined,
+        )}
+        format={eingaenge.format}
+        onAendern={setHaltepunkte}
+      />
       <WerkbankMenue
         chip={chip}
         offen={menue}
@@ -387,7 +591,16 @@ function HdlWerkbank({
         vergleich={vergleich}
         eingebaut={state.controls.usingBuiltin}
         onWechsel={setMenue}
-        onBauteile={() => griff.current?.oeffneBauteile()}
+        onBauteile={() =>
+          ansicht === "schaltplan"
+            ? schaltplanGriff.current?.oeffneBauteile()
+            : griff.current?.oeffneBauteile()
+        }
+        onAlsListe={
+          ansicht === "schaltplan"
+            ? () => schaltplanGriff.current?.oeffneListe()
+            : undefined
+        }
         onSuchen={() => {
           setAnsicht("text");
           griff.current?.oeffneSuche();

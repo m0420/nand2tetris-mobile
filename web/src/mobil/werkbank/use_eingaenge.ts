@@ -9,6 +9,7 @@ import {
   useState,
 } from "react";
 import { signal } from "../../shell/feedback";
+import type { Format } from "../ui/zahlenblock";
 import {
   brichAb,
   druecke,
@@ -18,43 +19,39 @@ import {
   lasseLos,
   layoutPfad,
   liesFest,
+  liesFormat,
   loeseAlle,
   naechsterAblauf,
   schreibeFest,
+  schreibeFormat,
   setzeFest,
   stelleZeileFest,
   wert,
 } from "./eingaenge";
+import { aendereLayout } from "./schaltplan/layout";
 
 type FileSystem = ContextType<typeof BaseContext>["fs"];
 
 export function useEingaenge(fs: FileSystem, kapitel: string, chip: string) {
   const pfad = layoutPfad(kapitel, chip);
   const [zustand, setZustand] = useState(eingaenge);
+  const [format, setFormat] = useState<Format>("dez");
   const aktuell = useRef(zustand);
   const [, pulsEndete] = useReducer((n: number) => n + 1, 0);
-  // Nacheinander, damit ein späterer Stand nie von einem früheren überholt wird.
-  const schreiben = useRef(Promise.resolve());
-
   const zeige = (neu: Eingaenge) => {
     aktuell.current = neu;
     setZustand(neu);
   };
 
-  const speichere = (fest: Fest) => {
-    schreiben.current = schreiben.current
-      .then(async () => {
-        const alt = await fs.readFile(pfad).catch(() => "");
-        await fs.writeFile(pfad, schreibeFest(alt, fest));
-      })
-      .catch((fehler) => console.error("Eingänge nicht gesichert", fehler));
-  };
+  // Dieselbe Datei trägt die Lagen des Schaltplans; alle schreiben nacheinander.
+  const speichere = (schreibe: (alt: string) => string) =>
+    void aendereLayout(fs, pfad, schreibe);
 
   const aendere = (schritt: (alt: Eingaenge) => Eingaenge) => {
     const alt = aktuell.current;
     const neu = schritt(alt);
     if (neu.fest !== alt.fest) {
-      speichere(neu.fest);
+      speichere((text) => schreibeFest(text, neu.fest));
       // Feststellen spürt man wie eine Wahl, Lösen wie einen leichten Druck.
       signal({
         type:
@@ -69,7 +66,11 @@ export function useEingaenge(fs: FileSystem, kapitel: string, chip: string) {
   useEffect(() => {
     let gilt = true;
     fs.readFile(pfad).then(
-      (text) => gilt && zeige(eingaenge(liesFest(text))),
+      (text) => {
+        if (!gilt) return;
+        zeige(eingaenge(liesFest(text)));
+        setFormat(liesFormat(text));
+      },
       // Noch nichts festgestellt.
       () => undefined,
     );
@@ -98,6 +99,15 @@ export function useEingaenge(fs: FileSystem, kapitel: string, chip: string) {
       aendere((z) => setzeFest(z, pin, z.fest[pin] ? 0 : 1)),
     kippeBit: (pin: string, bit: number) =>
       aendere((z) => setzeFest(z, pin, (z.fest[pin] ?? 0) ^ (1 << bit))),
+    /** Stellt einen Bus auf einen Wert fest; 0 löst ihn. */
+    setze: (pin: string, wert: number) =>
+      aendere((z) => setzeFest(z, pin, wert)),
+    /** Das Zahlenformat gilt für den ganzen Chip. */
+    format,
+    waehleFormat: (neu: Format) => {
+      setFormat(neu);
+      speichere((text) => schreibeFormat(text, neu));
+    },
     stelleZeile: (werte: Fest) => aendere(() => stelleZeileFest(werte)),
     loeseAlle: () => aendere(loeseAlle),
   };

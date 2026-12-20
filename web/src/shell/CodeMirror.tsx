@@ -5,6 +5,8 @@ import {
   deleteCharBackward,
   history,
   insertNewlineAndIndent,
+  redo,
+  undo,
 } from "@codemirror/commands";
 import {
   bracketMatching,
@@ -75,6 +77,24 @@ import { allowedParts } from "./part_picker";
 import { SYMBOL_BAR_CLEARANCE, SymbolBar } from "./symbolbar";
 
 const NO_PARTS: string[] = [];
+
+/** Replaces only what differs, which leaves the cursor where it was. */
+function unterschied(before: string, after: string) {
+  let from = 0;
+  while (from < before.length && before[from] === after[from]) from++;
+  let end = 0;
+  while (
+    end < Math.min(before.length, after.length) - from &&
+    before[before.length - 1 - end] === after[after.length - 1 - end]
+  ) {
+    end++;
+  }
+  return {
+    from,
+    to: before.length - end,
+    insert: after.slice(from, after.length - end),
+  };
+}
 
 interface Marks {
   text: DecorationSet;
@@ -375,22 +395,8 @@ export default function CodeMirror({
       return;
     }
     if (before === after) return;
-    // Replace only what differs, which leaves the cursor where it was.
-    let from = 0;
-    while (from < before.length && before[from] === after[from]) from++;
-    let end = 0;
-    while (
-      end < Math.min(before.length, after.length) - from &&
-      before[before.length - 1 - end] === after[after.length - 1 - end]
-    ) {
-      end++;
-    }
     view.dispatch({
-      changes: {
-        from,
-        to: before.length - end,
-        insert: after.slice(from, after.length - end),
-      },
+      changes: unterschied(before, after),
       annotations: Transaction.addToHistory.of(false),
     });
   }, [view, value, path]);
@@ -545,6 +551,18 @@ export default function CodeMirror({
         view.focus();
         reveal(view, position, false);
       },
+      ersetze(neu) {
+        if (!view) return;
+        const before = view.state.doc.toString();
+        const after = neu.replace(/\r\n?/g, "\n");
+        if (before === after) return;
+        view.dispatch({
+          changes: unterschied(before, after),
+          userEvent: "input.schaltplan",
+        });
+      },
+      rueckgaengig: () => run(undo),
+      wiederholen: () => run(redo),
     }),
     [view, error, project, chip, werkbank],
   );

@@ -51,13 +51,9 @@ const CODE = new RegExp(
 const BEGRIFF =
   /\b(chips?|pins?|bus(es)?|gates?|HDL|test scripts?|compare files?)\b/i;
 
-// werkbank.tsx ist gerade in Arbeit (H-Welle B); die beiden Zeilen entfallen,
-// sobald ihre Meldungen Sterne tragen.
-const SPAETER = ["There is no file for this chip.", "This chip has no test."];
-
 describe("Texte der App", () => {
   const alle = meldungen();
-  const saetze = alle.filter((t) => istSatz(t) && !SPAETER.includes(t));
+  const saetze = alle.filter(istSatz);
 
   it("sieht die Meldungen", () => {
     expect(saetze.length).toBeGreaterThan(50);

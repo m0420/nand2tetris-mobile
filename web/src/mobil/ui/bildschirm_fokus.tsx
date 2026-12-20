@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { useGeste } from "../ebenen/use_geste";
 import stil from "./bildschirm_fokus.module.css";
 import { Knopf } from "./knopf";
@@ -12,12 +13,15 @@ import { Symbol } from "./symbol";
  */
 export function BildschirmFokus({
   befund,
+  takt,
   testen,
   beenden,
   blatt,
   ueberBlatt = false,
 }: {
   befund?: { text: string; ton: StatusTon; onDruck: () => void };
+  /** Steht in der Kapsel vor ▶. */
+  takt?: ReactNode;
   testen: { label: string; onDruck: () => void };
   beenden: { label: string; onDruck: () => void };
   /** Wischen von unten nach oben. */
@@ -47,6 +51,7 @@ export function BildschirmFokus({
         className={stil.kapsel}
         data-ueber-blatt={ueberBlatt ? "" : undefined}
       >
+        {takt}
         <Knopf
           variante="still"
           nurSymbol

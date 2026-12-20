@@ -18,6 +18,7 @@ export function WerkbankMenue({
   eingebaut,
   onWechsel,
   onBauteile,
+  onAlsListe,
   onSuchen,
   onEingebaut,
   onZuruecksetzen,
@@ -31,6 +32,8 @@ export function WerkbankMenue({
   eingebaut: boolean;
   onWechsel: (offen: Auswahl | undefined) => void;
   onBauteile: () => void;
+  /** Nur im Schaltplan: seine Bausteine und Verbindungen als Text. */
+  onAlsListe?: () => void;
   onSuchen: () => void;
   onEingebaut: () => void;
   onZuruecksetzen: () => void;
@@ -52,6 +55,9 @@ export function WerkbankMenue({
       >
         <Liste>
           <Zeile titel={t`Show parts list`} onDruck={dann(onBauteile)} />
+          {onAlsListe && (
+            <Zeile titel={t`As list`} onDruck={dann(onAlsListe)} />
+          )}
           <Zeile
             titel={t`View test script`}
             onDruck={() => onWechsel("skript")}

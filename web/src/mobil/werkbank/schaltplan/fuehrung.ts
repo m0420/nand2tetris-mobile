@@ -34,7 +34,8 @@ const rasterHoch = (v: number) => Math.ceil(v / RASTER) * RASTER;
 // Blase (io-size) mit ihrem Mittelpunkt io-stub vor dem Anschlusspunkt.
 const IO_BREITE = rasterHoch(touch["io-stub"] + touch["io-size"] / 2);
 const IO_HOEHE = rasterHoch(touch["io-size"]);
-const IO_ABSTAND = IO_HOEHE + RASTER;
+// Auch bei kleinstem Zoom bleiben zwei Taster 44 pt auseinander.
+const IO_ABSTAND = rasterHoch(touch["target-min"] / touch["zoom-min"]);
 
 /** Geschätzte Breite in Fußnotenschrift (13 pt). */
 const textBreite = (text: string) => 7 * text.length + 4;
@@ -86,14 +87,15 @@ function belege(netzliste: Netzliste): Belegung {
   return { ein, aus, teile };
 }
 
-function formen(netzliste: Netzliste): Form[] {
+/** `schrift`: Faktor der Beschriftungen bei großer Systemschrift. */
+function formen(netzliste: Netzliste, schrift: number): Form[] {
   const laengste = (pins: Pin[]) =>
-    Math.max(0, ...pins.map((p) => textBreite(p.name)));
+    Math.max(0, ...pins.map((p) => textBreite(p.name) * schrift));
   return netzliste.bausteine.map((b: Baustein, i) => ({
     breite: rasterHoch(
       Math.max(
         TEIL_BREITE,
-        textBreite(b.name) * 1.4 + 2 * RASTER,
+        textBreite(b.name) * 1.4 * schrift + 2 * RASTER,
         laengste(b.eingaenge) + laengste(b.ausgaenge) + 3 * RASTER,
       ),
     ),
@@ -141,8 +143,9 @@ export function raste(
   lagen: Lagen,
   id: string,
   ziel: Punkt,
+  schrift = 1,
 ): Punkt {
-  const alle = formen(netzliste);
+  const alle = formen(netzliste, schrift);
   const i = netzliste.bausteine.findIndex((b) => b.id === id);
   const belegt = netzliste.bausteine.flatMap((b, j) =>
     j !== i && lagen[b.id] ? [{ form: alle[j], lage: lagen[b.id] }] : [],
@@ -863,10 +866,14 @@ const beschriftung = (pin: BildPin, text: string, unten = false): Kasten => {
  * setzt die Schichtung; kein Baustein mit freier Lage wird bewegt. `null` bei
  * einer Schleife ohne getaktetes Teil (Regel 9).
  */
-export function fuehre(netzliste: Netzliste, lagen: Lagen = {}): Bild | null {
+export function fuehre(
+  netzliste: Netzliste,
+  lagen: Lagen = {},
+  schrift = 1,
+): Bild | null {
   if (kombinatorischeSchleife(netzliste)) return null;
   const belegung = belege(netzliste);
-  const alle = formen(netzliste);
+  const alle = formen(netzliste, schrift);
   const { netze } = netzliste;
 
   // Lagen: gespeicherte zuerst, dann die der Schichtung für den Rest.
@@ -929,19 +936,19 @@ export function fuehre(netzliste: Netzliste, lagen: Lagen = {}): Bild | null {
 
   // Rahmen: Eingänge links, Ausgänge rechts, Höhe nach den Nachbarn.
   const teilPins = bausteine.flatMap((b) => b.pins);
-  const kanal = (zahl: number, platz: number) =>
-    Math.max(TEIL_ABSTAND, platz + RASTER * (zahl + 1));
+  // Vor den Teilen liegt schon ihre Zone; dazu kommt nur eine Spur je Netz.
+  // Mehr passt auf 393 pt nicht in eine bedienbare Größe.
+  const kanal = (zahl: number) => RASTER * (zahl + 1);
   const raender = bausteine.map(
     (b, i) => [b.x - alle[i].links, b.x + b.breite + alle[i].rechts] as const,
   );
   const einX =
     (raender.length > 0 ? Math.min(...raender.map((r) => r[0])) : 0) -
-    kanal(netze.filter((n) => n.treiber?.baustein === null).length, ZONE);
+    kanal(netze.filter((n) => n.treiber?.baustein === null).length);
   const ausX =
     (raender.length > 0 ? Math.max(...raender.map((r) => r[1])) : einX + ZONE) +
     kanal(
       netze.filter((n) => n.senken.some((s) => s.baustein === null)).length,
-      ZONE,
     );
   const rahmen = (
     art: BildAnschluss["art"],
@@ -966,7 +973,7 @@ export function fuehre(netzliste: Netzliste, lagen: Lagen = {}): Bild | null {
     const oben = stapele(
       wunsch,
       pins.map(() => IO_HOEHE),
-      () => RASTER,
+      () => IO_ABSTAND - IO_HOEHE,
     );
     return pins.map((pin, i) => {
       // Die Pinhöhe liegt auf dem Raster.

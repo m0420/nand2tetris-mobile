@@ -7,6 +7,8 @@ type Gemeinsam = {
   /** Solange ein geliefertes Promise läuft, nimmt der Knopf keinen Druck an. */
   onDruck: () => void | Promise<unknown>;
   deaktiviert?: boolean;
+  /** `key` für Tasten, die man schnell nacheinander drückt. */
+  haptik?: "press" | "key";
 };
 
 export type KnopfProps = Gemeinsam &
@@ -25,6 +27,7 @@ export function Knopf({
   variante = "sekundaer",
   onDruck,
   deaktiviert,
+  haptik = "press",
   nurSymbol,
   symbol,
   label,
@@ -37,7 +40,7 @@ export function Knopf({
   async function druecken() {
     if (laeuft.current) return;
     laeuft.current = true;
-    signal({ type: "press" });
+    signal({ type: haptik });
     try {
       const ergebnis = onDruck();
       if (ergebnis) {

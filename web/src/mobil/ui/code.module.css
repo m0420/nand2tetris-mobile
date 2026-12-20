@@ -24,3 +24,18 @@
     var(--schrift-digits-zeile) var(--schrift-digits-schrift);
   font-variant-numeric: var(--schrift-digits-ziffern);
 }
+
+.zeile {
+  display: block;
+  width: max-content;
+  min-width: 100%;
+}
+
+.zeile[aria-current] {
+  background: var(--farbe-marker);
+}
+
+.hinweis {
+  margin-inline-start: var(--abstand-3);
+  color: var(--farbe-ink-2);
+}

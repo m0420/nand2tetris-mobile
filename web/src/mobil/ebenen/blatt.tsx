@@ -27,7 +27,13 @@ import { useGeste } from "./use_geste";
  * es in niedriger Höhe über der Seite, die bedienbar bleibt, und geht nur über
  * „Fertig“ oder den Griff zu.
  */
-export function Blatt(props: EbeneProps & { modal?: boolean }) {
+export function Blatt(
+  props: EbeneProps & {
+    modal?: boolean;
+    /** „Abbrechen“, wo der Inhalt selbst bestätigt. */
+    schliessKnopf?: "fertig" | "abbrechen";
+  },
+) {
   return <Ebene {...props} art="blatt" />;
 }
 

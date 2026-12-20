@@ -21,6 +21,13 @@ describe("zerlege", () => {
     ]);
   });
 
+  it("zählt auch negative und hexadezimale Zahlen als Wert", () => {
+    expect(zerlege("`-32768` `0xFFFF`").filter((s) => s.art)).toEqual([
+      { text: "-32768", art: "wert" },
+      { text: "0xFFFF", art: "wert" },
+    ]);
+  });
+
   it("kennt Begriffe aus zwei Wörtern und in Zusammensetzungen", () => {
     expect(zerlege("*compare file*")).toEqual([
       { text: "compare file", art: "begriff" },

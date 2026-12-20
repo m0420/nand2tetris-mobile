@@ -3,7 +3,7 @@ import { assert, assertExists } from "@davidsouther/jiffies/assert.ts";
 import { FileSystem } from "@davidsouther/jiffies/fs.ts";
 import { range } from "@davidsouther/jiffies/range.ts";
 import { Err, isErr, Ok, Result } from "@davidsouther/jiffies/result.ts";
-import type { Subscription } from "rxjs";
+import { type Subscription, skip } from "rxjs";
 import { bin } from "../util/twos.js";
 import { Clock } from "./clock.js";
 
@@ -342,7 +342,7 @@ export class Chip {
     this.subscribeToClock();
   }
 
-  subscribeToClock() {
+  subscribeToClock(_upToDate?: boolean) {
     this.clockSubscription?.unsubscribe();
     this.clockSubscription = Clock.subscribe(() => this.eval());
   }
@@ -711,6 +711,22 @@ export class Chip {
     }
   }
 
+  /**
+   * Follows the clock again after `remove`, parts before their chip. The clock
+   * must be back where it was when the chip left it.
+   */
+  restoreClock() {
+    this.subscribeToClock(true);
+    const subscribeParts = (chip: Chip) => {
+      for (const part of chip.parts) {
+        subscribeParts(part);
+        part.subscribeToClock(true);
+      }
+    };
+    subscribeParts(this);
+    this.eval();
+  }
+
   // For the ROM32K builtin to load from a file system
   async load(fs: FileSystem, path: string): Promise<void> {
     for (const part of this.parts) {
@@ -740,15 +756,19 @@ export class ClockedChip extends Chip {
     return true;
   }
 
-  override subscribeToClock(): void {
+  override subscribeToClock(upToDate = false): void {
     this.clockSubscription?.unsubscribe();
-    this.clockSubscription = Clock.subscribe(({ level }) => {
-      if (level === LOW) {
-        this.tock();
-      } else {
-        this.tick();
-      }
-    });
+    // A new subscriber is told the current level first. A chip that already
+    // saw it must not sample its inputs a second time.
+    this.clockSubscription = Clock.get()
+      .$.pipe(skip(upToDate ? 1 : 0))
+      .subscribe(({ level }) => {
+        if (level === LOW) {
+          this.tock();
+        } else {
+          this.tick();
+        }
+      });
   }
 
   override remove() {

@@ -13,9 +13,10 @@
   color: var(--farbe-ink);
 }
 
+/* Acht Spalten: 16 Bit stehen in zwei Reihen, das höchste links oben. */
 .bits {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(var(--groesse-target), 1fr));
+  grid-template-columns: repeat(8, minmax(var(--groesse-target), 1fr));
 }
 
 /* Die Trefferfläche bleibt 44 pt, auch wenn der Kreis kleiner ist. */
@@ -67,4 +68,18 @@ button.ziel {
   border-color: var(--farbe-signal-0);
   background: var(--farbe-sheet);
   color: var(--farbe-ink);
+}
+
+/* Der Wert eines Busses, rechtsbündig wie eine Zahl. */
+.zahl {
+  align-self: flex-end;
+  overflow-wrap: anywhere;
+  font-variant-numeric: tabular-nums;
+}
+
+button.zahl {
+  padding-inline: var(--abstand-3);
+  border-radius: var(--radius-pill);
+  background: var(--farbe-blue-wash);
+  color: var(--farbe-blue);
 }

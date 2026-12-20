@@ -10,6 +10,10 @@ interface PinProps {
   breite?: number;
   /** Fehlt bei Ausgängen. Bekommt das angetippte Bit, 0 ist das niederste. */
   onSchalten?: (bit: number) => void;
+  /** Der Wert eines Busses im gewählten Format; steht dann unter den Bits. */
+  text?: string;
+  /** Macht diesen Wert antippbar. */
+  onWert?: () => void;
 }
 
 /** Eine Leitung eines Ein- oder Ausgangs; 1 ist gefüllt und dicker. */
@@ -44,7 +48,14 @@ function Leitung({
   );
 }
 
-export function Pin({ name, wert, breite = 1, onSchalten }: PinProps) {
+export function Pin({
+  name,
+  wert,
+  breite = 1,
+  onSchalten,
+  text,
+  onWert,
+}: PinProps) {
   if (breite === 1) {
     return (
       <div className={stile.pin}>
@@ -61,7 +72,11 @@ export function Pin({ name, wert, breite = 1, onSchalten }: PinProps) {
   const bits = Array.from({ length: breite }, (_, i) => breite - 1 - i);
   return (
     <div className={stile.bus} role="group" aria-label={name}>
-      <Code art="digits">{`${name}[${breite}] = ${wert}`}</Code>
+      <Code art="digits">
+        {text === undefined
+          ? `${name}[${breite}] = ${wert}`
+          : `${name}[${breite}]`}
+      </Code>
       <div className={stile.bits}>
         {bits.map((bit) => (
           <Leitung
@@ -72,6 +87,25 @@ export function Pin({ name, wert, breite = 1, onSchalten }: PinProps) {
           />
         ))}
       </div>
+      {text !== undefined &&
+        (onWert ? (
+          <button
+            type="button"
+            className={`${stile.ziel} ${stile.zahl} ${fokus.ring}`}
+            aria-label={`${name} = ${text}`}
+            onClick={onWert}
+          >
+            {text}
+          </button>
+        ) : (
+          <span
+            className={stile.zahl}
+            role="img"
+            aria-label={`${name} = ${text}`}
+          >
+            {text}
+          </span>
+        ))}
     </div>
   );
 }

@@ -4,7 +4,7 @@ import { plural, t } from "@lingui/core/macro";
 import type { CompilationError } from "@nand2tetris/simulator/languages/base.js";
 import type { StatusTon } from "../ui/statuszeile";
 import { fehlertext, zeileAus } from "./fehlertexte";
-import type { Testlauf } from "./testlauf";
+import { gezeigt, standVon, type Testlauf } from "./testlauf";
 
 export interface Befund {
   art: "bereit" | "laeuft" | "fertig" | "fehler";
@@ -16,6 +16,8 @@ export function befundVon(
   lauf: Testlauf,
   fehler: CompilationError | undefined,
   chip: string,
+  /** Die Zeit der Uhr, nur bei getakteten Chips. */
+  zeit?: string,
 ): Befund {
   if (fehler) {
     const kurz = fehlertext(fehler.message, chip);
@@ -30,20 +32,32 @@ export function befundVon(
   switch (lauf.art) {
     case "bereit":
     case "abgebrochen":
-      return { art: "bereit", text: t`Not tested yet`, ton: "ruhig" };
+      return {
+        art: "bereit",
+        text:
+          zeit === undefined
+            ? t`Not tested yet`
+            : t`Time ${zeit} · Not tested yet`,
+        ton: "ruhig",
+      };
     case "fehler":
       return { art: "bereit", text: lauf.meldung.text, ton: "rot" };
     case "laeuft": {
-      if (!lauf.ergebnis) {
-        return { art: "laeuft", text: t`Testing …`, ton: "ruhig" };
+      const stand = standVon(lauf);
+      let text: string;
+      if (stand?.halt) {
+        const { variable, value } = stand.halt;
+        text = t`Breakpoint: \`${variable}\` = \`${value}\``;
+      } else if (stand?.echo) {
+        text = stand.echo;
+      } else if (lauf.ergebnis) {
+        const zeile = gezeigt(lauf);
+        const alle = lauf.ergebnis.soll.length;
+        text = t`Testing … ${zeile} of ${alle}`;
+      } else {
+        text = t`Testing …`;
       }
-      const zeile = lauf.zeile;
-      const alle = lauf.ergebnis.soll.length;
-      return {
-        art: "laeuft",
-        text: t`Testing … ${zeile} of ${alle}`,
-        ton: "ruhig",
-      };
+      return { art: "laeuft", text, ton: "ruhig" };
     }
     case "fertig": {
       const { abweichend, bestanden, soll } = lauf.ergebnis;

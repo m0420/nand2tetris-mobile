@@ -13,6 +13,12 @@ export const DEFAULT_TIME_WIDTH = 7;
 
 const YIELD_EVERY = 1000;
 
+export interface Breakpoint {
+  /** A variable name, or `name[address]` for a memory cell. */
+  variable: string;
+  value: number;
+}
+
 export abstract class Test<IS extends TestInstruction = TestInstruction> {
   protected readonly instructions: (IS | TestInstruction)[] = [];
   protected _outputList: Output[] = [];
@@ -106,6 +112,8 @@ export abstract class Test<IS extends TestInstruction = TestInstruction> {
     })(this);
     this._step = this._steps.next();
     this._log = "";
+    this._halt = undefined;
+    for (const breakpoint of this.breakpoints) breakpoint.reached = false;
     return this;
   }
 
@@ -129,7 +137,13 @@ export abstract class Test<IS extends TestInstruction = TestInstruction> {
     return this._step?.done ?? false;
   }
 
-  async step() {
+  /**
+   * Runs up to the next stop. A breakpoint ends the step early: `halt` names
+   * it, and the next call carries on. An aborted `signal` gets a script that
+   * never stops out of its loop.
+   */
+  async step(signal?: AbortSignal) {
+    this._halt = undefined;
     let iterations = 0;
     while (!this._step.done) {
       // A script using ',' in a loop (e.g. `while ... { tick, tock, }`) never
@@ -137,9 +151,11 @@ export abstract class Test<IS extends TestInstruction = TestInstruction> {
       // and keyboard events through instead of freezing the tab.
       if (++iterations % YIELD_EVERY === 0) {
         await new Promise((resolve) => setTimeout(resolve, 0));
+        if (signal?.aborted) return false;
       }
       await this._step.value.do(this);
       this._step = this.steps.next();
+      this.checkBreakpoints();
 
       if (this._step.value instanceof TestStopInstruction) {
         this._step = this.steps.next();
@@ -147,6 +163,7 @@ export abstract class Test<IS extends TestInstruction = TestInstruction> {
       } else if (this._step.value instanceof TestBreakInstruction) {
         return true;
       }
+      if (this._halt) return false;
     }
     return true;
   }
@@ -156,12 +173,48 @@ export abstract class Test<IS extends TestInstruction = TestInstruction> {
     while (!(await this.step()));
   }
 
-  protected readonly breakpoints: Map<string, number> = new Map();
+  protected readonly breakpoints: (Breakpoint & { reached: boolean })[] = [];
+  private _halt?: Breakpoint;
+
+  /** The breakpoint that ended the last `step`. */
+  get halt(): Breakpoint | undefined {
+    return this._halt;
+  }
+
   addBreakpoint(variable: string, value: number) {
-    this.breakpoints.set(variable, value);
+    if (
+      !this.breakpoints.some(
+        (b) => b.variable === variable && b.value === value,
+      )
+    ) {
+      this.breakpoints.push({ variable, value, reached: false });
+    }
   }
   clearBreakpoints() {
-    this.breakpoints.clear();
+    this.breakpoints.length = 0;
+  }
+
+  // Like the Java tools: a breakpoint halts once when its value is reached and
+  // is armed again as soon as the value has changed.
+  private checkBreakpoints() {
+    for (const breakpoint of this.breakpoints) {
+      const { variable, value } = breakpoint;
+      const [, name = variable, address] =
+        /^(.+)\[(\d+)\]$/.exec(variable) ?? [];
+      const actual = this.getVar(
+        name,
+        address === undefined ? undefined : Number(address),
+      );
+      // `time` is a string ("3+"); pins compare as 16 bit, so -1 is 0xffff.
+      const reached =
+        typeof actual === "string"
+          ? actual === `${value}`
+          : (actual & 0xffff) === (value & 0xffff);
+      if (reached && !breakpoint.reached) {
+        this._halt ??= { variable, value };
+      }
+      breakpoint.reached = reached;
+    }
   }
 
   output() {

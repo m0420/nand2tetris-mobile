@@ -1,11 +1,15 @@
 // Der Testlauf der Werkbank als Automat mit Generationszähler
 // (docs/architektur/framework.md 8.1) und die Auswertung seiner Ausgabe.
+
 import { isErr, Ok } from "@davidsouther/jiffies/result.ts";
 import { cellMatches } from "@nand2tetris/components/compare.js";
+import type { TestStep } from "@nand2tetris/components/stores/chip.store.js";
 import { CMP } from "@nand2tetris/simulator/languages/cmp.js";
 import { dauer } from "../theme/bewegung";
 import { anzahl } from "../theme/tokens.gen";
+import type { Format } from "../ui/zahlenblock";
 import { istAktuell } from "../zustand/generation";
+import { formatiere } from "./zahlen";
 
 export interface Tabelle {
   /** Spaltennamen aus der Kopfzeile der Vergleichsdatei. */
@@ -15,6 +19,8 @@ export interface Tabelle {
 }
 
 export interface Ergebnis extends Tabelle {
+  /** Die Ausgabe des Skripts, wie sie ist. */
+  ausgabe: string;
   /** Nummern der abweichenden Zeilen, ab 0. */
   abweichend: number[];
   bestanden: boolean;
@@ -31,21 +37,43 @@ export type Testlauf =
   | {
       art: "laeuft";
       generation: number;
-      /** So viele Zeilen sind geprüft und zu sehen. */
-      zeile: number;
-      /** „Schritt“: Die nächste Zeile kommt erst auf Druck. */
-      schritt: boolean;
-      /** Fehlt, solange noch gerechnet wird. */
+      /** So viele Einträge der Spur sind gezeigt. */
+      stand: number;
+      /** Angehalten: Es geht erst auf Druck weiter. */
+      pause: boolean;
+      /** Das Skript ist noch nicht durch; die Spur wächst. */
+      rechnet: boolean;
+      spur: readonly TestStep[];
+      /** Fehlt, solange noch nichts gerechnet ist. */
       ergebnis?: Ergebnis;
     }
-  | { art: "fertig"; generation: number; ergebnis: Ergebnis }
+  | {
+      art: "fertig";
+      generation: number;
+      spur: readonly TestStep[];
+      ergebnis: Ergebnis;
+    }
   | { art: "abgebrochen"; generation: number }
   | { art: "fehler"; generation: number; meldung: Fehlermeldung };
 
+type Laeuft = Extract<Testlauf, { art: "laeuft" }>;
+
 export type TestlaufEreignis =
   | { art: "start"; generation: number; schritt?: boolean }
-  | { art: "gerechnet"; generation: number; ergebnis: Ergebnis }
-  | { art: "zeile"; generation: number }
+  | {
+      art: "gerechnet";
+      generation: number;
+      ergebnis: Ergebnis;
+      spur: readonly TestStep[];
+      /** Sonst kommt noch mehr. */
+      fertig: boolean;
+    }
+  /** Die Uhr: der nächste Schritt eines laufenden Tests. */
+  | { art: "weiter"; generation: number }
+  /** „Schritt“: einen weiter und anhalten. */
+  | { art: "schritt"; generation: number }
+  | { art: "pause" }
+  | { art: "fortsetzen" }
   | { art: "gescheitert"; generation: number; meldung: Fehlermeldung }
   | { art: "abbrechen" }
   /** Der Text hat sich geändert, oder „Von vorn“. */
@@ -53,14 +81,27 @@ export type TestlaufEreignis =
 
 export const BEREIT: Testlauf = { art: "bereit" };
 
-/** Zeigt `zeile` Zeilen; mit der letzten ist der Lauf fertig. */
-const weiter = (
-  lauf: Extract<Testlauf, { art: "laeuft" }> & { ergebnis: Ergebnis },
-  zeile: number,
-): Testlauf =>
-  zeile >= lauf.ergebnis.soll.length
-    ? { art: "fertig", generation: lauf.generation, ergebnis: lauf.ergebnis }
-    : { ...lauf, zeile };
+/** Mit dem letzten Eintrag eines durchgerechneten Skripts ist der Lauf fertig. */
+const pruefeEnde = (lauf: Laeuft): Testlauf =>
+  !lauf.rechnet && lauf.ergebnis && lauf.stand >= lauf.spur.length
+    ? {
+        art: "fertig",
+        generation: lauf.generation,
+        spur: lauf.spur,
+        ergebnis: lauf.ergebnis,
+      }
+    : lauf;
+
+/** Einen Eintrag weiter; der erste führt gleich bis zur ersten Zeile. */
+function vor(lauf: Laeuft): Laeuft {
+  if (lauf.stand >= lauf.spur.length) return lauf;
+  let stand = lauf.stand + 1;
+  if (lauf.stand === 0) {
+    const erste = lauf.spur.findIndex((s) => s.rows > 0 || s.halt);
+    stand = erste < 0 ? lauf.spur.length : erste + 1;
+  }
+  return { ...lauf, stand };
+}
 
 export function testlaufReducer(
   lauf: Testlauf,
@@ -68,27 +109,50 @@ export function testlaufReducer(
 ): Testlauf {
   if (ereignis.art === "start") {
     const { generation, schritt = false } = ereignis;
-    return { art: "laeuft", generation, zeile: 0, schritt };
+    return {
+      art: "laeuft",
+      generation,
+      stand: 0,
+      pause: schritt,
+      rechnet: true,
+      spur: [],
+    };
   }
   if (ereignis.art === "verwerfen") return BEREIT;
   if (lauf.art !== "laeuft") return lauf;
-  if (ereignis.art === "abbrechen") {
-    return { art: "abgebrochen", generation: lauf.generation };
+  switch (ereignis.art) {
+    case "abbrechen":
+      return { art: "abgebrochen", generation: lauf.generation };
+    case "pause":
+      return { ...lauf, pause: true };
+    case "fortsetzen":
+      // Ein Haltepunkt im letzten Eintrag: Weiter heißt fertig.
+      return pruefeEnde({ ...lauf, pause: false });
   }
   // Ein überholter Lauf zeigt nie sein Ergebnis.
   if (!istAktuell(lauf, ereignis)) return lauf;
   switch (ereignis.art) {
     case "gerechnet": {
-      const gerechnet = { ...lauf, ergebnis: ereignis.ergebnis };
-      // Der erste „Schritt“ zeigt gleich eine Zeile.
-      return lauf.schritt || ereignis.ergebnis.soll.length === 0
-        ? weiter(gerechnet, 1)
-        : gerechnet;
+      const neu: Laeuft = {
+        ...lauf,
+        ergebnis: ereignis.ergebnis,
+        spur: ereignis.spur,
+        rechnet: !ereignis.fertig,
+      };
+      // Der erste „Schritt“ zeigt gleich etwas.
+      return pruefeEnde(neu.pause && neu.stand === 0 ? vor(neu) : neu);
     }
-    case "zeile":
-      return lauf.ergebnis
-        ? weiter({ ...lauf, ergebnis: lauf.ergebnis }, lauf.zeile + 1)
-        : lauf;
+    case "weiter": {
+      if (lauf.pause) return lauf;
+      const neu = vor(lauf);
+      if (neu === lauf) return lauf;
+      // Ein Haltepunkt hält die Wiedergabe an.
+      return neu.spur[neu.stand - 1]?.halt
+        ? { ...neu, pause: true }
+        : pruefeEnde(neu);
+    }
+    case "schritt":
+      return pruefeEnde({ ...vor(lauf), pause: true });
     case "gescheitert":
       return {
         art: "fehler",
@@ -97,6 +161,26 @@ export function testlaufReducer(
       };
   }
 }
+
+/** Der Eintrag der Spur, bei dem die Wiedergabe steht. */
+export const standVon = (lauf: Testlauf): TestStep | undefined =>
+  lauf.art === "laeuft"
+    ? lauf.spur[lauf.stand - 1]
+    : lauf.art === "fertig"
+      ? lauf.spur.at(-1)
+      : undefined;
+
+export const ergebnisVon = (lauf: Testlauf): Ergebnis | undefined =>
+  lauf.art === "fertig" || lauf.art === "laeuft" ? lauf.ergebnis : undefined;
+
+/** So viele Anweisungen des Skripts sind gezeigt. */
+export const schritte = (lauf: Testlauf): number => standVon(lauf)?.count ?? 0;
+
+/** So viele Zeilen sind geprüft und zu sehen. */
+export const gezeigt = (lauf: Testlauf): number =>
+  lauf.art === "fertig"
+    ? lauf.ergebnis.soll.length
+    : Math.min(standVon(lauf)?.rows ?? 0, ergebnisVon(lauf)?.soll.length ?? 0);
 
 /** Die Ausgabe des Testskripts gegen die Vergleichsdatei, Zelle für Zelle. */
 export function bewerte(cmp: string, out: string): Ergebnis | undefined {
@@ -113,6 +197,7 @@ export function bewerte(cmp: string, out: string): Ergebnis | undefined {
       : [],
   );
   return {
+    ausgabe: out,
     spalten,
     soll: sollZeilen,
     ist: istZeilen,
@@ -122,6 +207,38 @@ export function bewerte(cmp: string, out: string): Ergebnis | undefined {
       abweichend.length === 0 && sollZeilen.length === istZeilen.length,
   };
 }
+
+/**
+ * Eine Zelle der Vergleichsdatei im Zahlenformat des Chips. Nur Busse werden
+ * umgeschrieben; einzelne Bits, die Zeit, Speicherzellen und Platzhalter
+ * bleiben, wie die Datei sie schreibt.
+ */
+export function zellwert(zelle: string, breite = 1, format: Format): string {
+  if (breite === 1 || !/^-?\d+$/.test(zelle)) return zelle;
+  // So breit wie der Bus und nur 0 und 1 ist binär: Dezimal wäre zu groß.
+  const binaer = zelle.length === breite && /^[01]+$/.test(zelle);
+  return formatiere(Number.parseInt(zelle, binaer ? 2 : 10), breite, format);
+}
+
+/**
+ * Die Breite des Pins zu einer Spalte. Die Vergleichsdatei kürzt lange Namen
+ * im Kopf („addre“ für `addressM`).
+ */
+export const breiteVon = (
+  spalte: string,
+  breiten: Readonly<Record<string, number>>,
+): number | undefined =>
+  breiten[spalte] ??
+  Object.entries(breiten).find(([pin]) => pin.startsWith(spalte))?.[1];
+
+/** Schritte je Sekunde der fünf Tempostufen; die letzte ist eine je Bild. */
+export const TEMPO = [1, 2, 5, 15, 60] as const;
+
+/**
+ * Braucht der Lauf auch im schnellsten Tempo länger als eine Sekunde? Nur dann
+ * lässt sich das Tempo wählen.
+ */
+export const istLang = (zeilen: number): boolean => zeilen > TEMPO[4];
 
 /** Abstand der Staffelung in ms; der ganze Lauf bleibt unter `row-stagger-max`. */
 export function staffelAbstand(zeilen: number): number {

@@ -42,6 +42,10 @@ export interface EditorGriff {
   oeffneBauteile: () => void;
   oeffneSuche: () => void;
   zumFehler: () => void;
+  /** Der Schaltplan schreibt durch den Editor: eine gemeinsame Historie. */
+  ersetze: (text: string) => void;
+  rueckgaengig: () => void;
+  wiederholen: () => void;
 }
 
 export const Editor = ({

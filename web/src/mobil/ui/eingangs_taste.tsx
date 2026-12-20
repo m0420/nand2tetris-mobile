@@ -15,6 +15,7 @@ export function EingangsTaste({
   onLasseLos,
   onAbbruch,
   onKippe,
+  rund,
 }: {
   name: string;
   wert: number;
@@ -23,12 +24,14 @@ export function EingangsTaste({
   onLasseLos: () => void;
   onAbbruch: () => void;
   onKippe: () => void;
+  /** Im Schaltplan: füllt den Platz, den der Aufrufer vorgibt. */
+  rund?: boolean;
 }) {
   const { t } = useLingui();
   return (
     <button
       type="button"
-      className={stil.taste}
+      className={rund ? stil.rund : stil.taste}
       aria-label={fest ? t`${name}, latched` : name}
       aria-pressed={wert !== 0}
       data-fest={fest || undefined}
@@ -44,7 +47,7 @@ export function EingangsTaste({
         if (ereignis.detail === 0) onKippe();
       }}
     >
-      <span>{name}</span>
+      <span className={stil.name}>{name}</span>
       <span className={stil.wert}>{wert}</span>
       {fest && (
         <span className={stil.schloss}>

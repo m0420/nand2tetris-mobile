@@ -1,6 +1,8 @@
 // Die Eingänge der Werkbank als reines Modell (docs/design/kapitel-1.md 2.5):
 // Halten ist 1, ein kurzer Tipper ein Puls, Doppeltippen stellt fest.
 import { beruehrung } from "../theme/tokens.gen";
+import type { Format } from "../ui/zahlenblock";
+import { FORMATE } from "./zahlen";
 
 /** Festgestellte Eingänge: Name → Wert, bei Bussen die Bits als Zahl. */
 export type Fest = Readonly<Record<string, number>>;
@@ -141,3 +143,11 @@ export function liesFest(text: string): Fest {
 
 export const schreibeFest = (text: string, fest: Fest): string =>
   JSON.stringify({ ...dokument(text), fest });
+
+export const liesFormat = (text: string): Format => {
+  const { format } = dokument(text);
+  return FORMATE.find((f) => f === format) ?? "dez";
+};
+
+export const schreibeFormat = (text: string, format: Format): string =>
+  JSON.stringify({ ...dokument(text), format });

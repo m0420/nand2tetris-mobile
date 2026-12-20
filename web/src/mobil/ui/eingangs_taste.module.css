@@ -54,3 +54,28 @@
 .schloss {
   display: inline-flex;
 }
+
+.name {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Die Blase im Schaltplan: feste Schrift, denn sie zoomt mit der Zeichnung. */
+.rund {
+  composes: taste;
+  min-width: 0;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  font-size: var(--schrift-code-gutter-groesse);
+  line-height: var(--schrift-code-gutter-groesse);
+
+  & .schloss {
+    position: absolute;
+    top: 0;
+    right: 0;
+  }
+}

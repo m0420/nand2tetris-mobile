@@ -1,0 +1,337 @@
+.schaltplan {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+  /* Bei sehr großer Schrift rollen Hinweis und Leiste aus dem Weg. */
+  overflow-y: auto;
+}
+
+.flaeche {
+  position: relative;
+  flex: 1 0 auto;
+  /* Zwei Eingänge übereinander bleiben immer sichtbar. */
+  min-height: calc(var(--groesse-target) * 3);
+  overflow: hidden;
+  background: var(--farbe-paper);
+  /* Ein Finger schiebt, zwei zoomen: beides macht der Schaltplan selbst. */
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent;
+
+  /* Gesperrt: der letzte gültige Stand, entsättigt. */
+  &[data-gesperrt] .bild {
+    filter: grayscale(1);
+    opacity: 0.55;
+  }
+}
+
+.bild {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.raster {
+  fill: var(--farbe-rule);
+}
+
+/* Die Verzögerung je Stufe setzt die Komponente; die Dauer bleibt 0. */
+.draht,
+.abzweig,
+.ausgang {
+  transition-property: stroke, stroke-width, opacity, fill;
+  transition-duration: 0s;
+}
+
+.draht {
+  fill: none;
+  stroke: var(--farbe-ink);
+  stroke-width: var(--strich-signal-0);
+  stroke-linecap: round;
+
+  &[data-wert="0"] {
+    stroke: var(--farbe-signal-0);
+  }
+
+  &[data-wert="1"] {
+    stroke: var(--farbe-signal-1);
+    stroke-width: var(--strich-signal-1);
+  }
+
+  &[data-bus] {
+    stroke-width: calc(var(--strich-signal-1) * 2);
+  }
+
+  /* Kennfarben bleiben in der Simulation; den Wert sagt die Strichstärke. */
+  &[data-farbe="1"] {
+    stroke: var(--farbe-wire-1);
+  }
+
+  &[data-farbe="2"] {
+    stroke: var(--farbe-wire-2);
+  }
+
+  &[data-farbe="3"] {
+    stroke: var(--farbe-wire-3);
+  }
+
+  &[data-farbe="4"] {
+    stroke: var(--farbe-wire-4);
+  }
+
+  &[data-farbe="5"] {
+    stroke: var(--farbe-wire-5);
+  }
+
+  &[data-farbe][data-wert="0"] {
+    opacity: 0.45;
+  }
+
+  &[data-hervor] {
+    stroke: var(--farbe-ink);
+    stroke-width: var(--strich-signal-1);
+    opacity: 1;
+  }
+}
+
+.abzweig {
+  fill: var(--farbe-ink);
+
+  &[data-wert="0"] {
+    fill: var(--farbe-signal-0);
+  }
+
+  &[data-wert="1"] {
+    fill: var(--farbe-signal-1);
+  }
+
+  &[data-farbe="1"] {
+    fill: var(--farbe-wire-1);
+  }
+
+  &[data-farbe="2"] {
+    fill: var(--farbe-wire-2);
+  }
+
+  &[data-farbe="3"] {
+    fill: var(--farbe-wire-3);
+  }
+
+  &[data-farbe="4"] {
+    fill: var(--farbe-wire-4);
+  }
+
+  &[data-farbe="5"] {
+    fill: var(--farbe-wire-5);
+  }
+
+  &[data-hervor] {
+    fill: var(--farbe-ink);
+  }
+}
+
+.teil {
+  fill: var(--farbe-sheet);
+  stroke: var(--farbe-ink);
+  stroke-width: var(--strich-signal-0);
+
+  &:focus-visible {
+    stroke: var(--farbe-blue);
+    stroke-width: var(--strich-current);
+  }
+}
+
+.text {
+  fill: var(--farbe-ink);
+  font-family: var(--schrift-footnote-schrift);
+  pointer-events: none;
+}
+
+.name {
+  fill: var(--farbe-ink);
+  font-family: var(--schrift-footnote-schrift);
+  font-weight: var(--schrift-group-gewicht);
+  pointer-events: none;
+}
+
+.pin {
+  fill: var(--farbe-sheet);
+  stroke: var(--farbe-ink);
+  stroke-width: var(--strich-signal-0);
+
+  &[data-belegt] {
+    fill: var(--farbe-ink);
+  }
+
+  &[data-aktiv] {
+    fill: var(--farbe-blue);
+    stroke: var(--farbe-blue);
+  }
+}
+
+.treffer {
+  fill: transparent;
+  outline: none;
+
+  &:focus-visible {
+    stroke: var(--farbe-blue);
+    stroke-width: var(--strich-current);
+  }
+}
+
+.ausgang {
+  fill: var(--farbe-sheet);
+  stroke: var(--farbe-signal-0);
+  stroke-width: var(--strich-signal-0);
+
+  &[data-wert="1"] {
+    stroke: var(--farbe-signal-1);
+    stroke-width: var(--strich-signal-1);
+  }
+}
+
+.schild {
+  fill: var(--farbe-sheet);
+  stroke: var(--farbe-rule);
+  stroke-width: var(--strich-signal-0);
+
+  &[data-farbe="1"] {
+    stroke: var(--farbe-wire-1);
+  }
+
+  &[data-farbe="2"] {
+    stroke: var(--farbe-wire-2);
+  }
+
+  &[data-farbe="3"] {
+    stroke: var(--farbe-wire-3);
+  }
+
+  &[data-farbe="4"] {
+    stroke: var(--farbe-wire-4);
+  }
+
+  &[data-farbe="5"] {
+    stroke: var(--farbe-wire-5);
+  }
+
+  &[data-hervor] {
+    stroke: var(--farbe-ink);
+    stroke-width: var(--strich-current);
+  }
+}
+
+/* Eine Fahne steht für einen Draht, der anderswo weitergeht. */
+.fahne {
+  composes: schild;
+  stroke-dasharray: 3 2;
+}
+
+.gummi {
+  stroke: var(--farbe-blue);
+  stroke-width: var(--strich-current);
+  stroke-dasharray: 6 4;
+  pointer-events: none;
+}
+
+.geist {
+  fill: none;
+  stroke: var(--farbe-blue);
+  stroke-width: var(--strich-current);
+  stroke-dasharray: 6 4;
+  pointer-events: none;
+}
+
+.glas {
+  fill: var(--farbe-sheet);
+}
+
+.ring {
+  fill: none;
+  stroke: var(--farbe-ink);
+  stroke-width: var(--strich-current);
+}
+
+.taster {
+  position: absolute;
+  display: flex;
+
+  & > * {
+    flex: 1;
+  }
+}
+
+.bus {
+  display: flex;
+  box-sizing: border-box;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-width: 0;
+  overflow: hidden;
+  border: var(--strich-signal-1) solid var(--farbe-signal-0);
+  border-radius: var(--radius-pill);
+  background: var(--farbe-sheet);
+  color: var(--farbe-ink);
+  font-family: var(--schrift-digits-schrift);
+  font-size: var(--schrift-code-gutter-groesse);
+  line-height: var(--schrift-code-gutter-groesse);
+  cursor: pointer;
+
+  & > span {
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+}
+
+.hinweis {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  gap: var(--abstand-2);
+  align-items: center;
+  justify-content: space-between;
+  padding: var(--abstand-1) var(--abstand-4);
+  border-bottom: var(--strich-signal-0) solid var(--farbe-rule);
+  background: var(--farbe-sheet);
+}
+
+.leiste {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  gap: var(--abstand-1);
+  align-items: center;
+  justify-content: center;
+  min-width: 0;
+  padding: var(--abstand-1) var(--abstand-2);
+  border-top: var(--strich-signal-0) solid var(--farbe-rule);
+}
+
+/* Quer ist die Höhe knapp: Hinweis und Leiste teilen sich eine Zeile. */
+@media (orientation: landscape) {
+  .schaltplan {
+    display: grid;
+    grid-template-rows: 1fr auto;
+    grid-template-columns: minmax(40%, 1fr) auto;
+  }
+
+  .flaeche {
+    grid-area: 1 / 1 / 2 / -1;
+  }
+
+  .hinweis {
+    grid-area: 2 / 1;
+  }
+
+  .leiste {
+    grid-area: 2 / 2;
+  }
+}

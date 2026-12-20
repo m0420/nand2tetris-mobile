@@ -23,4 +23,21 @@ export const zustaende = [
     id: "bitzeile-ausgang",
     darstellung: <Pin name="out" wert={-1} breite={8} />,
   },
+  {
+    id: "bitzeile-wert",
+    darstellung: (
+      <Pin
+        name="in"
+        wert={0xcfc7}
+        breite={16}
+        onSchalten={nichts}
+        text="1100111111000111"
+        onWert={nichts}
+      />
+    ),
+  },
+  {
+    id: "bitzeile-ausgang-wert",
+    darstellung: <Pin name="out" wert={5} breite={3} text="0x5" />,
+  },
 ];

@@ -5,9 +5,11 @@ import {
   eingaenge,
   lasseLos,
   liesFest,
+  liesFormat,
   loeseAlle,
   naechsterAblauf,
   schreibeFest,
+  schreibeFormat,
   stelleZeileFest,
   wert,
 } from "./eingaenge";
@@ -81,6 +83,14 @@ describe("Eingänge", () => {
     expect(liesFest('{"fest":{"a":"1","b":0,"c":1}}')).toEqual({ c: 1 });
   });
 
+  it("sichert das Zahlenformat neben `fest`; unbekannt ist dezimal", () => {
+    const text = schreibeFormat('{"fest":{"a":1}}', "hex");
+    expect(liesFormat(text)).toBe("hex");
+    expect(liesFest(text)).toEqual({ a: 1 });
+    expect(liesFormat("{}")).toBe("dez");
+    expect(liesFormat('{"format":"okt"}')).toBe("dez");
+  });
+
   it("bleibt von einem Testlauf unberührt", () => {
     const vorher = eingaenge({ a: 1 });
     const kopie = structuredClone(vorher);
@@ -88,8 +98,14 @@ describe("Eingänge", () => {
     if (!ergebnis) throw new Error("Ausgabe nicht lesbar");
     const lauf: TestlaufEreignis[] = [
       { art: "start", generation: 1 },
-      { art: "gerechnet", generation: 1, ergebnis },
-      { art: "zeile", generation: 1 },
+      {
+        art: "gerechnet",
+        generation: 1,
+        ergebnis,
+        spur: [{ line: 1, rows: 1, echo: "", count: 1 }],
+        fertig: true,
+      },
+      { art: "weiter", generation: 1 },
     ];
     lauf.reduce(testlaufReducer, BEREIT);
     expect(vorher).toEqual(kopie);

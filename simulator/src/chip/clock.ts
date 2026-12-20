@@ -60,6 +60,17 @@ export class Clock {
     this.resetSubject.next();
   }
 
+  get state(): Tick {
+    return { level: this.level, ticks: this.ticks };
+  }
+
+  /** Puts the clock back to an earlier `state`. */
+  restore({ level, ticks }: Tick) {
+    this.level = level;
+    this.ticks = ticks;
+    this.next();
+  }
+
   tick() {
     assert(this.level === LOW, "Can only tick up from LOW");
     this.level = HIGH;

@@ -17,6 +17,7 @@ export function WerkbankMenue({
   eingebaut,
   onWechsel,
   onBauteile,
+  onSuchen,
   onEingebaut,
   onZuruecksetzen,
   onTeilen,
@@ -29,6 +30,7 @@ export function WerkbankMenue({
   eingebaut: boolean;
   onWechsel: (offen: Auswahl | undefined) => void;
   onBauteile: () => void;
+  onSuchen: () => void;
   onEingebaut: () => void;
   onZuruecksetzen: () => void;
   onTeilen: () => void;
@@ -65,6 +67,7 @@ export function WerkbankMenue({
             }
             onDruck={dann(onEingebaut)}
           />
+          <Zeile titel={t`Find and replace`} onDruck={dann(onSuchen)} />
           <Zeile
             titel={t`Reset to template …`}
             onDruck={() => onWechsel("zuruecksetzen")}

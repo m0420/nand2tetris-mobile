@@ -90,6 +90,7 @@ function Zustand({
       tastatur={false}
       fokus={false}
       onFokus={tu}
+      onBlattImFokus={tu}
       blattId={`katalog-werkbank-${wahl}-${lauf.art}-${kaputt}`}
       befund={befundVon(lauf, kaputt ? fehler : undefined, "Xor")}
       onTesten={tu}

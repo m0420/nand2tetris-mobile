@@ -1,4 +1,5 @@
 import { Trans } from "@lingui/react/macro";
+import type { ProgressData } from "@nand2tetris/components/stores/progress.store.js";
 import {
   CompilationError,
   Span,
@@ -33,12 +34,14 @@ export interface EditorAnschluss {
   onTesten: () => void;
   /** The keyboard, the parts sheet or a line menu is in use. */
   onBearbeiten: (aktiv: boolean) => void;
+  /** Teststände je Datei, für die Haken im Bauteil-Blatt. */
+  teststaende: () => ProgressData["files"];
 }
 
 export interface EditorGriff {
   oeffneBauteile: () => void;
+  oeffneSuche: () => void;
   zumFehler: () => void;
-  zeigeCursor: () => void;
 }
 
 export const Editor = ({

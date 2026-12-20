@@ -30,6 +30,8 @@ export interface WerkbankAnsichtProps {
   tastatur: boolean;
   fokus: boolean;
   onFokus: (fokus: boolean) => void;
+  /** Im Fokus wurde das Blatt hochgewischt. */
+  onBlattImFokus: () => void;
   blattId: string;
   befund: Befund;
   onTesten: () => void;
@@ -56,6 +58,7 @@ export function WerkbankAnsicht({
   tastatur,
   fokus,
   onFokus,
+  onBlattImFokus,
   blattId,
   befund,
   onTesten,
@@ -156,7 +159,10 @@ export function WerkbankAnsicht({
           befund={befund}
           onTesten={onTesten}
           onEnde={beende}
-          onBlatt={() => setBlattImFokus(true)}
+          onBlatt={() => {
+            onBlattImFokus();
+            setBlattImFokus(true);
+          }}
           ueberBlatt={blattImFokus}
         />
       )}

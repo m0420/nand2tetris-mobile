@@ -4,6 +4,10 @@ import { useLingui } from "@lingui/react/macro";
 import { BaseContext } from "@nand2tetris/components/stores/base.context.js";
 import { useChipPageStore } from "@nand2tetris/components/stores/chip.store.js";
 import {
+  type ProgressData,
+  progressStore,
+} from "@nand2tetris/components/stores/progress.store.js";
+import {
   useContext,
   useEffect,
   useId,
@@ -182,7 +186,6 @@ function HdlWerkbank({
     if (fokus) return;
     setWahl("test");
     if (stufe !== "gross") stelle("mittel");
-    requestAnimationFrame(() => griff.current?.zeigeCursor());
   };
   const teste = (schritt: boolean) => {
     if (fehler) {
@@ -208,6 +211,17 @@ function HdlWerkbank({
     uebersetzt.current = uebersetzt.current
       .catch(() => false)
       .then(() => actions.compileChip(hdl, ordner, chip));
+  };
+
+  // Der Stand beim Aufruf; der Store gibt ihn sofort heraus.
+  const teststaende = () => {
+    let dateien: ProgressData["files"] = {};
+    progressStore(fs)
+      .data.subscribe(({ files }) => {
+        dateien = files;
+      })
+      .unsubscribe();
+    return dateien;
   };
 
   const zumFehler = () => {
@@ -342,6 +356,7 @@ function HdlWerkbank({
               werkbank={{
                 onTesten: () => teste(false),
                 onBearbeiten: setTastatur,
+                teststaende,
               }}
             />
           )
@@ -349,6 +364,7 @@ function HdlWerkbank({
         tastatur={tastatur}
         fokus={fokus}
         onFokus={setFokus}
+        onBlattImFokus={() => stelle("klein")}
         blattId={blattId}
         befund={befundVon(lauf, fehler, chip)}
         onTesten={() => teste(false)}
@@ -370,7 +386,15 @@ function HdlWerkbank({
         eingebaut={state.controls.usingBuiltin}
         onWechsel={setMenue}
         onBauteile={() => griff.current?.oeffneBauteile()}
-        onEingebaut={() => void actions.toggleBuiltin()}
+        onSuchen={() => {
+          setAnsicht("text");
+          griff.current?.oeffneSuche();
+        }}
+        onEingebaut={() => {
+          // Ein Ergebnis gilt nur für den Chip, der es gerechnet hat.
+          test.verwerfen();
+          void actions.toggleBuiltin();
+        }}
         onZuruecksetzen={() => void zuruecksetzen()}
         onTeilen={() => void teile()}
       />

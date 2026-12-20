@@ -33,6 +33,7 @@ import {
   lineNumbers,
 } from "@codemirror/view";
 import { classHighlighter } from "@lezer/highlight";
+import type { ProgressData } from "@nand2tetris/components/stores/progress.store.js";
 import {
   CompilationError,
   Span,
@@ -50,6 +51,8 @@ import { createPortal, flushSync } from "react-dom";
 import { CODEMIRROR_LANGUAGES } from "../languages/codemirror";
 import { useGeste } from "../mobil/ebenen/use_geste";
 import { BauteilBlatt } from "../mobil/werkbank/bauteil_blatt";
+import { SuchBlatt } from "../mobil/werkbank/such_blatt";
+import { naechster, treffer } from "../mobil/werkbank/suche";
 import {
   bauteilEinsetzen,
   namen,
@@ -81,6 +84,20 @@ class ErrorLineNumber extends GutterMarker {
   override elementClass = "cm-errorGutter";
 }
 const errorLineNumber = new ErrorLineNumber();
+
+const foundMark = Decoration.mark({ class: "cm-found" });
+// While the search sheet is open the text has no focus, so the browser shows no
+// selection: mark the match, and leave room to scroll any line clear of the
+// sheet.
+const searchView = [
+  EditorView.decorations.compute(["selection"], (state) => {
+    const { from, to } = state.selection.main;
+    return from < to
+      ? Decoration.set(foundMark.range(from, to))
+      : Decoration.none;
+  }),
+  EditorView.contentAttributes.of({ class: "cm-searching" }),
+];
 
 const setMarks = StateEffect.define<Marks>();
 
@@ -221,9 +238,12 @@ export default function CodeMirror({
 }) {
   const host = useRef<HTMLDivElement>(null);
   const [view, setView] = useState<EditorView>();
+  const [searching, setSearching] = useState(false);
   const [focused, setFocused] = useState(false);
   const [parts, setParts] = useState<string[]>();
   const [menuLine, setMenuLine] = useState<number>();
+  // The checkmarks of the parts sheet, as of the moment it opens.
+  const [progress, setProgress] = useState<ProgressData["files"]>({});
   // The names in the keyboard row follow the text, not the `value` prop.
   const [text, setText] = useState(value);
   const hdl = language === "hdl";
@@ -248,6 +268,7 @@ export default function CodeMirror({
       "data-testid": `editor-${language}`,
       "aria-label": path,
     }),
+    searching ? searchView : [],
   ];
 
   const createState = () =>
@@ -342,7 +363,7 @@ export default function CodeMirror({
 
   useEffect(() => {
     view?.dispatch({ effects: config.reconfigure(configure()) });
-  }, [view, language, path, disabled, lineNumberTransform]);
+  }, [view, language, path, disabled, lineNumberTransform, searching]);
 
   useEffect(() => {
     view?.dispatch({
@@ -373,7 +394,8 @@ export default function CodeMirror({
   // The text is translated on every keystroke, so a mistake counts only once
   // the learner stops editing: when the focus leaves, or at once for text that
   // is not being edited.
-  const editing = focused || parts !== undefined || menuLine !== undefined;
+  const editing =
+    focused || searching || parts !== undefined || menuLine !== undefined;
   const reported = useRef<string>(undefined);
   useEffect(() => {
     if (!view || !error || editing || reported.current === value) return;
@@ -401,6 +423,28 @@ export default function CodeMirror({
     return () => viewport?.removeEventListener("resize", revealCursor);
   }, [hdl, focused, revealCursor]);
 
+  // Less room (the sheet, a result, the keyboard) never hides a cursor that was
+  // on screen.
+  useEffect(() => {
+    if (!view || !hdl || !window.ResizeObserver) return;
+    const scroller = view.scrollDOM;
+    let room = scroller.clientHeight;
+    const observer = new ResizeObserver(() => {
+      const before = room;
+      // A hidden editor has no height; it keeps its scroll position.
+      if (scroller.clientHeight === 0) return;
+      room = scroller.clientHeight;
+      if (room >= before) return;
+      const head = view.state.selection.main.head;
+      const { top } = view.lineBlockAt(head);
+      if (top >= scroller.scrollTop && top < scroller.scrollTop + before) {
+        reveal(view, head, false);
+      }
+    });
+    observer.observe(scroller);
+    return () => observer.disconnect();
+  }, [view, hdl]);
+
   const run = (command: Command) => {
     if (view) command(view);
   };
@@ -411,7 +455,46 @@ export default function CodeMirror({
   const openParts = () => {
     setKeepKeyboard(view?.hasFocus ?? false);
     setParts(allowedParts(project, chip));
+    setProgress(werkbank?.teststaende() ?? {});
   };
+
+  // A match goes to the top of the editor, clear of the search sheet below.
+  const findNext = (needle: string) => {
+    if (!view) return;
+    const from = naechster(
+      treffer(view.state.doc.toString(), needle),
+      view.state.selection.main.to,
+    );
+    if (from === undefined) return;
+    view.dispatch({ selection: { anchor: from, head: from + needle.length } });
+    view.requestMeasure({
+      read: () => view.lineBlockAt(from).top,
+      write: (top) => {
+        view.scrollDOM.scrollTop = top - view.defaultLineHeight;
+      },
+    });
+  };
+
+  const replaceNext = (needle: string, replacement: string) => {
+    if (!view) return;
+    const { from, to } = view.state.selection.main;
+    if (view.state.sliceDoc(from, to) === needle) {
+      view.dispatch({
+        changes: { from, to, insert: replacement },
+        selection: { anchor: from + replacement.length },
+      });
+    }
+    findNext(needle);
+  };
+
+  const replaceAll = (needle: string, replacement: string) =>
+    view?.dispatch({
+      changes: treffer(view.state.doc.toString(), needle).map((from) => ({
+        from,
+        to: from + needle.length,
+        insert: replacement,
+      })),
+    });
 
   useEffect(() => werkbank?.onBearbeiten(editing), [editing]);
 
@@ -419,6 +502,7 @@ export default function CodeMirror({
     griff,
     () => ({
       oeffneBauteile: openParts,
+      oeffneSuche: () => setSearching(true),
       zumFehler() {
         if (!view || !error?.span) return;
         const position = clamp(view.state.doc, error.span.start);
@@ -426,9 +510,8 @@ export default function CodeMirror({
         view.focus();
         reveal(view, position, false);
       },
-      zeigeCursor: revealCursor,
     }),
-    [view, error, revealCursor, project, chip],
+    [view, error, project, chip, werkbank],
   );
 
   // A sheet locks the page behind it: it closes first, then the editor takes
@@ -530,8 +613,18 @@ export default function CodeMirror({
             offen={parts !== undefined}
             mitTastatur={keepKeyboard}
             teile={parts ?? NO_PARTS}
+            fortschritt={progress}
             onWahl={insertPart}
             onSchliessen={closeParts}
+          />
+          <SuchBlatt
+            offen={searching}
+            text={text}
+            gesperrt={disabled}
+            onWeiter={findNext}
+            onErsetze={replaceNext}
+            onErsetzeAlle={replaceAll}
+            onSchliessen={() => setSearching(false)}
           />
           <ZeilenMenue
             zeile={menuLine}

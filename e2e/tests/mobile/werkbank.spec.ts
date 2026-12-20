@@ -109,6 +109,9 @@ test("Werkbank Fokus: nur das Werk, die Kapsel und das Ergebnis", async ({
   page,
 }) => {
   await openXor(page);
+  // Aus „mittel“: Im Fokus kommt das Blatt trotzdem in „klein“ zurück.
+  await sheet(page).getByRole("button", { name: "Resize sheet" }).tap();
+  await expect(sheet(page)).toHaveAttribute("data-stufe", "mittel");
   await page.getByRole("button", { name: "Focus mode" }).tap();
   await expect(page.getByRole("heading", { name: "Xor" })).toHaveCount(0);
   await expect(sheet(page)).toHaveCount(0);
@@ -140,4 +143,79 @@ test("Werkbank Menü: auf Vorlage zurücksetzen", async ({ page }) => {
 
   await expect(line(page, "Replace this comment")).toHaveCount(1);
   await expect(line(page, "Or(a=a")).toHaveCount(0);
+});
+
+const menue = async (page: Page, eintrag: string) => {
+  await page.getByRole("button", { name: "More" }).tap();
+  await page.getByRole("dialog").getByRole("button", { name: eintrag }).tap();
+};
+
+test("Werkbank eingebauter Chip: sein Ergebnis gilt nicht für den eigenen", async ({
+  page,
+}) => {
+  await openXor(page);
+  await menue(page, "Try the built-in Xor");
+  await sheet(page).getByRole("button", { name: "Test", exact: true }).tap();
+  await expect(status(page)).toContainText("All 4 rows match");
+
+  await menue(page, "Back to your own Xor");
+  await expect(status(page)).toContainText("Not tested yet");
+});
+
+test("Werkbank Cursorzeile bleibt nach ▶ über dem Blatt", async ({ page }) => {
+  await page.goto("bauen/platine/01/werkbank/DMux8Way");
+  await writePart(page, "Not(in=in, out=a);");
+  for (let i = 0; i < 6; i++) await page.keyboard.press("Enter");
+  await page.keyboard.type("Not(in=in, out=b);");
+  await key(page, "Test").tap();
+  await expect(sheet(page)).toHaveAttribute("data-stufe", "mittel");
+
+  await expect
+    .poll(async () => {
+      const zeile = await line(page, "out=b").boundingBox();
+      const blatt = await sheet(page).boundingBox();
+      return zeile && blatt && zeile.y + zeile.height <= blatt.y;
+    })
+    .toBe(true);
+});
+
+test("Werkbank Suchen und Ersetzen", async ({ page }) => {
+  await openXor(page);
+  await writePart(page, "Nand(a=a, b=b, out=out);");
+  await key(page, "Hide keyboard").tap();
+  await menue(page, "Find and replace");
+
+  const blatt = page.getByRole("dialog", { name: "Find and replace" });
+  await blatt.getByRole("textbox", { name: "Find" }).fill("=b,");
+  await expect(blatt.getByText("1 match")).toBeVisible();
+  // Der Treffer ist markiert und liegt frei über dem Blatt.
+  await blatt.getByRole("button", { name: "Find next" }).tap();
+  await expect
+    .poll(async () => {
+      const treffer = await hdl(page).locator(".cm-found").boundingBox();
+      const kopf = await blatt
+        .getByRole("heading", { name: "Find and replace" })
+        .boundingBox();
+      return treffer && kopf && treffer.y + treffer.height <= kopf.y;
+    })
+    .toBe(true);
+  await blatt.getByRole("textbox", { name: "Replace with" }).fill("=a,");
+  await blatt.getByRole("button", { name: "Replace all" }).tap();
+  await expect(line(page, "Nand(a=a, b=a, out=out);")).toHaveCount(1);
+});
+
+test("Werkbank Bauteil-Blatt: Haken an grünen Chips", async ({ page }) => {
+  await page.goto("bauen/platine/01/werkbank/Not");
+  await writePart(page, "Nand(a=in, b=in, out=out);");
+  await key(page, "Test").tap();
+  await expect(status(page)).toContainText("All 2 rows match");
+
+  await openXor(page);
+  await menue(page, "Show parts list");
+  const teile = page.getByRole("dialog", { name: "Insert part" });
+  await expect(teile.getByText("Computation always uses")).toBeVisible();
+  await expect(
+    teile.getByRole("button", { name: /^Not.*Test passed/ }),
+  ).toBeVisible();
+  await expect(teile.getByRole("img", { name: "Test passed" })).toHaveCount(1);
 });

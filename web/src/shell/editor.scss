@@ -59,6 +59,15 @@
     padding-bottom: 64px;
   }
 
+  .cm-searching.cm-content {
+    padding-bottom: 60vh;
+  }
+
+  .cm-found {
+    background-color: var(--farbe-blue-wash);
+    box-shadow: 0 0 0 2px var(--farbe-blue);
+  }
+
   .cm-scroller {
     font-family: var(--schrift-mono);
     line-height: 24px;

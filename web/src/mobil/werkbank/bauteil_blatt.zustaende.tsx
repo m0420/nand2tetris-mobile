@@ -6,6 +6,7 @@ import { BauteilBlatt } from "./bauteil_blatt";
 const TEILE = allowedParts("01", "Xor");
 
 const OEFFNEN = "Öffnen";
+const GRUEN = { passed: true, runs: 1 };
 
 function MitKnopf({ anfang }: { anfang: boolean }) {
   const [offen, setOffen] = useState(anfang);
@@ -15,6 +16,7 @@ function MitKnopf({ anfang }: { anfang: boolean }) {
       <BauteilBlatt
         offen={offen}
         teile={TEILE}
+        fortschritt={{ "01/Not": GRUEN, "01/And": GRUEN }}
         onWahl={() => setOffen(false)}
         onSchliessen={() => setOffen(false)}
       />

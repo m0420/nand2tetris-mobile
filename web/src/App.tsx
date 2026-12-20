@@ -1,6 +1,7 @@
 import { i18n } from "@lingui/core";
 import { I18nProvider } from "@lingui/react";
 import { Trans } from "@lingui/react/macro";
+import { SheetContext } from "@nand2tetris/components/sheet.js";
 import {
   BaseContext,
   useBaseContext,
@@ -12,6 +13,7 @@ import { AppContext, useAppContext } from "./App.context";
 import { ErrorBoundary, RenderError } from "./ErrorBoundary";
 import { registerLanguages } from "./languages/loader";
 import { messages } from "./locales";
+import { EbenenWurzel } from "./mobil/ebenen/ebenen_wurzel";
 import { PageContextProvider } from "./Page.context";
 import { Redirect } from "./pages/redirect";
 import { Celebration } from "./shell/celebration";
@@ -20,6 +22,7 @@ import Footer from "./shell/footer";
 import Header from "./shell/header";
 import { DockContext } from "./shell/segments";
 import { Settings } from "./shell/settings";
+import { SHEET_HOST } from "./shell/sheet_host";
 import { Tooltip } from "./shell/Tooltip";
 import TabBar from "./shell/tabbar";
 import urls from "./urls";
@@ -53,7 +56,13 @@ function App(props: { mirror?: MirrorFileSystemAdapter }) {
       </Suspense>
     );
   }
-  return <Anwendung {...props} />;
+  return (
+    <EbenenWurzel>
+      <SheetContext.Provider value={SHEET_HOST}>
+        <Anwendung {...props} />
+      </SheetContext.Provider>
+    </EbenenWurzel>
+  );
 }
 
 function Anwendung({ mirror }: { mirror?: MirrorFileSystemAdapter }) {

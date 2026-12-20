@@ -37,9 +37,11 @@ export class RamPanel {
     const indexCell = await this.row(address);
     const valueCell = indexCell.locator("xpath=following-sibling::code[1]");
     await valueCell.click();
-    const input = valueCell.locator("input");
+    const sheet = this.root.page().getByRole("dialog");
+    const input = sheet.getByRole("textbox", { name: "Value" });
     await input.fill(String(value));
     await input.press("Enter");
+    await expect(sheet).toHaveCount(0);
     await expect.poll(async () => await this.readAt(address)).toBe(value);
   }
 }

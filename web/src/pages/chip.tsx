@@ -345,11 +345,7 @@ export const Chip = () => {
 
   const chipButtons = (
     <fieldset role="group">
-      <button
-        onClick={evalIfCan}
-        onKeyDown={evalIfCan}
-        disabled={!state.sim.pending || !inputValid}
-      >
+      <button onClick={evalIfCan} disabled={!state.sim.pending || !inputValid}>
         <Trans>Eval</Trans>
       </button>
       <button

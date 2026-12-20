@@ -1,0 +1,5 @@
+.karte {
+  transition: opacity var(--dauer-ui) var(--kurve-ease-out);
+  animation: ein var(--dauer-sheet) linear;
+  animation-delay: 0s;
+}

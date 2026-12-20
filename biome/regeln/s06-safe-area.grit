@@ -1,0 +1,9 @@
+language css
+
+// Safe Area und Bildschirmhöhe gehören in ui/bildschirm* und ebenen/.
+CssGenericProperty() as $decl where {
+  not $filename <: r".*/src/mobil/theme/tokens\.gen\.css",
+  not $filename <: r".*/src/mobil/(?:ui/bildschirm[^/]*|ebenen/.*)",
+  $decl <: contains r"(?:(?i:env)\((?s:.*)|100(?i:vh))" as $found,
+  register_diagnostic(span=$found, message="S6: env() und 100vh nur in ui/bildschirm* und ebenen/")
+}

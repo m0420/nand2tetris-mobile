@@ -1,0 +1,12 @@
+language js
+
+or {
+  JsModuleSource() as $found where {
+    $found <: r"[\"'](?:react-router(?:-dom)?(?:/[^\"']*)?|(?:[^\"']*/)?shell/(?:header|tabbar|segments)(?:\.[jt]sx?)?|(?:\.\.?/)+(?:[^\"']*/)?pico(?:/[^\"']*)?)[\"']"
+  },
+  JsImportCallExpression() as $found where {
+    $found <: r"(?s)import\(\s*[\"'`](?:react-router(?:-dom)?(?:/[^\"'`]*)?|(?:[^\"'`]*/)?shell/(?:header|tabbar|segments)(?:\.[jt]sx?)?|(?:\.\.?/)+(?:[^\"'`]*/)?pico(?:/[^\"'`]*)?)[\"'`]\s*\)"
+  }
+} where {
+  register_diagnostic(span=$found, message="S13: Import aus der alten Hülle oder react-router")
+}

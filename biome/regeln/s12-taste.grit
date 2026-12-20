@@ -1,0 +1,14 @@
+language js
+
+// Keine Tastenkürzel, siehe docs/design/tastenkuerzel.md.
+or {
+  JsCallExpression(callee = $found) where { $found <: r"(?s).*\bshowModal" },
+  JsCallExpression(callee = $callee, arguments = $found) where {
+    $callee <: r"(?s)(?:.*\.)?addEventListener",
+    $found <: r"(?s)\(\s*[\"'`]key.*"
+  },
+  JsxAttribute(name = $found) where { $found <: r"onKey(?:Down|Up|Press)(?:Capture)?" },
+  JsAssignmentExpression(left = $found) where { $found <: r"(?s).*\.onkey(?:down|up|press)" }
+} where {
+  register_diagnostic(span=$found, message="S12: Tastenkürzel und showModal sind verboten")
+}

@@ -1,0 +1,18 @@
+language js
+
+// Bedienelemente kommen aus ui/.
+or {
+  JsxOpeningElement(name = $found) where { $found <: r"(?:button|input|a|dialog)" },
+  JsxSelfClosingElement(name = $found) where { $found <: r"(?:button|input|a|dialog)" },
+  JsxAttribute(name = $found) where {
+    $found <: r"onClick(?:Capture)?",
+    $found <: within or {
+      JsxOpeningElement(name = $tag),
+      JsxSelfClosingElement(name = $tag)
+    },
+    $tag <: r"[a-z][-a-z0-9]*"
+  }
+} where {
+  not $filename <: r".*/src/mobil/(?:ui|ebenen|katalog)/.*",
+  register_diagnostic(span=$found, message="S9: Rohes Bedienelement oder onClick am HTML-Element, Grundbaustein aus ui/ benutzen")
+}

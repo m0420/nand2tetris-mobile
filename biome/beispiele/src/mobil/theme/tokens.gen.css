@@ -1,0 +1,5 @@
+:root[data-theme="hell"] {
+  --farbe-ink: #1c2333;
+  --abstand-3: 12px;
+  --dauer-ui: 200ms;
+}

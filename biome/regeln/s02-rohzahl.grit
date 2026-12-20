@@ -1,0 +1,20 @@
+language css
+
+// Zahlen mit Einheit nur über Tokens, 0 ist erlaubt. Schrift meldet S3,
+// Zeitwerte in transition und animation meldet S7.
+CssGenericProperty(name = $name) as $decl where {
+  not $filename <: r".*/src/mobil/theme/tokens\.gen\.css",
+  not $name <: r"(?i)(?:font|font-family|font-size|line-height|font-weight)",
+  or {
+    $decl <: contains CssRegularDimension() as $found where {
+      $found <: r"(?i)[-+]?(?:\d*[1-9]\d*(?:\.\d*)?|\d*\.\d*[1-9]\d*)(?:e[-+]?\d+)?(?:px|pt|rem|em|deg)"
+    },
+    and {
+      not $name <: r"(?i)(?:-webkit-)?(?:transition|animation)(?:-duration|-delay)?",
+      $decl <: contains CssRegularDimension() as $found where {
+        $found <: r"(?i)[-+]?(?:\d*[1-9]\d*(?:\.\d*)?|\d*\.\d*[1-9]\d*)(?:e[-+]?\d+)?(?:ms|s)"
+      }
+    }
+  },
+  register_diagnostic(span=$found, message="S2: Roher Wert mit Einheit, nur var(--…) aus den Tokens")
+}

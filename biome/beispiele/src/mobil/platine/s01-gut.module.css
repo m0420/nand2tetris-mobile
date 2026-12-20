@@ -1,0 +1,5 @@
+.karte {
+  color: var(--farbe-ink);
+  background: color-mix(in srgb, var(--farbe-ink) 10%, transparent);
+  content: "#fff";
+}

@@ -1,0 +1,8 @@
+.karte {
+  font: var(--schrift-body);
+  font-size: var(--schrift-body-groesse);
+  line-height: var(--schrift-body-zeile);
+  font-weight: var(--schrift-body-gewicht);
+  font-family: var(--schrift-familie);
+  font-variant-numeric: tabular-nums;
+}

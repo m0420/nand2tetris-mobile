@@ -1,0 +1,2661 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="color-scheme" content="light dark">
+<title>Nand2Tetris · Prototyp Kapitel 1</title>
+<style>
+/* ---------- Tokens: Animiertes Lehrbuch (docs/design/tokens.json) ---------- */
+:root {
+  --font-display: ui-serif, "New York", "Iowan Old Style", "Palatino", Georgia, serif;
+  --font-text: system-ui, -apple-system, "SF Pro Text", "Helvetica Neue", sans-serif;
+  --font-mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+  --t-tap: 120ms; --t-ui: 220ms; --t-sheet: 380ms;
+  --r-control: 10px; --r-card: 14px; --r-sheet: 22px;
+}
+#device[data-theme="light"] {
+  --paper: #F8F4EA; --sheet: #FFFDF8; --sunken: #EFE9DB; --rule: #D9D0BC;
+  --ink: #1C2333; --ink-2: #4B5366; --ink-3: #5C6373;
+  --blue: #2350C8; --blue-wash: #E3EAFB; --on-blue: #FFFDF8;
+  --signal-0: #7D838F; --signal-1: #2350C8;
+  --green: #1A6F40; --green-wash: #E2F2E7;
+  --coral: #B23F2C; --coral-wash: #FBE7E1;
+  --gold: #8A5A00; --marker: #FFE27A;
+  --shadow: 0 -2px 24px rgba(28, 35, 51, .10);
+  --shadow-float: 0 8px 28px rgba(28, 35, 51, .16);
+  --scrim: rgba(28, 35, 51, .28);
+  --kbd: #D3D6DC; --kbd-key: #FFFFFF; --kbd-key-2: #ABB0BA; --kbd-ink: #111;
+}
+#device[data-theme="dark"] {
+  --paper: #14161C; --sheet: #1D2029; --sunken: #0F1116; --rule: #323848;
+  --ink: #ECE8DE; --ink-2: #B5B2AA; --ink-3: #9A978F;
+  --blue: #86A8FF; --blue-wash: #1F2A48; --on-blue: #0F1116;
+  --signal-0: #6E7483; --signal-1: #86A8FF;
+  --green: #5BCB8A; --green-wash: #16301F;
+  --coral: #FF8C76; --coral-wash: #3A1D18;
+  --gold: #E8B54A; --marker: #544413;
+  --shadow: 0 -2px 24px rgba(0, 0, 0, .45);
+  --shadow-float: 0 8px 28px rgba(0, 0, 0, .5);
+  --scrim: rgba(0, 0, 0, .5);
+  --kbd: #2B2B2F; --kbd-key: #6B6B70; --kbd-key-2: #46464B; --kbd-ink: #fff;
+}
+
+/* ---------- Bühne ---------- */
+[hidden] { display: none !important; }
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+html, body { margin: 0; height: 100%; }
+body {
+  background: #2a2d33; font-family: var(--font-text); color: #e8e6e1;
+  display: grid; place-items: center; overflow: hidden;
+  -webkit-text-size-adjust: 100%;
+}
+#stage { display: flex; gap: 28px; align-items: flex-start; transform-origin: center center; }
+#device {
+  position: relative; width: 393px; height: 852px; border-radius: 55px; overflow: hidden;
+  background: var(--paper); color: var(--ink); flex: none;
+  box-shadow: 0 0 0 11px #0b0c0e, 0 0 0 13px #3a3d44, 0 40px 90px rgba(0,0,0,.5);
+  font-size: 17px; line-height: 22px; user-select: none; -webkit-user-select: none;
+}
+#device ::selection { background: var(--blue-wash); color: var(--ink); }
+#device :focus-visible { outline: 3px solid var(--blue); outline-offset: 2px; border-radius: 6px; }
+button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; }
+svg.i { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+
+.statusbar {
+  position: absolute; inset: 0 0 auto 0; height: 54px; z-index: 50; pointer-events: none;
+  display: flex; align-items: center; justify-content: space-between; padding: 14px 30px 0 52px;
+  font: 600 17px/1 var(--font-text); color: var(--ink);
+}
+.statusbar .island { position: absolute; left: 50%; top: 11px; width: 124px; height: 36px; margin-left: -62px; background: #000; border-radius: 20px; }
+.statusbar .sys { display: flex; gap: 6px; align-items: center; fill: currentColor; }
+.homebar { position: absolute; left: 50%; bottom: 8px; width: 140px; height: 5px; margin-left: -70px; border-radius: 3px; background: var(--ink); opacity: .9; z-index: 60; pointer-events: none; }
+
+/* ---------- Bildschirme ---------- */
+#screens { position: absolute; inset: 0; }
+.screen {
+  position: absolute; inset: 0; background: var(--paper); overflow: hidden;
+  transition: transform var(--t-sheet) var(--ease-out), opacity var(--t-ui) var(--ease-out);
+}
+.screen.below { transform: translateX(-28%); }
+.screen.enter { transform: translateX(100%); }
+.reduce .screen.below, .reduce .screen.enter { transform: none; opacity: 0; }
+.scroll { position: absolute; inset: 59px 0 83px 0; overflow-y: auto; overscroll-behavior: contain; padding: 0 16px 24px; }
+.scroll::-webkit-scrollbar { display: none; }
+
+.navbar { position: absolute; top: 59px; left: 0; right: 0; height: 44px; display: flex; align-items: center; padding: 0 8px; z-index: 5; }
+.navbar .title { position: absolute; left: 90px; right: 90px; text-align: center; font: 600 17px/22px var(--font-display); letter-spacing: -0.01em; }
+.navbar .right { margin-left: auto; display: flex; }
+.navbtn { min-width: 44px; height: 44px; display: inline-flex; align-items: center; justify-content: center; gap: 2px; color: var(--blue); border-radius: 22px; }
+.navbtn.text { padding: 0 8px 0 2px; font-size: 17px; }
+.navbtn:active { opacity: .5; }
+
+.largetitle { font: 700 34px/40px var(--font-display); letter-spacing: -0.02em; margin: 4px 0 2px; text-wrap: balance; }
+.overline { font: 400 15px/20px var(--font-text); color: var(--ink-2); margin: 0; }
+.meta { font: 400 13px/18px var(--font-text); color: var(--ink-2); display: flex; gap: 6px; align-items: center; margin: 2px 0 0; }
+.meta .flame { color: var(--gold); display: inline-flex; align-items: center; gap: 3px; }
+.meta svg.i { width: 15px; height: 15px; }
+
+.group-h { display: flex; align-items: center; gap: 10px; margin: 26px 0 12px; font: 600 13px/18px var(--font-text); letter-spacing: .06em; text-transform: uppercase; color: var(--ink-2); }
+.group-h::after { content: ""; flex: 1; height: 1.5px; background: var(--rule); }
+
+/* Weiter-Karte */
+.continue {
+  margin-top: 18px; width: 100%; min-height: 64px; display: flex; align-items: center; gap: 14px;
+  padding: 10px 12px 10px 16px; border-radius: var(--r-card); background: var(--sheet);
+  border: 1.5px solid var(--blue); text-align: left; transition: transform var(--t-tap) var(--ease-out);
+}
+.continue:active { transform: scale(.98); }
+.continue .lbl { font: 400 13px/18px var(--font-text); color: var(--ink-2); }
+.continue .name { font: 600 22px/28px var(--font-display); }
+.continue .go { margin-left: auto; width: 44px; height: 44px; border-radius: 22px; background: var(--blue); color: var(--on-blue); display: grid; place-items: center; }
+.continue .go svg.i { width: 18px; height: 18px; fill: currentColor; stroke: none; }
+
+.note-card { margin-top: 16px; padding: 14px 16px; border-radius: var(--r-card); background: var(--sheet); box-shadow: var(--shadow-float); position: relative; }
+.note-card p { margin: 0; font: 400 17px/24px var(--font-display); }
+.note-card .x { position: absolute; top: 4px; right: 4px; width: 44px; height: 44px; display: grid; place-items: center; color: var(--ink-3); }
+.note-card p + p { margin-top: 6px; font: 400 15px/20px var(--font-text); color: var(--ink-2); }
+
+/* Bausteine */
+.chips { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
+.chips.wide { grid-template-columns: repeat(3, 1fr); }
+.chip { display: flex; flex-direction: column; align-items: center; gap: 6px; min-height: 44px; position: relative; transition: transform var(--t-tap) var(--ease-out); }
+.chip:active { transform: scale(.95); }
+.pkg { position: relative; width: 100%; aspect-ratio: 1.15; border: 1.5px solid var(--ink); border-radius: 10px; background: var(--sheet); overflow: hidden; display: grid; place-items: center; }
+.chips.wide .pkg { aspect-ratio: 1.6; }
+.pkg .ink { position: absolute; inset: 0; background: var(--blue); transform: translateY(101%); transition: transform 500ms var(--ease-in-out); }
+.chip.green .pkg .ink { transform: none; }
+.pkg .pins { position: absolute; inset: 0; }
+.pkg .pins i { position: absolute; width: 7px; height: 1.5px; background: var(--ink-3); }
+.pkg .pins i.l { left: -1px; } .pkg .pins i.r { right: -1px; }
+.pkg .pins i.bus { height: 3.5px; }
+.chip.green .pkg .pins i { background: var(--on-blue); }
+.pkg .mark { position: relative; z-index: 1; font: 600 12px/1 var(--font-text); color: var(--on-blue); opacity: 0; transition: opacity var(--t-ui); }
+.pkg .mark svg.i { width: 20px; height: 20px; stroke-width: 2.25; }
+.chip.green .pkg .mark { opacity: 1; }
+.chip .nm { font: 600 13px/16px var(--font-text); color: var(--ink); white-space: nowrap; letter-spacing: -0.01em; }
+.chip.red .pkg::after { content: ""; position: absolute; top: 6px; right: 6px; width: 8px; height: 8px; border-radius: 50%; background: var(--coral); }
+.chip.current .pkg { border-width: 2.5px; border-color: var(--blue); }
+.chip.current .pkg::before { content: ""; position: absolute; top: 6px; left: 6px; width: 7px; height: 7px; border-radius: 50%; background: var(--blue); animation: pulse 2.4s var(--ease-in-out) infinite; }
+.reduce .chip.current .pkg::before { animation: none; }
+@keyframes pulse { 0%, 100% { opacity: 1; transform: scale(1); } 50% { opacity: .35; transform: scale(.7); } }
+.chip.builtin .pkg { background: repeating-linear-gradient(135deg, var(--sheet) 0 5px, var(--sunken) 5px 6px); border-style: dashed; }
+.builtin-row { display: flex; align-items: center; gap: 12px; margin-top: 26px; padding: 8px 0; color: var(--ink-2); font: 400 13px/18px var(--font-text); }
+.builtin-row .chip { width: 76px; }
+.stamp-in { animation: stamp 500ms var(--ease-out); }
+@keyframes stamp { 0% { transform: scale(1.12); opacity: 0; } 60% { opacity: 1; } 100% { transform: scale(1); } }
+
+/* Tab-Leiste */
+#tabbar { position: absolute; left: 0; right: 0; bottom: 0; height: 83px; padding-bottom: 34px; display: flex; background: color-mix(in srgb, var(--paper) 88%, transparent); backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px); border-top: .5px solid var(--rule); z-index: 20; transition: transform var(--t-sheet) var(--ease-out); }
+#tabbar.hidden { transform: translateY(100%); }
+#tabbar button { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; font: 500 10px/12px var(--font-text); color: var(--ink-3); }
+#tabbar button[aria-current="page"] { color: var(--blue); }
+#tabbar svg.i { width: 26px; height: 26px; }
+
+/* Listen (Ich, Lernen, Bauplan) */
+.list { margin: 8px 0 0; border-radius: var(--r-card); background: var(--sheet); overflow: hidden; }
+.row { display: flex; align-items: center; gap: 12px; min-height: 48px; padding: 10px 16px; width: 100%; text-align: left; position: relative; }
+.row + .row::before { content: ""; position: absolute; top: 0; left: 16px; right: 0; height: .5px; background: var(--rule); }
+.row .sub { font-size: 13px; line-height: 18px; color: var(--ink-2); }
+.row .end { margin-left: auto; color: var(--ink-3); display: flex; align-items: center; gap: 6px; font-size: 15px; }
+.row:active { background: var(--sunken); }
+.sec-h { margin: 26px 16px 6px; font: 400 13px/18px var(--font-text); color: var(--ink-2); text-transform: uppercase; letter-spacing: .04em; }
+.switch { width: 51px; height: 31px; border-radius: 16px; background: var(--rule); position: relative; flex: none; transition: background var(--t-ui); }
+.switch::after { content: ""; position: absolute; top: 2px; left: 2px; width: 27px; height: 27px; border-radius: 50%; background: #fff; box-shadow: 0 2px 4px rgba(0,0,0,.2); transition: transform var(--t-ui) var(--ease-out); }
+.switch[aria-checked="true"] { background: var(--blue); }
+.switch[aria-checked="true"]::after { transform: translateX(20px); }
+.seg { display: inline-flex; padding: 2px; border-radius: 9px; background: var(--sunken); }
+.seg button { min-width: 64px; height: 30px; padding: 0 12px; border-radius: 7px; font: 500 13px/1 var(--font-text); color: var(--ink-2); transition: background var(--t-ui), color var(--t-ui); }
+.seg button[aria-pressed="true"] { background: var(--sheet); color: var(--ink); box-shadow: 0 1px 3px rgba(0,0,0,.12); }
+
+.layer { display: flex; align-items: center; gap: 12px; padding: 8px 12px; min-height: 52px; border-radius: 12px; background: var(--sheet); margin-bottom: 6px; width: 100%; text-align: left; position: relative; overflow: hidden; }
+.layer .n { font: 600 15px/1 var(--font-mono); color: var(--ink-3); width: 24px; }
+.layer .t { font: 600 17px/22px var(--font-display); position: relative; }
+.layer .fill { position: absolute; inset: 0 auto 0 0; background: var(--blue-wash); }
+.layer .end { margin-left: auto; position: relative; font: 500 13px/1 var(--font-text); color: var(--ink-2); }
+.layer.now { border: 1.5px solid var(--blue); }
+
+.badges { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-top: 8px; }
+.badge { padding: 14px 8px; border-radius: var(--r-card); background: var(--sheet); text-align: center; font: 500 13px/17px var(--font-text); color: var(--ink-3); }
+.badge .seal { width: 52px; height: 52px; margin: 0 auto 8px; border-radius: 50%; border: 1.5px dashed var(--rule); display: grid; place-items: center; }
+.badge.earned { color: var(--ink); }
+.badge.earned .seal { border: 0; background: var(--gold); color: var(--sheet); }
+.streak { display: flex; align-items: baseline; gap: 8px; margin-top: 12px; }
+.streak b { font: 700 44px/1 var(--font-display); color: var(--gold); }
+.week { display: flex; gap: 6px; margin-top: 12px; }
+.week span { flex: 1; height: 34px; border-radius: 8px; background: var(--sunken); display: grid; place-items: center; font: 500 12px/1 var(--font-text); color: var(--ink-3); }
+.week span.on { background: var(--gold); color: var(--sheet); }
+.week span.bridge { background: transparent; border: 1.5px dashed var(--gold); color: var(--gold); }
+
+/* ---------- Werkbank ---------- */
+.wb .segrow { position: absolute; top: 103px; left: 0; right: 0; height: 44px; display: flex; justify-content: center; align-items: center; z-index: 4; transition: opacity var(--t-ui); }
+.wb .segrow .seg button { min-width: 110px; }
+.wb .work { position: absolute; top: 147px; left: 0; right: 0; bottom: 130px; transition: top var(--t-sheet) var(--ease-out), bottom var(--t-sheet) var(--ease-out); }
+.wb.focus .navbar, .wb.focus .segrow, .wb.focus .gtools { opacity: 0; pointer-events: none; }
+.wb.focus .sheet { transform: translateY(100%) !important; }
+
+/* Text-Editor */
+.editor { position: absolute; inset: 0; overflow: auto; background: var(--paper); }
+.editor::-webkit-scrollbar { display: none; }
+.fold { display: flex; align-items: center; gap: 6px; height: 36px; padding: 0 16px 0 10px; width: 100%; font: italic 400 15px/20px var(--font-display); color: var(--ink-3); }
+.fold .ln { width: 30px; text-align: right; font: 400 13px/1 var(--font-mono); font-style: normal; }
+.fold svg.i { width: 14px; height: 14px; transition: transform var(--t-ui); }
+.fold[aria-expanded="true"] svg.i { transform: rotate(90deg); }
+.foldbody { margin: 0 16px 6px 46px; font: italic 400 15px/22px var(--font-display); color: var(--ink-2); white-space: pre-wrap; }
+.code { position: relative; display: flex; font: 400 16px/24px var(--font-mono); min-height: calc(100% - 36px); }
+.gutter { width: 40px; flex: none; text-align: right; padding-right: 8px; color: var(--ink-3); font-size: 13px; }
+.gutter div { height: 24px; }
+.gutter div.err { color: var(--coral); font-weight: 700; }
+.codebox { position: relative; flex: 1; min-width: 0; }
+.codebox pre, .codebox textarea {
+  margin: 0; padding: 0 16px 120px 4px; font: inherit; tab-size: 4; white-space: pre; letter-spacing: 0;
+  border: 0; width: 100%; overflow: hidden;
+}
+.codebox pre { position: absolute; inset: 0; pointer-events: none; color: var(--ink); }
+.codebox textarea { position: relative; display: block; height: 100%; min-height: 100%; resize: none; background: transparent; color: transparent; caret-color: var(--blue); outline: none; -webkit-user-select: text; user-select: text; }
+.codebox textarea:focus-visible { outline: none; }
+.codebox textarea::selection { background: var(--blue-wash); color: transparent; }
+.tk-kw { font-weight: 600; }
+.tk-part { color: var(--blue); }
+.tk-num { color: var(--gold); }
+.tk-com { color: var(--ink-3); font-style: italic; }
+.tk-errw { text-decoration: underline wavy var(--coral); text-decoration-thickness: 1.5px; text-underline-offset: 4px; }
+.tk-sel { background: var(--marker); border-radius: 3px; }
+.masked { filter: blur(5px); }
+.mask-note { position: absolute; top: 4px; right: 12px; padding: 4px 10px; border-radius: 12px; background: var(--sunken); font: 500 12px/16px var(--font-text); color: var(--ink-2); }
+
+.margin-note {
+  position: absolute; right: 10px; max-width: 220px; padding: 8px 12px; border-radius: 10px;
+  background: var(--coral-wash); color: var(--coral); font: 400 15px/20px var(--font-text);
+  box-shadow: 0 4px 14px rgba(0,0,0,.08); animation: slidein 180ms var(--ease-out); z-index: 3; text-align: left;
+}
+.margin-note code { font: 600 14px/1 var(--font-mono); }
+.margin-note::before { content: ""; position: absolute; left: -18px; top: 12px; width: 18px; border-top: 1.5px dashed var(--coral); }
+@keyframes slidein { from { transform: translateX(24px); opacity: 0; } }
+
+/* Grafik */
+.graph { position: absolute; inset: 0; overflow: hidden; touch-action: none; background-color: var(--paper);
+  background-image: radial-gradient(circle, var(--rule) 1.1px, transparent 1.3px); background-size: 16px 16px; }
+.graph svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.graph .frame { fill: none; stroke: var(--ink-3); stroke-width: 1; stroke-dasharray: 2 4; }
+.graph .framelbl { font: italic 600 15px var(--font-display); fill: var(--ink-3); }
+.graph .part rect.body { fill: var(--sheet); stroke: var(--ink); stroke-width: 1.5; }
+.graph .part.sel rect.body { stroke: var(--blue); stroke-width: 2.5; }
+.graph .part text.pn { font: 600 13px var(--font-text); fill: var(--ink); text-anchor: middle; }
+.graph .part text.pl { font: 400 11px var(--font-mono); fill: var(--ink-2); }
+.graph .pin { fill: var(--sheet); stroke: var(--ink); stroke-width: 1.5; }
+.graph .pin.empty { stroke: var(--ink-3); stroke-dasharray: 2 2; }
+.graph .pin.armed { fill: var(--blue); stroke: var(--blue); }
+.graph .io circle { stroke-width: 2; }
+.graph .io text { font: 600 15px var(--font-mono); fill: var(--ink); }
+.graph .io .val { font: 600 11px var(--font-mono); fill: var(--on-blue); text-anchor: middle; dominant-baseline: central; pointer-events: none; }
+.graph .io .val0 { fill: var(--ink-2); }
+.graph path.wire { fill: none; stroke: var(--ink); stroke-width: 1.5; transition: stroke 160ms var(--ease-in-out), stroke-width 160ms var(--ease-in-out); }
+.graph path.wire.v0 { stroke: var(--signal-0); stroke-width: 1.5; }
+.graph path.wire.v1 { stroke: var(--signal-1); stroke-width: 3; }
+.graph path.wire.sel { stroke: var(--coral); stroke-dasharray: 5 4; }
+.graph path.hit { fill: none; stroke: transparent; stroke-width: 22; }
+.graph text.wname { font: 500 11px var(--font-mono); fill: var(--gold); paint-order: stroke; stroke: var(--paper); stroke-width: 4px; }
+.graph.stale svg { opacity: .35; filter: grayscale(1); }
+.graph .hint { position: absolute; left: 16px; right: 16px; bottom: 14px; text-align: center; font: italic 400 15px/20px var(--font-display); color: var(--ink-3); pointer-events: none; }
+.banner { position: absolute; left: 12px; right: 12px; top: 8px; z-index: 4; display: flex; gap: 10px; align-items: center; padding: 10px 12px; border-radius: 12px; background: var(--coral-wash); color: var(--coral); font: 400 15px/20px var(--font-text); }
+.banner button { margin-left: auto; min-height: 44px; padding: 0 10px; font-weight: 600; color: var(--coral); flex: none; }
+.gtools { position: absolute; left: 0; right: 0; bottom: 130px; height: 52px; display: flex; align-items: center; gap: 4px; padding: 0 12px; border-top: .5px solid var(--rule); background: var(--paper); z-index: 4; transition: opacity var(--t-ui); }
+.gtools .tb { height: 44px; min-width: 44px; padding: 0 10px; border-radius: 10px; display: inline-flex; align-items: center; gap: 6px; color: var(--blue); font: 500 15px/1 var(--font-text); }
+.gtools .tb:disabled { color: var(--ink-3); opacity: .5; }
+.gtools .tb.primary { background: var(--blue-wash); }
+.gtools .tb.danger { color: var(--coral); background: var(--coral-wash); }
+.gtools .sp { flex: 1; }
+.gtools .msg { font: 400 13px/18px var(--font-text); color: var(--ink-2); }
+
+/* Blatt */
+.sheet {
+  position: absolute; left: 0; right: 0; bottom: 0; height: 781px; z-index: 10;
+  background: var(--sheet); border-radius: var(--r-sheet) var(--r-sheet) 0 0; box-shadow: var(--shadow);
+  transition: transform var(--t-sheet) var(--ease-out); display: flex; flex-direction: column;
+}
+.sheet.dragging { transition: none; }
+.wb.kbd .sheet { transform: translateY(100%) !important; }
+.grab { height: 22px; flex: none; display: grid; place-items: center; touch-action: none; cursor: grab; }
+.grab::before { content: ""; width: 36px; height: 5px; border-radius: 3px; background: var(--rule); }
+.status { display: flex; align-items: center; gap: 10px; padding: 0 12px 0 20px; height: 60px; flex: none; touch-action: none; }
+.status .st { font: 400 15px/20px var(--font-text); color: var(--ink-2); flex: 1; min-width: 0; }
+.status .st b { font-weight: 600; color: var(--ink); }
+.status .st.ok b { color: var(--green); }
+.status .st.bad b, .status .st.err b { color: var(--coral); }
+.btn { height: 44px; padding: 0 18px; border-radius: 22px; display: inline-flex; align-items: center; justify-content: center; gap: 8px; font: 600 17px/1 var(--font-text); transition: transform var(--t-tap) var(--ease-out), opacity var(--t-tap); flex: none; }
+.btn:active { transform: scale(.96); }
+.btn.primary { background: var(--blue); color: var(--on-blue); }
+.btn.primary svg.i { width: 16px; height: 16px; fill: currentColor; stroke: none; }
+.btn.plain { color: var(--blue); }
+.btn.tinted { background: var(--blue-wash); color: var(--blue); }
+.btn.wide { width: 100%; }
+.tabs { display: flex; gap: 4px; padding: 6px 16px 10px; flex: none; }
+.tabs button { flex: 1; height: 36px; border-radius: 9px; font: 600 15px/1 var(--font-text); color: var(--ink-2); }
+.tabs button[aria-selected="true"] { background: var(--blue-wash); color: var(--blue); }
+.sheetbody { flex: 1; overflow-y: auto; padding: 4px 20px 120px; overscroll-behavior: contain; }
+.sheetbody::-webkit-scrollbar { display: none; }
+
+.spec { font: 400 17px/26px var(--font-display); margin: 4px 0 16px; text-wrap: pretty; }
+.h2 { font: 600 22px/28px var(--font-display); margin: 0 0 6px; letter-spacing: -0.01em; }
+.h3 { font: 600 13px/18px var(--font-text); letter-spacing: .06em; text-transform: uppercase; color: var(--ink-2); margin: 22px 0 8px; }
+.iface { display: flex; gap: 8px; flex-wrap: wrap; }
+.iface span { font: 500 15px/1 var(--font-mono); padding: 8px 10px; border-radius: 8px; background: var(--sunken); }
+.iface span b { font-family: var(--font-text); font-weight: 600; font-size: 12px; letter-spacing: .05em; color: var(--ink-2); margin-right: 6px; }
+table.tt { border-collapse: collapse; font: 500 15px/20px var(--font-mono); font-variant-numeric: tabular-nums; width: 100%; }
+table.tt th { font: 600 13px/18px var(--font-mono); color: var(--ink-2); text-align: center; padding: 6px 4px; border-bottom: 1.5px solid var(--ink); }
+table.tt th.sep, table.tt td.sep { border-left: 1.5px solid var(--rule); }
+table.tt td { text-align: center; padding: 7px 4px; border-bottom: .5px solid var(--rule); position: relative; }
+table.tt tr.write td { clip-path: inset(0 100% 0 0); animation: write 360ms var(--ease-out) forwards; }
+@keyframes write { to { clip-path: inset(0 0 0 0); } }
+.reduce table.tt tr.write td { animation: none; clip-path: none; }
+table.tt tr.run td { background: var(--marker); }
+table.tt tr.ok td { background: var(--green-wash); }
+table.tt tr.ok td.res { color: var(--green); }
+table.tt tr.bad td { background: var(--coral-wash); }
+table.tt tr.bad td.ist { color: var(--coral); font-weight: 700; }
+table.tt tr.bad { outline: 2px solid var(--coral); outline-offset: -2px; }
+table.tt tr.pending td { color: var(--ink-3); }
+table.tt tr[data-row] { cursor: pointer; }
+.soll { font: 500 11px/1 var(--font-text); color: var(--coral); display: block; margin-top: 2px; }
+.check { display: inline-block; width: 16px; height: 16px; vertical-align: -3px; }
+.check path { stroke-dasharray: 20; stroke-dashoffset: 20; animation: draw 300ms var(--ease-out) forwards; }
+@keyframes draw { to { stroke-dashoffset: 0; } }
+.explain { margin: 14px 0 0; padding: 12px 14px; border-radius: 12px; background: var(--coral-wash); color: var(--ink); font: 400 15px/21px var(--font-text); }
+.explain b { color: var(--coral); }
+.ctl { display: flex; gap: 8px; margin-top: 16px; flex-wrap: wrap; }
+.video { display: flex; gap: 12px; align-items: center; padding: 10px; border-radius: 12px; background: var(--sunken); width: 100%; text-align: left; }
+.video .thumb { width: 96px; height: 54px; border-radius: 8px; background: var(--ink); color: var(--paper); display: grid; place-items: center; flex: none; position: relative; overflow: hidden; }
+.video .thumb svg { width: 100%; height: 100%; }
+.video .t { font: 600 15px/20px var(--font-text); }
+.video .s { font: 400 13px/18px var(--font-text); color: var(--ink-2); }
+.video.missing .thumb { background: transparent; border: 1.5px dashed var(--ink-3); color: var(--ink-3); }
+.pinrow { display: flex; align-items: center; gap: 12px; min-height: 52px; border-bottom: .5px solid var(--rule); }
+.pinrow .pn { font: 600 17px/1 var(--font-mono); width: 48px; }
+.pinrow .pv { margin-left: auto; font: 600 17px/1 var(--font-mono); }
+.lamp { width: 30px; height: 30px; border-radius: 50%; border: 2px solid var(--ink); display: grid; place-items: center; font: 600 13px/1 var(--font-mono); transition: background var(--t-ui); }
+.lamp.on { background: var(--blue); border-color: var(--blue); color: var(--on-blue); }
+
+/* Tastaturzeile und Tastatur */
+#keyboard { position: absolute; left: 0; right: 0; bottom: 0; z-index: 30; background: var(--kbd); padding-bottom: 34px; transform: translateY(0); transition: transform var(--t-sheet) var(--ease-out); }
+#keyboard[hidden] { display: block !important; transform: translateY(110%); }
+.kbar { height: 48px; display: flex; align-items: center; background: var(--sunken); border-top: .5px solid var(--rule); color: var(--ink); }
+.kbar .fixed { flex: none; height: 44px; display: inline-flex; align-items: center; justify-content: center; gap: 4px; font: 600 13px/1 var(--font-text); color: var(--blue); }
+.kbar .part { width: 80px; border-right: .5px solid var(--rule); }
+.kbar .down { width: 52px; border-left: .5px solid var(--rule); position: relative; }
+.kbar .down::after { content: ""; position: absolute; right: 9px; bottom: 9px; width: 0; height: 0; border-left: 5px solid var(--blue); border-top: 3.5px solid transparent; border-bottom: 3.5px solid transparent; opacity: .7; }
+.kbar .strip { flex: 1; display: flex; overflow-x: auto; scroll-snap-type: x proximity; gap: 4px; padding: 0 6px; align-items: center; }
+.kbar .strip::-webkit-scrollbar { display: none; }
+.kbar .k { flex: none; min-width: 40px; height: 40px; padding: 0 8px; border-radius: 8px; background: var(--sheet); font: 500 17px/1 var(--font-mono); color: var(--ink); box-shadow: 0 1px 0 var(--rule); scroll-snap-align: start; }
+.kbar .k.name { font-size: 15px; color: var(--blue); }
+.kbar .k.act { color: var(--blue); font-family: var(--font-text); }
+.kbar .k.run { background: var(--blue); color: var(--on-blue); }
+.kbar .k svg.i { width: 18px; height: 18px; }
+.kbar .k.run svg.i { fill: currentColor; stroke: none; width: 14px; height: 14px; }
+.kbar .k:active { background: var(--blue-wash); }
+.kbar .div { flex: none; width: 1px; height: 26px; background: var(--rule); margin: 0 4px; }
+.keys { padding: 8px 3px 4px; display: grid; gap: 11px; }
+.keys .r { display: flex; justify-content: center; gap: 6px; }
+.keys button { height: 42px; flex: 0 1 33px; border-radius: 5px; background: var(--kbd-key); color: var(--kbd-ink); font: 400 22px/1 var(--font-text); box-shadow: 0 1px 0 rgba(0,0,0,.3); }
+.keys button.sp { flex: 0 1 44px; background: var(--kbd-key-2); font-size: 15px; }
+.keys button.space { flex: 1 1 auto; max-width: 190px; font-size: 15px; }
+.keys button.ret { flex: 0 1 88px; background: var(--kbd-key-2); font-size: 15px; }
+.keys button:active { background: var(--kbd-key-2); }
+
+/* Überlagerungen: Blätter, Menüs, Abschluss */
+.scrim { position: absolute; inset: 0; background: var(--scrim); z-index: 40; animation: fade var(--t-ui) var(--ease-out); }
+@keyframes fade { from { opacity: 0; } }
+.modal { position: absolute; left: 0; right: 0; bottom: 0; z-index: 41; background: var(--sheet); border-radius: var(--r-sheet) var(--r-sheet) 0 0; padding: 0 0 34px; box-shadow: var(--shadow); animation: rise var(--t-sheet) var(--ease-out); max-height: 760px; display: flex; flex-direction: column; }
+@keyframes rise { from { transform: translateY(100%); } }
+.reduce .modal { animation: fade 150ms; }
+.modal .mh { display: flex; align-items: center; padding: 4px 8px 4px 20px; min-height: 52px; }
+.modal .mh h2 { font: 600 17px/22px var(--font-text); margin: 0; flex: 1; }
+.modal .mb { overflow-y: auto; padding: 0 20px 16px; }
+.search { width: 100%; height: 40px; border-radius: 10px; border: 0; background: var(--sunken); padding: 0 12px; font: 400 17px var(--font-text); color: var(--ink); margin-bottom: 8px; outline: none; }
+.partrow { display: flex; align-items: center; gap: 10px; min-height: 52px; width: 100%; text-align: left; border-bottom: .5px solid var(--rule); }
+.partrow .nm { font: 600 15px/1 var(--font-text); width: 92px; display: flex; align-items: center; gap: 6px; flex: none; }
+.partrow .nm svg.i { width: 15px; height: 15px; color: var(--green); stroke-width: 2.4; }
+.partrow .sig { font: 400 13px/18px var(--font-mono); color: var(--ink-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.partrow:active { background: var(--sunken); }
+.fineprint { font: 400 13px/18px var(--font-text); color: var(--ink-2); margin: 10px 0 0; }
+.field { width: 100%; height: 48px; border: 1.5px solid var(--blue); border-radius: 10px; background: var(--paper); padding: 0 12px; font: 400 17px var(--font-mono); color: var(--ink); outline: none; }
+.menu { position: absolute; right: 12px; top: 100px; z-index: 41; width: 270px; border-radius: 14px; background: var(--sheet); box-shadow: var(--shadow-float); overflow: hidden; animation: pop 220ms var(--ease-out); transform-origin: top right; }
+@keyframes pop { from { transform: scale(.85); opacity: 0; } }
+.menu button { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 44px; padding: 0 16px; font: 400 17px/22px var(--font-text); text-align: left; }
+.menu button + button { border-top: .5px solid var(--rule); }
+.menu button.danger { color: var(--coral); }
+.menu button svg.i { margin-left: auto; width: 20px; height: 20px; color: var(--ink-2); }
+.menu button.danger svg.i { color: var(--coral); }
+.menu button:active { background: var(--sunken); }
+.toast { position: absolute; left: 50%; top: 66px; transform: translateX(-50%); z-index: 70; padding: 10px 16px; border-radius: 22px; background: var(--ink); color: var(--paper); font: 500 15px/20px var(--font-text); max-width: 340px; text-align: center; animation: drop 260ms var(--ease-out); pointer-events: none; }
+@keyframes drop { from { transform: translate(-50%, -12px); opacity: 0; } }
+.capsule { position: absolute; right: 16px; bottom: 44px; z-index: 12; display: flex; gap: 4px; padding: 4px; border-radius: 26px; background: var(--sheet); box-shadow: var(--shadow-float); }
+.capsule button { width: 44px; height: 44px; border-radius: 22px; display: grid; place-items: center; color: var(--blue); }
+.capsule button.run { background: var(--blue); color: var(--on-blue); }
+.capsule button.run svg.i { fill: currentColor; stroke: none; width: 16px; height: 16px; }
+.focuspill { position: absolute; left: 50%; top: 62px; transform: translateX(-50%); z-index: 12; padding: 8px 14px; border-radius: 18px; background: var(--sheet); box-shadow: var(--shadow-float); font: 600 15px/20px var(--font-text); }
+.focuspill.ok { color: var(--green); } .focuspill.bad { color: var(--coral); }
+
+.celebrate { position: absolute; inset: 0; z-index: 45; background: color-mix(in srgb, var(--paper) 94%, transparent); display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 40px 28px 60px; text-align: center; animation: fade 300ms var(--ease-out); }
+.celebrate .big { width: 200px; height: 140px; position: relative; margin-bottom: 26px; }
+.celebrate .big svg { position: absolute; inset: -40px; width: 280px; height: 220px; overflow: visible; }
+.celebrate h1 { font: 700 34px/40px var(--font-display); margin: 0 0 8px; letter-spacing: -0.02em; }
+.celebrate p { margin: 0; font: 400 17px/24px var(--font-text); color: var(--ink-2); }
+.celebrate p.next { margin-top: 18px; font: italic 400 17px/24px var(--font-display); color: var(--ink); }
+.celebrate .actions { margin-top: 36px; width: 100%; display: grid; gap: 6px; }
+.ray { stroke: var(--blue); stroke-width: 2; stroke-linecap: round; fill: none; stroke-dasharray: 40; stroke-dashoffset: 40; animation: ray 700ms var(--ease-out) forwards; }
+@keyframes ray { 40% { stroke-dashoffset: 0; opacity: 1; } 100% { stroke-dashoffset: -40; opacity: 0; } }
+.reduce .ray { display: none; }
+.stampchip { transform-origin: center; animation: stampchip 500ms var(--ease-out) both; }
+@keyframes stampchip { 0% { transform: scale(1.12); } 100% { transform: scale(1); } }
+.stampfill { transform: translateY(100%); animation: fillup 500ms 180ms var(--ease-in-out) forwards; }
+@keyframes fillup { to { transform: none; } }
+.stampchip, .stampfill { transform-box: fill-box; }
+.stamptext { opacity: 0; animation: appear 200ms 620ms forwards; }
+@keyframes appear { to { opacity: 1; } }
+.reduce .stampchip, .reduce .stampfill, .reduce .stamptext { animation: none; transform: none; opacity: 1; }
+.player { margin: 0 20px; aspect-ratio: 16 / 9; border-radius: 12px; background: #0d0f14; color: #eee; position: relative; display: grid; place-items: center; overflow: hidden; }
+.player .bar { position: absolute; left: 12px; right: 12px; bottom: 10px; height: 4px; border-radius: 2px; background: rgba(255,255,255,.25); }
+.player .bar i { display: block; height: 100%; width: 34%; border-radius: 2px; background: #fff; }
+
+/* Demo-Leiste neben dem Gerät */
+#demo { width: 260px; font: 400 14px/19px var(--font-text); color: #e8e6e1; }
+#demo h2 { font: 600 15px/20px var(--font-display); margin: 0 0 4px; color: #fff; }
+#demo p { margin: 0 0 12px; color: #a9adb6; font-size: 13px; }
+#demo button { display: block; width: 100%; text-align: left; padding: 9px 12px; margin: 0 0 6px; border-radius: 10px; background: #3a3e46; color: #f0eee9; font-size: 14px; }
+#demo button:hover { background: #474c55; }
+#demo .hap { margin-top: 14px; padding: 10px 12px; border-radius: 10px; border: 1px dashed #5d626c; color: #c9ccd3; font: 500 13px/18px var(--font-mono); }
+@media (max-width: 720px) { #demo { display: none; } }
+</style>
+</head>
+<body>
+<div id="stage">
+  <div id="device" data-theme="light">
+    <div class="statusbar" aria-hidden="true"><span class="time">9:41</span><span class="island"></span><span class="sys">
+      <svg width="18" height="12" viewBox="0 0 18 12"><rect x="0" y="8" width="3" height="4" rx="1"/><rect x="5" y="5.5" width="3" height="6.5" rx="1"/><rect x="10" y="3" width="3" height="9" rx="1"/><rect x="15" y="0" width="3" height="12" rx="1"/></svg>
+      <svg width="27" height="13" viewBox="0 0 27 13"><rect x=".5" y=".5" width="23" height="12" rx="3.5" fill="none" stroke="currentColor" opacity=".4"/><rect x="2" y="2" width="18" height="9" rx="2"/><rect x="25" y="4.5" width="1.6" height="4" rx=".8" opacity=".4"/></svg></span></div>
+    <main id="screens"></main>
+    <nav id="tabbar" aria-label="Bereiche"></nav>
+    <div id="overlays"></div>
+    <div id="keyboard" hidden></div>
+    <div class="homebar" aria-hidden="true"></div>
+  </div>
+  <aside id="demo" aria-label="Prototyp-Szenarien"></aside>
+</div>
+<script>
+"use strict";
+(() => {
+  /* ===================== Hilfen ===================== */
+  const D = document.getElementById("device");
+  const $ = (s, r = document) => r.querySelector(s);
+  const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+  const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+  const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+  const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+  const code = (s) => esc(s).replace(/`([^`]+)`/g, "<code>$1</code>");
+
+  const ICONS = {
+    chevL: '<path d="M15 5l-7 7 7 7"/>',
+    chevR: '<path d="M9 5l7 7-7 7"/>',
+    expand: '<path d="M14 4h6v6M10 20H4v-6M20 4l-7 7M4 20l7-7"/>',
+    collapse: '<path d="M20 10h-6V4M4 14h6v6M14 10l6-6M10 14l-6 6"/>',
+    more: '<circle cx="5" cy="12" r="1.4" fill="currentColor"/><circle cx="12" cy="12" r="1.4" fill="currentColor"/><circle cx="19" cy="12" r="1.4" fill="currentColor"/>',
+    play: '<path d="M7 4.5v15l13-7.5z"/>',
+    check: '<path d="M5 12.5l4.5 4.5L19 7"/>',
+    undo: '<path d="M9 13L4 8l5-5"/><path d="M4 8h10a6 6 0 010 12h-3"/>',
+    redo: '<path d="M15 13l5-5-5-5"/><path d="M20 8H10a6 6 0 000 12h3"/>',
+    indent: '<path d="M3 12h12M11 7l5 5-5 5M20 5v14"/>',
+    kbdDown: '<rect x="2.5" y="3.5" width="19" height="11" rx="2"/><path d="M6.5 7.5h1M11.5 7.5h1M16.5 7.5h1M7 11h10M9 18l3 2.5 3-2.5"/>',
+    plus: '<path d="M12 5v14M5 12h14"/>',
+    chip: '<rect x="6" y="6" width="12" height="12" rx="2"/><path d="M9.5 2.5V6M14.5 2.5V6M9.5 18v3.5M14.5 18v3.5M2.5 9.5H6M2.5 14.5H6M18 9.5h3.5M18 14.5h3.5"/>',
+    book: '<path d="M12 6.5C10 5 7 4.5 3.5 5v13.5c3.5-.5 6.5 0 8.5 1.5 2-1.5 5-2 8.5-1.5V5C17 4.5 14 5 12 6.5zM12 6.5V20"/>',
+    person: '<circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/>',
+    flame: '<path d="M12 3c1 3.5 5 5.5 5 10a5 5 0 01-10 0c0-2.5 1.5-4 2.5-5 .3 1.8 1.2 2.8 2.5 3-.8-3 0-5.5 0-8z"/>',
+    trash: '<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/>',
+    copy: '<rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a1 1 0 00-1-1H5a1 1 0 00-1 1v10a1 1 0 001 1h3"/>',
+    text: '<path d="M4 6h16M4 12h10M4 18h13"/>',
+    graph: '<circle cx="5" cy="7" r="2"/><circle cx="5" cy="17" r="2"/><rect x="12" y="8" width="8" height="8" rx="1.5"/><path d="M7 7h2a2 2 0 012 2v1h1M7 17h2a2 2 0 002-2v-1h1"/>',
+    step: '<path d="M5 5v14M9 5l10 7-10 7z"/>',
+    restart: '<path d="M4 4v5h5"/><path d="M4.6 9A8 8 0 1112 20"/>',
+    video: '<rect x="3" y="5" width="13" height="14" rx="2"/><path d="M16 10l5-3v10l-5-3"/>',
+    flask: '<path d="M9 3h6M10 3v6l-5.5 9.5A2 2 0 006.2 21h11.6a2 2 0 001.7-2.5L14 9V3M7.5 15h9"/>',
+    share: '<path d="M12 3v12M7 8l5-5 5 5M5 13v6a2 2 0 002 2h10a2 2 0 002-2v-6"/>',
+    seal: '<circle cx="12" cy="10" r="6"/><path d="M9 15.5L8 21l4-2 4 2-1-5.5"/>',
+    cloud: '<path d="M7 18a4.5 4.5 0 01-.5-9A6 6 0 0118 8.5a4.5 4.5 0 01-.5 9.5z"/>',
+    globe: '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.5 3.5 5.5 3.5 9s-1 6.5-3.5 9c-2.5-2.5-3.5-5.5-3.5-9s1-6.5 3.5-9z"/>',
+    tool: '<path d="M14.5 6.5a4 4 0 005 5L13 18a2.1 2.1 0 01-3-3z"/><path d="M14.5 6.5L17 4l3 3-2.5 2.5"/>',
+  };
+  const ic = (n) => `<svg class="i" viewBox="0 0 24 24" aria-hidden="true">${ICONS[n]}</svg>`;
+
+  /* ===================== Daten (gefälscht, keine Lösung) ===================== */
+  const FIRST_LINE = 9;
+  const HEADER = [
+    "// This file is part of www.nand2tetris.org",
+    '// and the book "The Elements of Computing Systems"',
+    "// by Nisan and Schocken, MIT Press.",
+    "// File name: projects/1/Xor.hdl",
+    "/**",
+    " * Exclusive-or gate:",
+    " * if ((a and not b) or (b and not a)) out = 1, else out = 0",
+    " */",
+  ].join("\n");
+  const PLACEHOLDER = "    //// Replace this comment with your code.";
+  const TEMPLATE = `CHIP Xor {\n    IN a, b;\n    OUT out;\n\n    PARTS:\n${PLACEHOLDER}\n}`;
+  const RED_CODE = TEMPLATE.replace(PLACEHOLDER, "    Nand(a=a, b=b, out=out);");
+  const SYNTAX_CODE = TEMPLATE.replace(PLACEHOLDER, "    Nand(a=a, b=b, out=out)");
+  const ROWS = [
+    [0, 0, 0],
+    [0, 1, 1],
+    [1, 0, 1],
+    [1, 1, 0],
+  ];
+
+  const P = (ins, outs, fn, bus = false) => ({ ins, outs, fn, bus });
+  const PARTS = {
+    Nand: P(["a", "b"], ["out"], (v) => ({ out: v.a & v.b ? 0 : 1 })),
+    Not: P(["in"], ["out"], (v) => ({ out: v.in ? 0 : 1 })),
+    And: P(["a", "b"], ["out"], (v) => ({ out: v.a & v.b })),
+    Or: P(["a", "b"], ["out"], (v) => ({ out: v.a | v.b })),
+    Mux: P(["a", "b", "sel"], ["out"], (v) => ({ out: v.sel ? v.b : v.a })),
+    DMux: P(["in", "sel"], ["a", "b"], (v) => ({ a: v.sel ? 0 : v.in, b: v.sel ? v.in : 0 })),
+    Not16: P(["in"], ["out"], null, true),
+    And16: P(["a", "b"], ["out"], null, true),
+    Or16: P(["a", "b"], ["out"], null, true),
+    Mux16: P(["a", "b", "sel"], ["out"], null, true),
+    Or8Way: P(["in"], ["out"], null, true),
+    Mux4Way16: P(["a", "b", "c", "d", "sel"], ["out"], null, true),
+    Mux8Way16: P(["a", "b", "c", "d", "e", "f", "g", "h", "sel"], ["out"], null, true),
+    DMux4Way: P(["in", "sel"], ["a", "b", "c", "d"], null, true),
+    DMux8Way: P(["in", "sel"], ["a", "b", "c", "d", "e", "f", "g", "h"], null, true),
+  };
+  const COURSE = ["Not", "And", "Or", "Xor", "Mux", "DMux", "Not16", "And16", "Or16", "Mux16", "Or8Way", "Mux4Way16", "Mux8Way16", "DMux4Way", "DMux8Way"];
+  const GROUPS = [
+    ["Grundgatter", ["Not", "And", "Or", "Xor"]],
+    ["Weichen", ["Mux", "DMux"]],
+    ["16 Bit", ["Not16", "And16", "Or16", "Mux16"]],
+    ["Mehrweg", ["Or8Way", "Mux4Way16", "Mux8Way16", "DMux4Way", "DMux8Way"]],
+  ];
+  const CHAPTERS = ["Boolesche Logik", "Boolesche Arithmetik", "Speicher", "Maschinensprache", "Rechnerarchitektur", "Assembler", "VM: Stapel", "VM: Programmfluss", "Hochsprache Jack", "Compiler: Syntax", "Compiler: Code", "Betriebssystem"];
+  const PKG = { Xor: [2, 1] };
+  const sig = (n) => `${n}(${[...PARTS[n].ins, ...PARTS[n].outs].map((p) => `${p}= `).join(", ")});`;
+
+  /* ===================== Zustand ===================== */
+  const freshStatus = () => Object.fromEntries(COURSE.map((c) => [c, ["Not", "And", "Or"].includes(c) ? "green" : "open"]));
+  const S = {
+    theme: "light",
+    themePref: "light",
+    reduce: matchMedia("(prefers-reduced-motion: reduce)").matches,
+    haptics: true,
+    tab: "bauen",
+    stack: ["bauplan", "platine"],
+    status: freshStatus(),
+    current: "Xor",
+    streak: 3,
+    note: null,
+    code: TEMPLATE,
+    hist: [],
+    fut: [],
+    lastPush: 0,
+    view: "text",
+    detent: "small",
+    sheetTab: "auftrag",
+    kbd: false,
+    focusMode: false,
+    pins: { a: 0, b: 0 },
+    test: { state: "idle", rows: [null, null, null, null] },
+    diag: null,
+    fakeGreen: false,
+    video: true,
+    celebrated: false,
+    runs: 0,
+    foldOpen: false,
+    pos: {},
+    vp: null,
+    armed: null,
+    selWire: null,
+    selPart: null,
+    wroteTable: false,
+    flashLine: null,
+    shift: false,
+    page: "abc",
+    stampChip: null,
+    scale: 1,
+  };
+
+  /* ===================== HDL: Lexer, Parser, Prüfung, Auswertung ===================== */
+  function lex(src) {
+    const T = [];
+    const re = /\/\/[^\n]*|\/\*[\s\S]*?(?:\*\/|$)|\n|[ \t\r]+|[A-Za-z_]\w*|\d+|\.\.|[\s\S]/g;
+    let m;
+    let line = 1;
+    let ls = 0;
+    while ((m = re.exec(src))) {
+      const v = m[0];
+      const col = m.index - ls;
+      if (v === "\n") {
+        line++;
+        ls = m.index + 1;
+        continue;
+      }
+      if (/^[ \t\r]/.test(v) || v.startsWith("//")) continue;
+      if (v.startsWith("/*")) {
+        const n = v.split("\n").length - 1;
+        if (n) {
+          line += n;
+          ls = m.index + v.lastIndexOf("\n") + 1;
+        }
+        continue;
+      }
+      T.push({ t: /^[A-Za-z_]/.test(v) ? "id" : /^\d/.test(v) ? "num" : "sym", v, line, col });
+    }
+    T.push({ t: "eof", v: "", line, col: src.length - ls });
+    return T;
+  }
+
+  function parse(src) {
+    const T = lex(src);
+    let k = 0;
+    const peek = () => T[k];
+    const next = () => T[k++];
+    const fail = (msg, tok = T[k]) => {
+      throw { msg, line: tok.line, col: tok.col, len: Math.max(1, tok.v.length) };
+    };
+    const show = (t) => (t.t === "eof" ? "das Dateiende" : `\`${t.v}\``);
+    const expect = (v) => {
+      if (peek().v === v) return next();
+      if (v === ";") {
+        const p = T[k - 1];
+        throw { msg: "Hier fehlt ein `;`.", line: p.line, col: p.col + p.v.length, len: 1 };
+      }
+      fail(`Hier gehört \`${v}\` hin, nicht ${show(peek())}.`);
+    };
+    const ident = (what) => {
+      if (peek().t !== "id") fail(`Hier erwarte ich ${what}, nicht ${show(peek())}.`);
+      return next();
+    };
+    const sub = () => {
+      if (peek().v !== "[") return null;
+      const s = next();
+      if (next().t !== "num") fail("In eckigen Klammern steht eine Zahl.", T[k - 1]);
+      if (peek().v === "..") {
+        next();
+        if (next().t !== "num") fail("Nach `..` steht eine Zahl.", T[k - 1]);
+      }
+      expect("]");
+      return s;
+    };
+    const pinList = (kw) => {
+      if (peek().v !== kw) fail(`Hier erwarte ich \`${kw}\`.`);
+      next();
+      const pins = [];
+      do {
+        const id = ident("einen Pin-Namen");
+        pins.push({ name: id.v, tok: id, sub: sub() });
+      } while (peek().v === "," && next());
+      expect(";");
+      return pins;
+    };
+    try {
+      if (peek().v !== "CHIP") fail("Eine Chip-Datei beginnt mit `CHIP`.");
+      next();
+      const name = ident("den Chipnamen");
+      expect("{");
+      const ins = pinList("IN");
+      const outs = pinList("OUT");
+      if (peek().v !== "PARTS") fail("Hier erwarte ich `PARTS:`.");
+      next();
+      expect(":");
+      const parts = [];
+      while (peek().t === "id") {
+        const nt = next();
+        expect("(");
+        if (peek().v === ")") fail("Zwischen die Klammern gehören die Pins.");
+        const conns = [];
+        do {
+          const pt = ident("einen Pin-Namen");
+          const ps = sub();
+          expect("=");
+          let rhs = null;
+          let rtok = null;
+          let rs = null;
+          if (peek().t === "id") {
+            rtok = next();
+            rhs = rtok.v;
+            rs = sub();
+          } else if (peek().v !== "," && peek().v !== ")") fail(`Nach \`=\` kommt ein Name, nicht ${show(peek())}.`);
+          conns.push({ pin: pt.v, tok: pt, rhs, rtok, sub: ps || rs });
+        } while (peek().v === "," && next());
+        expect(")");
+        expect(";");
+        parts.push({ name: nt.v, tok: nt, conns });
+      }
+      if (peek().t === "eof") fail("Am Ende fehlt die schließende `}`.", T[k - 1]);
+      if (peek().v !== "}") fail(`Hier erwarte ich ein Bauteil oder \`}\`, nicht ${show(peek())}.`);
+      next();
+      if (peek().t !== "eof") fail("Nach der schließenden `}` kommt nichts mehr.");
+      return { chip: { name: name.v, ins, outs, parts } };
+    } catch (e) {
+      if (e && e.msg) return { error: e };
+      throw e;
+    }
+  }
+
+  // Reihenfolge und Tiefe, nachsichtig: auch für Graphen mit Fehlern
+  function topo(chip) {
+    const writers = new Map();
+    chip.parts.forEach((part, i) => {
+      const def = PARTS[part.name];
+      if (!def) return;
+      for (const c of part.conns) if (c.rhs && def.outs.includes(c.pin) && !writers.has(c.rhs)) writers.set(c.rhs, { part: i, pin: c.pin, line: c.rtok.line });
+    });
+    const deps = chip.parts.map((part) => {
+      const def = PARTS[part.name];
+      if (!def) return [];
+      return part.conns.filter((c) => c.rhs && def.ins.includes(c.pin) && writers.has(c.rhs)).map((c) => writers.get(c.rhs).part);
+    });
+    const n = chip.parts.length;
+    const depth = Array(n).fill(0);
+    const mark = Array(n).fill(0);
+    const order = [];
+    let loopAt = null;
+    const visit = (i) => {
+      if (mark[i] === 2) return depth[i];
+      if (mark[i] === 1) {
+        if (loopAt === null) loopAt = i;
+        return 0;
+      }
+      mark[i] = 1;
+      let d = 0;
+      for (const j of deps[i]) d = Math.max(d, visit(j));
+      mark[i] = 2;
+      depth[i] = d + 1;
+      order.push(i);
+      return depth[i];
+    };
+    for (let i = 0; i < n; i++) visit(i);
+    return { writers, deps, depth, order, loopAt };
+  }
+
+  function check(chip) {
+    const err = (msg, tok) => ({ msg, line: tok.line, col: tok.col, len: Math.max(1, tok.v.length) });
+    const ins = new Set(chip.ins.map((p) => p.name));
+    const outs = new Set(chip.outs.map((p) => p.name));
+    for (const p of [...chip.ins, ...chip.outs]) if (p.sub) return { error: err("Im Prototyp gibt es nur 1-Bit-Pins.", p.tok) };
+    const writers = new Map();
+    const reads = [];
+    const empties = [];
+    for (const part of chip.parts) {
+      const def = PARTS[part.name];
+      if (!def) return { error: err(part.name === chip.name ? `${chip.name} kann sich nicht selbst enthalten.` : `Ein Bauteil \`${part.name}\` gibt es nicht. Groß- und Kleinschreibung zählt.`, part.tok) };
+      if (def.bus) return { error: err(`Im Prototyp rechnen nur 1-Bit-Bausteine. ${part.name} kommt später im Kapitel.`, part.tok) };
+      const seen = new Set();
+      for (const c of part.conns) {
+        if (c.sub) return { error: err("Im Prototyp gibt es nur 1-Bit-Leitungen.", c.tok) };
+        const isIn = def.ins.includes(c.pin);
+        const isOut = def.outs.includes(c.pin);
+        if (!isIn && !isOut) return { error: err(`${part.name} hat keinen Pin \`${c.pin}\`. Es hat ${[...def.ins, ...def.outs].join(", ")}.`, c.tok) };
+        if (isIn && seen.has(c.pin)) return { error: err(`Pin \`${c.pin}\` steht doppelt.`, c.tok) };
+        seen.add(c.pin);
+        if (c.rhs === null) {
+          if (isIn) empties.push(err(`Pin \`${c.pin}\` von ${part.name} ist noch leer.`, c.tok));
+          continue;
+        }
+        if (isIn) {
+          if (outs.has(c.rhs)) return { error: err(`\`${c.rhs}\` ist ein Ausgang des Chips. Lesen kann man ihn nicht; nimm eine eigene Leitung.`, c.rtok) };
+          if (!ins.has(c.rhs) && c.rhs !== "true" && c.rhs !== "false") reads.push(c);
+        } else {
+          if (ins.has(c.rhs)) return { error: err(`\`${c.rhs}\` ist ein Eingang des Chips. Eingänge kann man lesen, nicht beschreiben.`, c.rtok) };
+          if (c.rhs === "true" || c.rhs === "false") return { error: err(`\`${c.rhs}\` ist eine Konstante. Beschreiben kann man sie nicht.`, c.rtok) };
+          if (writers.has(c.rhs)) return { error: err(`\`${c.rhs}\` bekommt schon in Zeile ${writers.get(c.rhs) + FIRST_LINE - 1} ein Signal. Jede Leitung hat genau eine Quelle.`, c.rtok) };
+          writers.set(c.rhs, c.rtok.line);
+        }
+      }
+      for (const pin of def.ins) if (!seen.has(pin)) empties.push(err(`Pin \`${pin}\` von ${part.name} ist nicht verbunden.`, part.tok));
+    }
+    for (const c of reads) if (!writers.has(c.rhs)) return { error: err(`\`${c.rhs}\` wird gelesen, aber nirgends geschrieben.`, c.rtok) };
+    const t = topo(chip);
+    if (t.loopAt !== null) return { error: err("Hier entsteht eine Schleife. Kapitel 1 kommt ohne Rückkopplung aus.", chip.parts[t.loopAt].tok) };
+    return { empties, topo: t };
+  }
+
+  function evaluate(chip, t, inp) {
+    const v = { true: 1, false: 0, ...inp };
+    for (const i of t.order) {
+      const part = chip.parts[i];
+      const def = PARTS[part.name];
+      const a = {};
+      for (const pin of def.ins) {
+        const c = part.conns.find((x) => x.pin === pin);
+        a[pin] = c && c.rhs != null ? (v[c.rhs] ?? 0) : 0;
+      }
+      const r = def.fn(a);
+      for (const c of part.conns) if (def.outs.includes(c.pin) && c.rhs) v[c.rhs] = r[c.pin];
+    }
+    for (const o of chip.outs) v[o.name] = v[o.name] ?? 0;
+    return v;
+  }
+
+  let cache = { src: null };
+  function analyze(src = S.code) {
+    if (cache.src === src) return cache;
+    const p = parse(src);
+    const r = { src, chip: p.chip || null, syntax: p.error || null, error: p.error || null, empties: [], topo: null };
+    if (p.chip) {
+      const c = check(p.chip);
+      r.error = c.error || null;
+      r.empties = c.empties || [];
+      r.topo = c.topo || topo(p.chip);
+      r.ok = !c.error;
+    }
+    cache = r;
+    return r;
+  }
+  const values = () => {
+    const a = analyze();
+    return a.ok ? evaluate(a.chip, a.topo, S.pins) : null;
+  };
+
+  /* ===================== Haptik, Toast ===================== */
+  function haptic(kind) {
+    if (!S.haptics) return;
+    const h = $("#demo .hap");
+    if (h) h.textContent = `Letzte Haptik: ${kind}`;
+    const n = $("#ich-hap");
+    if (n) n.textContent = kind;
+  }
+  let toastT;
+  function toast(msg) {
+    $$(".toast", D).forEach((t) => t.remove());
+    const t = document.createElement("div");
+    t.className = "toast";
+    t.setAttribute("role", "status");
+    t.innerHTML = code(msg);
+    D.append(t);
+    clearTimeout(toastT);
+    toastT = setTimeout(() => t.remove(), 2600);
+  }
+
+  /* ===================== Navigation ===================== */
+  const currentScreen = () => (S.tab === "bauen" ? S.stack[S.stack.length - 1] : S.tab);
+  function makeScreen(name) {
+    const el = document.createElement("section");
+    el.className = `screen ${name === "werkbank" ? "wb" : ""}`;
+    el.dataset.screen = name;
+    el.innerHTML = SCREENS[name]();
+    return el;
+  }
+  function mount(el) {
+    const name = el.dataset.screen;
+    if (name === "werkbank") mountWerkbank(el);
+    if (name === "platine" && S.stampChip) {
+      const c = $(`[data-chip="${S.stampChip}"]`, el);
+      S.stampChip = null;
+      if (c) {
+        c.classList.remove("green");
+        requestAnimationFrame(() => requestAnimationFrame(() => c.classList.add("green", "stamp-in")));
+      }
+    }
+  }
+  function renderRoot() {
+    const scr = $("#screens");
+    scr.innerHTML = "";
+    const el = makeScreen(currentScreen());
+    scr.append(el);
+    mount(el);
+    renderTabbar();
+  }
+  function push(name) {
+    S.stack.push(name);
+    const scr = $("#screens");
+    const old = scr.lastElementChild;
+    const el = makeScreen(name);
+    el.classList.add("enter");
+    scr.append(el);
+    mount(el);
+    el.offsetWidth;
+    el.classList.remove("enter");
+    old?.classList.add("below");
+    setTimeout(() => old?.remove(), 420);
+    renderTabbar();
+  }
+  function pop() {
+    leaveWerkbank();
+    S.stack.pop();
+    const scr = $("#screens");
+    const old = scr.lastElementChild;
+    const el = makeScreen(S.stack[S.stack.length - 1]);
+    el.classList.add("below");
+    scr.insertBefore(el, old);
+    mount(el);
+    el.offsetWidth;
+    el.classList.remove("below");
+    old.classList.add("enter");
+    setTimeout(() => old.remove(), 420);
+    renderTabbar();
+  }
+  function leaveWerkbank() {
+    S.kbd = false;
+    S.focusMode = false;
+    $("#keyboard").hidden = true;
+    closeOverlay();
+  }
+  function renderTabbar() {
+    const tb = $("#tabbar");
+    const tabs = [
+      ["bauen", "Bauen", "chip"],
+      ["lernen", "Lernen", "book"],
+      ["ich", "Ich", "person"],
+    ];
+    tb.innerHTML = tabs.map(([k, l, i]) => `<button data-act="tab" data-tab="${k}" ${S.tab === k ? 'aria-current="page"' : ""}>${ic(i)}<span>${l}</span></button>`).join("");
+    tb.classList.toggle("hidden", currentScreen() === "werkbank");
+  }
+
+  /* ===================== Bildschirme ===================== */
+  const doneCount = () => COURSE.filter((c) => S.status[c] === "green").length;
+  const nextChip = () => {
+    if (S.status[S.current] !== "green") return S.current;
+    return COURSE.find((c) => S.status[c] !== "green") || null;
+  };
+
+  function chipEl(n) {
+    const def = PARTS[n];
+    const [ni, no] = PKG[n] || [Math.min(def.ins.length, 4), Math.min(def.outs.length, 4)];
+    const bus = def?.bus ? " bus" : "";
+    const pins = [];
+    for (let k = 0; k < ni; k++) pins.push(`<i class="l${bus}" style="top:${((k + 1) / (ni + 1)) * 100}%"></i>`);
+    for (let k = 0; k < no; k++) pins.push(`<i class="r${bus}" style="top:${((k + 1) / (no + 1)) * 100}%"></i>`);
+    const st = S.status[n];
+    const cur = nextChip() === n ? " current" : "";
+    const label = { green: "fertig", red: "Test weicht ab", open: "offen" }[st];
+    return `<button class="chip ${st}${cur}" data-act="open" data-chip="${n}" aria-label="${n}, ${label}${cur ? ", als Nächstes" : ""}"><span class="pkg"><span class="ink"></span><span class="pins">${pins.join("")}</span><span class="mark">${ic("check")}</span></span><span class="nm">${n}</span></button>`;
+  }
+
+  function noteHTML() {
+    const notes = {
+      first: ["Hier baust du einen Computer aus einem einzigen Baustein: Nand.", "Alles ist offen. Die Reihenfolge ist ein Vorschlag, kein Zwang."],
+      back: ["Willkommen zurück.", "Deine Serie fängt neu an. Deine Chips sind alle noch da."],
+      done: ["Kapitel 1 ist komplett.", "Im Bauplan wartet Kapitel 2: Boolesche Arithmetik."],
+    };
+    const n = notes[S.note];
+    if (!n) return "";
+    return `<div class="note-card"><p>${n[0]}</p><p>${n[1]}</p><button class="x" data-act="dismissNote" aria-label="Hinweis schließen">${ic("plus").replace("<path", '<path transform="rotate(45 12 12)"')}</button></div>`;
+  }
+
+  const SCREENS = {
+    bauplan() {
+      const done = doneCount();
+      const layers = CHAPTERS.map((t, i) => [i + 1, t])
+        .reverse()
+        .map(([n, t]) => {
+          const isOne = n === 1;
+          const fill = isOne ? (done / 15) * 100 : 0;
+          return `<button class="layer ${isOne ? "now" : ""}" data-act="chapter" data-n="${n}"><span class="fill" style="width:${fill}%"></span><span class="n" style="position:relative">${String(n).padStart(2, "0")}</span><span class="t">${t}</span><span class="end">${isOne ? `${done}/15` : "offen"}</span></button>`;
+        })
+        .join("");
+      return `<div class="scroll" style="top:59px">
+        <h1 class="largetitle" style="margin-top:8px">Bauplan</h1>
+        <p class="overline">Vom Nand-Gatter bis zum Betriebssystem, Schicht für Schicht.</p>
+        <div style="margin-top:20px">${layers}
+          <div class="layer" style="background:repeating-linear-gradient(135deg,var(--sheet) 0 5px,var(--sunken) 5px 6px)"><span class="n">00</span><span class="t">Nand</span><span class="end">eingebaut</span></div>
+        </div>
+        <h2 class="sec-h">Werkzeugkasten</h2>
+        <div class="list">
+          <button class="row" data-act="soon">${ic("tool")}<span>CPU-Emulator<div class="sub">Fertige Programme ausprobieren</div></span><span class="end">${ic("chevR")}</span></button>
+          <button class="row" data-act="soon">${ic("tool")}<span>Assembler<div class="sub">Ab Kapitel 6</div></span><span class="end">${ic("chevR")}</span></button>
+          <button class="row" data-act="soon">${ic("tool")}<span>VM-Emulator<div class="sub">Ab Kapitel 7</div></span><span class="end">${ic("chevR")}</span></button>
+        </div></div>`;
+    },
+    platine() {
+      const nx = nextChip();
+      const groups = GROUPS.map(([g, cs]) => `<h2 class="group-h">${g}</h2><div class="chips ${cs.length === 5 ? "wide" : ""}">${cs.map(chipEl).join("")}</div>`).join("");
+      const cont = nx
+        ? `<button class="continue" data-act="open" data-chip="${nx}"><span><span class="lbl">Weiter mit</span><br><span class="name">${nx}</span></span><span class="go">${ic("play")}</span></button>`
+        : `<button class="continue" data-act="soon"><span><span class="lbl">Weiter mit Kapitel 2</span><br><span class="name">HalfAdder</span></span><span class="go">${ic("play")}</span></button>`;
+      const streak = S.streak > 0 ? `<span class="flame">${ic("flame")} ${S.streak} ${S.streak === 1 ? "Tag" : "Tage"}</span>` : `<span>neue Serie</span>`;
+      return `<div class="navbar"><button class="navbtn text" data-act="back">${ic("chevL")}Bauplan</button></div>
+        <div class="scroll" style="top:103px">
+          <p class="overline">Kapitel 1</p>
+          <h1 class="largetitle">Boolesche Logik</h1>
+          <p class="meta">${doneCount()} von 15 gebaut · ${streak}</p>
+          ${noteHTML()}
+          ${cont}
+          ${groups}
+          <div class="builtin-row"><span class="chip builtin" role="button" tabindex="0" data-act="tryNand" aria-label="Nand, eingebaut"><span class="pkg"><span class="pins"><i class="l" style="top:33%"></i><i class="l" style="top:67%"></i><i class="r" style="top:50%"></i></span></span><span class="nm">Nand</span></span><span>Eingebaut. Darauf baut alles auf. Antippen zum Ausprobieren.</span></div>
+        </div>`;
+    },
+    werkbank() {
+      return `<div class="navbar"><button class="navbtn text" data-act="back">${ic("chevL")}Kapitel 1</button><div class="title">Xor</div>
+          <div class="right"><button class="navbtn" data-act="focus" aria-label="Vollbild">${ic("expand")}</button><button class="navbtn" data-act="menu" aria-label="Mehr">${ic("more")}</button></div></div>
+        <div class="segrow"><div class="seg" role="group" aria-label="Ansicht"><button data-act="view" data-v="text">Text</button><button data-act="view" data-v="graph">Schaltplan</button></div></div>
+        <div class="work">
+          <div class="editor">
+            <button class="fold" data-act="fold" aria-expanded="false"><span class="ln">1–8</span>${ic("chevR")}<span>Kopfkommentar: Exclusive-or gate</span></button>
+            <div class="foldbody" hidden>${esc(HEADER)}</div>
+            <div class="code"><div class="gutter" aria-hidden="true"></div><div class="codebox"><pre aria-hidden="true"></pre><textarea id="ta" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off" inputmode="none" enterkeyhint="enter" aria-label="HDL-Text von Xor"></textarea></div></div>
+          </div>
+          <div class="graph" hidden><svg role="img" aria-label="Schaltplan von Xor"><g id="vp"></g></svg><div class="banner" hidden></div><div class="hint" hidden></div></div>
+        </div>
+        <div class="gtools"></div>
+        <div class="sheet" role="region" aria-label="Auftrag und Test">
+          <div class="grab" data-drag="sheet" aria-label="Blatt ziehen"></div>
+          <div class="status" data-drag="sheet"><div class="st" aria-live="polite"></div><button class="btn primary" data-act="test">${ic("play")}Testen</button></div>
+          <div class="tabs" role="tablist"><button role="tab" data-act="stab" data-t="auftrag">Auftrag</button><button role="tab" data-act="stab" data-t="test">Test</button><button role="tab" data-act="stab" data-t="pins">Pins</button></div>
+          <div class="sheetbody"></div>
+        </div>
+        <div class="capsule" hidden><button data-act="toggleView" aria-label="Ansicht wechseln"></button><button class="run" data-act="test" aria-label="Testen">${ic("play")}</button><button data-act="focus" aria-label="Vollbild verlassen">${ic("collapse")}</button></div>
+        <div class="focuspill" hidden></div>`;
+    },
+    lernen() {
+      const v = (t, s, act = "video") => `<button class="row" data-act="${act}"><span class="thumbmini" style="width:56px;height:34px;border-radius:6px;background:var(--ink);color:var(--paper);display:grid;place-items:center;flex:none">${ic("play").replace('class="i"', 'class="i" style="width:14px;height:14px;fill:currentColor;stroke:none"')}</span><span>${t}<div class="sub">${s}</div></span></button>`;
+      return `<div class="scroll" style="top:59px">
+        <h1 class="largetitle" style="margin-top:8px">Lernen</h1>
+        <p class="overline">Deine Videos, ein Spickzettel und die Begriffe.</p>
+        <h2 class="sec-h">Kapitel 1 · Boolesche Logik</h2>
+        <div class="list">${v("Boolesche Logik in 10 Minuten", "Dein Video · 10:04")}${v("Xor in 6 Minuten", "Dein Video · 6:12")}${v("Multiplexer verstehen", "Dein Video · 8:40")}</div>
+        <h2 class="sec-h">Nachschlagen</h2>
+        <div class="list">
+          <button class="row" data-act="cheat">${ic("text")}<span>HDL-Spickzettel<div class="sub">Aufbau einer Chip-Datei</div></span><span class="end">${ic("chevR")}</span></button>
+          <button class="row" data-act="soon">${ic("book")}<span>Begriffe<div class="sub">Gatter, Bus, Wahrheitstabelle</div></span><span class="end">${ic("chevR")}</span></button>
+        </div></div>`;
+    },
+    ich() {
+      const days = ["Mo", "Di", "Mi", "Do", "Fr", "Sa", "So"];
+      const on = S.streak > 0 ? [1, 2, 3] : [3];
+      const badge = (t, e, i) => `<div class="badge ${e ? "earned" : ""}"><div class="seal">${ic(i)}</div>${t}</div>`;
+      const sw = (k, v, l) => `<div class="row"><span>${l}</span><span class="end"><button class="switch" role="switch" aria-checked="${v}" aria-label="${l}" data-act="setting" data-k="${k}"></button></span></div>`;
+      const pref = S.themePref;
+      return `<div class="scroll" style="top:59px">
+        <h1 class="largetitle" style="margin-top:8px">Ich</h1>
+        <div class="streak"><b>${S.streak}</b><span class="overline">${S.streak === 1 ? "Tag" : "Tage"} in Folge gebaut</span></div>
+        <div class="week">${days.map((d, i) => `<span class="${on.includes(i) ? "on" : ""}">${d}</span>`).join("")}</div>
+        <h2 class="sec-h">Abzeichen</h2>
+        <div class="badges">${badge("Erster Chip", doneCount() > 0, "seal")}${badge("Drei Tage", S.streak >= 3, "flame")}${badge("Kapitel 1", doneCount() === 15, "chip")}</div>
+        <h2 class="sec-h">Einstellungen</h2>
+        <div class="list">
+          <div class="row"><span>Darstellung</span><span class="end"><span class="seg">${[["system", "Auto"], ["light", "Hell"], ["dark", "Dunkel"]].map(([k, l]) => `<button data-act="theme" data-k="${k}" aria-pressed="${pref === k}">${l}</button>`).join("")}</span></span></div>
+          ${sw("reduce", S.reduce, "Bewegung reduzieren")}
+          ${sw("haptics", S.haptics, "Haptik")}
+          <button class="row" data-act="soon">${ic("globe")}<span>Sprache</span><span class="end">Wie das Gerät ${ic("chevR")}</span></button>
+          <button class="row" data-act="soon">${ic("video")}<span>Videos zuordnen</span><span class="end">${ic("chevR")}</span></button>
+          <button class="row" data-act="soon">${ic("cloud")}<span>Spiegel in Dateien</span><span class="end">heute ${ic("chevR")}</span></button>
+        </div>
+        <h2 class="sec-h">Prototyp-Szenarien</h2>
+        <div class="list">${SCENARIOS.map(([k, l]) => `<button class="row" data-act="scenario" data-k="${k}">${l}</button>`).join("")}
+          <div class="row"><span class="sub">Letzte Haptik</span><span class="end" id="ich-hap">–</span></div></div>
+      </div>`;
+    },
+  };
+
+  /* ===================== Werkbank ===================== */
+  const W = () => $(".screen.wb");
+  const DET = { small: 130, medium: 392, large: 781 };
+  const SHEET_H = 781;
+
+  function mountWerkbank(el) {
+    const ta = $("#ta", el);
+    ta.value = S.code;
+    ta.addEventListener("input", () => onCodeInput(ta.value));
+    ta.addEventListener("focus", () => setKbd(true));
+    ta.addEventListener("blur", () =>
+      setTimeout(() => {
+        if (document.activeElement !== $("#ta")) setKbd(false);
+      }, 120),
+    );
+    $(".editor", el).addEventListener("click", (e) => {
+      if (e.target === $(".editor", el) || e.target.classList.contains("gutter")) ta.focus();
+    });
+    graphEvents($(".graph svg", el));
+    sheetDrag(el);
+    S.armed = S.selWire = S.selPart = null;
+    applyView();
+    updateEditor();
+    renderSheet();
+    renderStatus();
+    renderKbar();
+    layoutWork();
+  }
+
+  function applyView() {
+    const w = W();
+    if (!w) return;
+    $$(".segrow button", w).forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.v === S.view)));
+    $(".editor", w).hidden = S.view !== "text";
+    $(".graph", w).hidden = S.view !== "graph";
+    w.classList.toggle("is-graph", S.view === "graph");
+    $(".capsule [data-act=toggleView]", w).innerHTML = S.view === "text" ? ic("graph") : ic("text");
+    layoutWork();
+    if (S.view === "graph") {
+      renderGraph();
+      if (!S.vp) fitGraph();
+    }
+    renderGtools();
+  }
+
+  function layoutWork() {
+    const w = W();
+    if (!w) return;
+    w.classList.toggle("kbd", S.kbd);
+    w.classList.toggle("focus", S.focusMode);
+    const kbh = $("#keyboard").offsetHeight || 295;
+    let bottom;
+    if (S.focusMode) bottom = S.kbd ? kbh : 34;
+    else if (S.kbd) bottom = kbh;
+    else bottom = S.detent === "medium" ? DET.medium : DET.small + (S.view === "graph" ? 52 : 0);
+    const work = $(".work", w);
+    work.style.bottom = `${bottom}px`;
+    work.style.top = S.focusMode ? "59px" : "147px";
+    $(".sheet", w).style.transform = `translateY(${SHEET_H - DET[S.detent]}px)`;
+    const gt = $(".gtools", w);
+    const showG = S.view === "graph" && !S.kbd && !S.focusMode && S.detent === "small";
+    gt.style.opacity = showG ? "1" : "0";
+    gt.style.pointerEvents = showG ? "auto" : "none";
+    $(".capsule", w).hidden = !S.focusMode || S.kbd;
+    $$(".tabs button", w).forEach((b) => b.setAttribute("aria-selected", String(b.dataset.t === S.sheetTab)));
+  }
+
+  /* ---------- Text-Editor ---------- */
+  function hlLine(s, err, flash) {
+    const ci = s.indexOf("//");
+    const body = ci >= 0 ? s.slice(0, ci) : s;
+    const re = /[A-Za-z_]\w*|\d+|\s+|[\s\S]/g;
+    let m;
+    let out = "";
+    while ((m = re.exec(body))) {
+      const w = m[0];
+      const st = m.index;
+      const cls = [];
+      if (/^(CHIP|IN|OUT|PARTS|BUILTIN|CLOCKED)$/.test(w)) cls.push("tk-kw");
+      else if (/^[A-Za-z_]/.test(w) && /^\s*\(/.test(body.slice(st + w.length))) cls.push("tk-part");
+      else if (/^\d+$/.test(w) || w === "true" || w === "false") cls.push("tk-num");
+      if (err && !/^\s+$/.test(w) && st < err.col + err.len && st + w.length > err.col) cls.push("tk-errw");
+      out += cls.length ? `<span class="${cls.join(" ")}">${esc(w)}</span>` : esc(w);
+    }
+    if (ci >= 0) out += `<span class="tk-com">${esc(s.slice(ci))}</span>`;
+    if (err && err.col >= body.length && ci < 0) out += '<span class="tk-errw"> </span>';
+    return flash ? `<span class="tk-sel">${out}</span>` : out;
+  }
+
+  function updateEditor() {
+    const w = W();
+    if (!w) return;
+    const ta = $("#ta", w);
+    const pre = $("pre", w);
+    const gut = $(".gutter", w);
+    const lines = S.code.split("\n");
+    const d = S.diag;
+    if (S.fakeGreen) {
+      const mask = ["▆▆▆(▆=▆, ▆=▆, ▆▆▆=▆▆);", "▆▆(▆=▆, ▆▆▆=▆▆);", "▆▆▆(▆=▆, ▆=▆▆, ▆▆▆=▆▆);", "▆▆(▆=▆▆, ▆=▆▆, ▆▆▆=▆▆▆);"];
+      const head = lines.slice(0, 5).map((l) => hlLine(l)).join("\n");
+      pre.innerHTML = `${head}\n<span class="masked">${mask.map((l) => `    ${l}`).join("\n")}</span>\n}`;
+      pre.style.position = "static";
+      ta.hidden = true;
+      gut.innerHTML = Array.from({ length: 11 }, (_, i) => `<div>${i + FIRST_LINE}</div>`).join("");
+      if (!$(".mask-note", w)) $(".codebox", w).insertAdjacentHTML("beforeend", '<span class="mask-note">Lösung verborgen</span>');
+      return;
+    }
+    pre.style.position = "";
+    ta.hidden = false;
+    $(".mask-note", w)?.remove();
+    pre.innerHTML = `${lines.map((l, i) => hlLine(l, d && d.line === i + 1 ? d : null, S.flashLine === i + 1)).join("\n")}\n`;
+    gut.innerHTML = lines.map((_, i) => `<div class="${d && d.line === i + 1 ? "err" : ""}">${i + FIRST_LINE}</div>`).join("");
+    if (ta.value !== S.code) ta.value = S.code;
+    ta.style.width = "100%";
+    ta.style.height = "auto";
+    if (ta.scrollWidth > ta.clientWidth) ta.style.width = `${ta.scrollWidth}px`;
+    ta.style.height = `${ta.scrollHeight}px`;
+    $(".margin-note", w)?.remove();
+    if (d) {
+      const n = document.createElement("button");
+      n.className = "margin-note";
+      n.dataset.act = "dismissDiag";
+      n.style.top = `${d.line * 24 + 4}px`;
+      n.innerHTML = code(d.msg);
+      $(".codebox", w).append(n);
+    }
+  }
+
+  let diagT;
+  function codeChanged() {
+    cache = { src: null };
+    S.diag = null;
+    S.test = { state: "idle", rows: [null, null, null, null], changed: true };
+    S.armed = null;
+    S.selWire = null;
+    updateEditor();
+    renderKbar();
+    renderStatus();
+    renderSheet();
+    if (S.view === "graph") renderGraph();
+    clearTimeout(diagT);
+    diagT = setTimeout(() => {
+      const a = analyze();
+      if (a.error && !S.fakeGreen) {
+        S.diag = a.error;
+        updateEditor();
+        if (S.view === "graph") renderGraph();
+      }
+    }, 1400);
+  }
+  function snap() {
+    return { code: S.code, pos: JSON.stringify(S.pos) };
+  }
+  function pushHist() {
+    S.hist.push(snap());
+    if (S.hist.length > 200) S.hist.shift();
+    S.fut = [];
+  }
+  function onCodeInput(v) {
+    const now = Date.now();
+    if (now - S.lastPush > 900) pushHist();
+    S.lastPush = now;
+    S.code = v;
+    codeChanged();
+  }
+  function setCode(v) {
+    pushHist();
+    S.lastPush = 0;
+    S.code = v;
+    codeChanged();
+  }
+  function restore(h) {
+    S.code = h.code;
+    S.pos = JSON.parse(h.pos);
+    codeChanged();
+  }
+  function undo() {
+    const h = S.hist.pop();
+    if (!h) return toast("Nichts mehr rückgängig zu machen.");
+    S.fut.push(snap());
+    restore(h);
+    haptic("light");
+  }
+  function redo() {
+    const h = S.fut.pop();
+    if (!h) return toast("Nichts zum Wiederholen.");
+    S.hist.push(snap());
+    restore(h);
+    haptic("light");
+  }
+
+  function insertText(t, back = 0) {
+    const ta = $("#ta");
+    if (!ta || ta.hidden) return;
+    const s = ta.selectionStart;
+    const e = ta.selectionEnd;
+    ta.setRangeText(t, s, e, "end");
+    if (back) ta.selectionStart = ta.selectionEnd = ta.selectionEnd - back;
+    onCodeInput(ta.value);
+  }
+  function backspace() {
+    const ta = $("#ta");
+    if (!ta) return;
+    const s = ta.selectionStart;
+    const e = ta.selectionEnd;
+    if (s === e && s === 0) return;
+    ta.setRangeText("", s === e ? s - 1 : s, e, "end");
+    onCodeInput(ta.value);
+  }
+  function newline() {
+    const ta = $("#ta");
+    const v = ta.value;
+    const s = ta.selectionStart;
+    const ls = v.lastIndexOf("\n", s - 1) + 1;
+    const line = v.slice(ls, s);
+    let ind = line.match(/^\s*/)[0];
+    if (/[{:]\s*$/.test(line)) ind += "    ";
+    insertText(`\n${ind}`);
+  }
+
+  function insertPart(name) {
+    if (S.view === "graph") return addPartGraph(name);
+    const ta = $("#ta");
+    const v = S.code;
+    const lines = v.split("\n");
+    const partsAt = lines.findIndex((l) => /^\s*PARTS\s*:/.test(l));
+    let pos = ta.selectionStart;
+    let li = v.slice(0, pos).split("\n").length - 1;
+    const closing = lines.length - 1 - [...lines].reverse().findIndex((l) => /^\s*}\s*$/.test(l));
+    const ph = lines.findIndex((l) => l.trim().startsWith("//// Replace"));
+    if (document.activeElement !== ta || li <= partsAt || li >= closing) li = ph >= 0 ? ph : closing;
+    const s = sig(name);
+    const line = lines[li] ?? "";
+    let caretLine;
+    if (line.trim().startsWith("//// Replace") || line.trim() === "") {
+      lines[li] = `    ${s}`;
+      caretLine = li;
+    } else if (li >= closing) {
+      lines.splice(closing, 0, `    ${s}`);
+      caretLine = closing;
+    } else {
+      lines.splice(li + 1, 0, `    ${s}`);
+      caretLine = li + 1;
+    }
+    setCode(lines.join("\n"));
+    pos = lines.slice(0, caretLine).join("\n").length + (caretLine ? 1 : 0) + 4 + s.indexOf("= ") + 2;
+    ta.focus();
+    ta.setSelectionRange(pos, pos);
+    haptic("light");
+  }
+
+  function names() {
+    const grab = (kw) => ((S.code.match(new RegExp(`\\b${kw}\\s+([^;]*);`)) || [])[1] || "").split(",").map((x) => x.replace(/\[.*$/, "").trim()).filter((x) => /^[A-Za-z_]\w*$/.test(x));
+    const pins = [...grab("IN"), ...grab("OUT")];
+    const partsTxt = S.code.split(/PARTS\s*:/)[1] || "";
+    const wires = [];
+    for (const m of partsTxt.replace(/\/\/.*$/gm, "").matchAll(/=\s*([A-Za-z_]\w*)/g)) {
+      const n = m[1];
+      if (!pins.includes(n) && n !== "true" && n !== "false" && !wires.includes(n)) wires.push(n);
+    }
+    return { pins, wires };
+  }
+
+  /* ---------- Tastaturzeile und Tastatur ---------- */
+  function buildKeyboard() {
+    const kb = $("#keyboard");
+    kb.innerHTML = `<div class="kbar" data-keep>
+        <button class="fixed part" data-act="partSheet" data-keep aria-label="Bauteil einfügen">${ic("plus")}Bauteil</button>
+        <div class="strip" role="toolbar" aria-label="HDL-Zeichen und Namen"></div>
+        <button class="fixed down" data-act="kbdDown" data-keep aria-label="Tastatur schließen. Lange drücken: testen">${ic("kbdDown")}</button>
+      </div><div class="keys" data-keep></div>`;
+    renderKeys();
+    const down = $(".down", kb);
+    let lp;
+    let long = false;
+    down.addEventListener("pointerdown", () => {
+      long = false;
+      lp = setTimeout(() => {
+        long = true;
+        haptic("medium");
+        runTest();
+      }, 500);
+    });
+    const cancel = () => clearTimeout(lp);
+    down.addEventListener("pointerup", cancel);
+    down.addEventListener("pointerleave", cancel);
+    down.addEventListener(
+      "click",
+      (e) => {
+        if (long) {
+          e.stopImmediatePropagation();
+          long = false;
+        }
+      },
+      true,
+    );
+  }
+  function renderKbar() {
+    const st = $("#keyboard .strip");
+    if (!st) return;
+    const { pins, wires } = names();
+    const sym = [
+      ["()", "()", 1],
+      ["=", "=", 0],
+      [",", ", ", 0],
+      [";", ";", 0],
+      ["[ ]", "[]", 1],
+      ["..", "..", 0],
+      ["{ }", "{}", 1],
+    ];
+    const k = (label, ins, back, cls = "", aria = "") => `<button class="k ${cls}" data-keep data-act="ins" data-ins="${esc(ins)}" data-back="${back}" ${aria ? `aria-label="${aria}"` : ""}>${label}</button>`;
+    st.innerHTML = [
+      ...sym.map(([l, i, b]) => k(esc(l), i, b)),
+      '<span class="div"></span>',
+      ...pins.map((n) => k(esc(n), n, 0, "name")),
+      ...wires.map((n) => k(esc(n), n, 0, "name")),
+      k("true", "true", 0, "name"),
+      k("false", "false", 0, "name"),
+      '<span class="div"></span>',
+      `<button class="k act" data-keep data-act="undo" aria-label="Rückgängig">${ic("undo")}</button>`,
+      `<button class="k act" data-keep data-act="redo" aria-label="Wiederholen">${ic("redo")}</button>`,
+      `<button class="k act" data-keep data-act="ins" data-ins="    " data-back="0" aria-label="Einrücken">${ic("indent")}</button>`,
+      `<button class="k run" data-keep data-act="test" aria-label="Testen">${ic("play")}</button>`,
+    ].join("");
+  }
+  function renderKeys() {
+    const keys = $("#keyboard .keys");
+    const L = (r) => [...r].map((c) => `<button data-keep data-key="${c}">${S.shift ? c.toUpperCase() : c}</button>`).join("");
+    if (S.page === "abc") {
+      keys.innerHTML = `<div class="r">${L("qwertzuiop")}</div><div class="r">${L("asdfghjkl")}</div>
+        <div class="r"><button class="sp" data-keep data-key="shift" aria-label="Umschalt">⇧</button>${L("yxcvbnm")}<button class="sp" data-keep data-key="back" aria-label="Löschen">⌫</button></div>
+        <div class="r"><button class="sp" data-keep data-key="123">123</button><button class="space" data-keep data-key=" ">Leerzeichen</button><button class="ret" data-keep data-key="ret">Return</button></div>`;
+    } else {
+      keys.innerHTML = `<div class="r">${L("1234567890")}</div><div class="r">${L("-/:;()[]=,")}</div>
+        <div class="r">${L("._{}<>!")}<button class="sp" data-keep data-key="back" aria-label="Löschen">⌫</button></div>
+        <div class="r"><button class="sp" data-keep data-key="abc">ABC</button><button class="space" data-keep data-key=" ">Leerzeichen</button><button class="ret" data-keep data-key="ret">Return</button></div>`;
+    }
+  }
+  function onKey(k) {
+    if (k === "shift") {
+      S.shift = !S.shift;
+      return renderKeys();
+    }
+    if (k === "123" || k === "abc") {
+      S.page = k;
+      return renderKeys();
+    }
+    if (k === "back") return backspace();
+    if (k === "ret") return newline();
+    insertText(S.shift ? k.toUpperCase() : k);
+    if (S.shift) {
+      S.shift = false;
+      renderKeys();
+    }
+  }
+  function setKbd(on) {
+    if (S.kbd === on) return;
+    S.kbd = on && currentScreen() === "werkbank" && S.view === "text";
+    $("#keyboard").hidden = !S.kbd;
+    layoutWork();
+    if (S.kbd) setTimeout(scrollCaretIntoView, 400);
+  }
+  function scrollCaretIntoView() {
+    const ta = $("#ta");
+    const ed = $(".editor");
+    if (!ta || !ed) return;
+    const line = ta.value.slice(0, ta.selectionStart).split("\n").length;
+    const y = 36 + line * 24;
+    if (y > ed.scrollTop + ed.clientHeight - 24) ed.scrollTop = y - ed.clientHeight + 48;
+  }
+
+  /* ---------- Blatt ---------- */
+  function renderStatus() {
+    const w = W();
+    if (!w) return;
+    const st = $(".status .st", w);
+    const t = S.test;
+    let cls = "";
+    let html;
+    if (t.state === "run") html = `Teste Zeile ${t.at + 1} von 4 …`;
+    else if (t.state === "ok") {
+      cls = "ok";
+      html = "<b>4 von 4 Zeilen stimmen</b>";
+    } else if (t.state === "bad") {
+      cls = "bad";
+      const r = t.rows[t.at];
+      html = `<b>Zeile ${t.at + 1} weicht ab</b><br>out ist ${r.ist}, soll ${ROWS[t.at][2]}`;
+    } else if (t.state === "err") {
+      cls = "err";
+      html = `<b>Zeile ${S.diag.line + FIRST_LINE - 1} hat einen Fehler</b><br>${code(S.diag.msg)}`;
+    } else if (t.state === "step") html = `Schritt ${t.at} von 4 · <b>${t.at ? "stimmt bis hier" : "bereit"}</b>`;
+    else html = t.changed ? "Geändert · noch nicht getestet" : "<b>Noch nicht getestet</b><br>4 Zeilen warten";
+    st.className = `st ${cls}`;
+    st.innerHTML = html;
+    const pill = $(".focuspill", w);
+    const showPill = (S.focusMode || S.kbd) && ["ok", "bad", "err"].includes(t.state);
+    pill.hidden = !showPill;
+    if (showPill) {
+      pill.className = `focuspill ${t.state === "ok" ? "ok" : "bad"}`;
+      pill.textContent = t.state === "ok" ? "4 von 4 stimmen" : t.state === "bad" ? `Zeile ${t.at + 1} weicht ab` : `Fehler in Zeile ${S.diag.line + FIRST_LINE - 1}`;
+    }
+  }
+
+  function videoCard() {
+    if (!S.video)
+      return `<div class="video missing"><span class="thumb">${ic("video")}</span><span><div class="t">Noch kein Video für Xor</div><div class="s">Unter Ich › Videos zuordnen kannst du eins verknüpfen.</div></span></div>`;
+    return `<button class="video" data-act="video"><span class="thumb"><svg viewBox="0 0 96 54" aria-hidden="true"><path d="M14 18h16M14 36h16M30 14h10a13 13 0 010 26H30zM54 27h16" fill="none" stroke="currentColor" stroke-width="1.6" opacity=".55"/><circle cx="48" cy="27" r="11" fill="currentColor" opacity=".9"/><path d="M45 21.5v11l9-5.5z" fill="var(--ink)"/></svg></span><span><div class="t">Xor in 6 Minuten</div><div class="s">Dein Video · 6:12</div></span></button>`;
+  }
+
+  function renderSheet() {
+    const w = W();
+    if (!w) return;
+    const body = $(".sheetbody", w);
+    const t = S.test;
+    if (S.sheetTab === "auftrag") {
+      const write = !S.wroteTable && !S.reduce;
+      const rows = ROWS.map((r, i) => `<tr class="${write ? "write" : ""}" style="${write ? `animation-delay:${i * 60}ms` : ""}"><td>${r[0]}</td><td>${r[1]}</td><td class="sep">${r[2]}</td></tr>`).join("");
+      body.innerHTML = `<h2 class="h2">Xor</h2>
+        <p class="spec">Exklusives Oder: <b>out</b> ist 1, wenn genau einer der beiden Eingänge 1 ist.</p>
+        <div class="iface"><span><b>IN</b>a, b</span><span><b>OUT</b>out</span></div>
+        <h3 class="h3">Wahrheitstabelle</h3>
+        <table class="tt"><thead><tr><th>a</th><th>b</th><th class="sep">out</th></tr></thead><tbody>${rows}</tbody></table>
+        <h3 class="h3">Video</h3>${videoCard()}
+        <p class="fineprint" style="margin-top:18px">Bauteile, die du schon gebaut hast: Not, And, Or. Nand ist eingebaut.</p>`;
+      if (S.detent !== "small") S.wroteTable = true;
+    } else if (S.sheetTab === "test") {
+      const rows = ROWS.map((r, i) => {
+        const res = t.rows[i];
+        let cls = "pending";
+        let ist = "·";
+        let mark = "";
+        if (t.state === "run" && t.at === i) cls = "run";
+        if (res) {
+          cls = res.ok ? "ok" : "bad";
+          ist = res.ist;
+          if (res.ok) mark = '<svg class="check" viewBox="0 0 16 16" aria-label="stimmt"><path d="M3 8.5l3 3L13 4.5" fill="none" stroke="var(--green)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+          else mark = `<span class="soll">soll ${r[2]}</span>`;
+        }
+        return `<tr class="${cls}" data-act="row" data-row="${i}"><td>${r[0]}</td><td>${r[1]}</td><td class="sep">${r[2]}</td><td class="ist res">${ist}</td><td>${mark}</td></tr>`;
+      }).join("");
+      let explain = "";
+      if (t.state === "bad") {
+        const r = ROWS[t.at];
+        const a = analyze();
+        const noOut = a.ok && !a.topo.writers.has("out");
+        explain = `<div class="explain"><b>Zeile ${t.at + 1}:</b> Bei a=${r[0]} und b=${r[1]} liefert dein Chip out=${t.rows[t.at].ist}, erwartet ist ${r[2]}.${noOut ? " Noch bekommt out von keinem Bauteil ein Signal." : ""} Tippe die Zeile an, dann siehst du sie im Schaltplan.</div>`;
+      } else if (t.state === "err") explain = `<div class="explain"><b>Zeile ${S.diag.line + FIRST_LINE - 1}:</b> ${code(S.diag.msg)} <button class="btn plain" style="height:32px;padding:0 4px" data-act="toError">Zum Text</button></div>`;
+      else if (t.state === "ok") explain = '<p class="fineprint">Alle vier Zeilen stimmen mit der Vergleichsdatei überein.</p>';
+      body.innerHTML = `<table class="tt"><thead><tr><th>a</th><th>b</th><th class="sep">soll</th><th>dein out</th><th style="width:56px"></th></tr></thead><tbody>${rows}</tbody></table>${explain}
+        <div class="ctl"><button class="btn primary" data-act="test">${ic("play")}Alles testen</button><button class="btn tinted" data-act="stepTest">${ic("step")}Schritt</button><button class="btn plain" data-act="resetTest">Von vorn</button></div>`;
+    } else {
+      const v = values();
+      const sw = (p) => `<div class="pinrow"><span class="pn">${p}</span><span class="sub" style="color:var(--ink-2);font-size:13px">Eingang</span><span class="pv"><button class="switch" role="switch" aria-checked="${!!S.pins[p]}" aria-label="${p}" data-act="pin" data-pin="${p}"></button></span></div>`;
+      const out = v ? v.out : null;
+      body.innerHTML = `${sw("a")}${sw("b")}<div class="pinrow"><span class="pn">out</span><span class="sub" style="color:var(--ink-2);font-size:13px">Ausgang</span><span class="pv"><span class="lamp ${out ? "on" : ""}" aria-label="out ist ${out ?? "unbekannt"}">${out ?? "–"}</span></span></div>
+        <p class="fineprint">So verhält sich dein eigener Chip gerade. Im Schaltplan siehst du, wie das Signal läuft.</p>`;
+    }
+  }
+
+  function sheetDrag(w) {
+    const sheet = $(".sheet", w);
+    let st = null;
+    sheet.addEventListener("pointerdown", (e) => {
+      if (!e.target.closest("[data-drag]") || e.target.closest("button")) return;
+      st = { y: e.clientY, t0: SHEET_H - DET[S.detent], time: performance.now(), moved: false };
+      sheet.setPointerCapture(e.pointerId);
+    });
+    sheet.addEventListener("pointermove", (e) => {
+      if (!st) return;
+      const dy = (e.clientY - st.y) / S.scale;
+      if (Math.abs(dy) > 4) st.moved = true;
+      if (!st.moved) return;
+      sheet.classList.add("dragging");
+      st.cur = clamp(st.t0 + dy, 0, SHEET_H - DET.small);
+      sheet.style.transform = `translateY(${st.cur}px)`;
+    });
+    const end = (e) => {
+      if (!st) return;
+      sheet.classList.remove("dragging");
+      if (!st.moved) {
+        if (e.target.closest(".grab")) setDetent({ small: "medium", medium: "large", large: "small" }[S.detent]);
+      } else {
+        const vel = (((e.clientY - st.y) / S.scale) / (performance.now() - st.time)) * 1000;
+        const vis = SHEET_H - st.cur - vel * 0.15;
+        const best = Object.entries(DET).sort((a, b) => Math.abs(a[1] - vis) - Math.abs(b[1] - vis))[0][0];
+        setDetent(best);
+      }
+      st = null;
+    };
+    sheet.addEventListener("pointerup", end);
+    sheet.addEventListener("pointercancel", end);
+  }
+  function setDetent(d) {
+    if (S.detent !== d) haptic("selection");
+    S.detent = d;
+    if (d !== "small" && S.sheetTab === "auftrag") renderSheet();
+    layoutWork();
+  }
+
+  /* ---------- Test ---------- */
+  let testRun = 0;
+  function preflight() {
+    if (S.fakeGreen) return true;
+    const a = analyze();
+    const e = a.error || a.empties[0];
+    if (e) {
+      S.diag = e;
+      S.test = { state: "err", rows: [null, null, null, null] };
+      if (S.status.Xor !== "green") S.status.Xor = "red";
+      updateEditor();
+      renderStatus();
+      renderSheet();
+      if (S.view === "graph") renderGraph();
+      haptic("error");
+      return false;
+    }
+    return true;
+  }
+  const rowResult = (i) => {
+    if (S.fakeGreen) return { ist: ROWS[i][2], ok: true };
+    const a = analyze();
+    const v = evaluate(a.chip, a.topo, { a: ROWS[i][0], b: ROWS[i][1] });
+    return { ist: v.out, ok: v.out === ROWS[i][2] };
+  };
+  async function runTest() {
+    if (!W()) return;
+    const id = ++testRun;
+    S.runs++;
+    S.diag = null;
+    if (!preflight()) return;
+    updateEditor();
+    S.sheetTab = "test";
+    layoutWork();
+    S.test = { state: "run", rows: [null, null, null, null], at: 0 };
+    for (let i = 0; i < 4; i++) {
+      S.test.at = i;
+      renderStatus();
+      renderSheet();
+      await sleep(S.reduce ? 0 : 120);
+      if (id !== testRun) return;
+      const r = rowResult(i);
+      S.test.rows[i] = r;
+      if (!r.ok) {
+        S.test.state = "bad";
+        finish(false);
+        return;
+      }
+    }
+    S.test.state = "ok";
+    finish(true);
+  }
+  function stepTest() {
+    if (S.test.state !== "step") {
+      S.diag = null;
+      if (!preflight()) return;
+      S.test = { state: "step", rows: [null, null, null, null], at: 0 };
+    }
+    const i = S.test.at;
+    const r = rowResult(i);
+    S.test.rows[i] = r;
+    S.test.at = i + 1;
+    S.pins = { a: ROWS[i][0], b: ROWS[i][1] };
+    if (!r.ok) {
+      S.test.at = i;
+      S.test.state = "bad";
+      return finish(false);
+    }
+    if (S.test.at === 4) {
+      S.test.state = "ok";
+      return finish(true);
+    }
+    haptic("selection");
+    renderStatus();
+    renderSheet();
+    if (S.view === "graph") updateValues();
+  }
+  function finish(ok) {
+    renderStatus();
+    renderSheet();
+    if (ok) {
+      const first = S.status.Xor !== "green" && !S.celebrated;
+      S.status.Xor = "green";
+      haptic("success");
+      if (first) setTimeout(celebrate, S.reduce ? 0 : 450);
+    } else {
+      if (S.status.Xor !== "green") S.status.Xor = "red";
+      haptic("warning");
+    }
+  }
+
+  function celebrate() {
+    S.celebrated = true;
+    setKbd(false);
+    $("#ta")?.blur();
+    const rays = Array.from({ length: 12 }, (_, k) => {
+      const a = (k / 12) * Math.PI * 2;
+      const f = (r) => [100 + Math.cos(a) * r, 70 + Math.sin(a) * r * 0.78];
+      const [x1, y1] = f(96);
+      const [x2, y2] = f(132);
+      return `<line class="ray" style="animation-delay:${520 + (k % 3) * 50}ms" x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}"/>`;
+    }).join("");
+    const done = doneCount();
+    const ord = ["erster", "zweiter", "dritter", "vierter", "fünfter", "sechster"][done - 1] || `${done}.`;
+    const runs = S.runs === 1 ? "beim ersten Testlauf" : `nach ${S.runs} Testläufen`;
+    openOverlay(`<div class="celebrate" role="dialog" aria-modal="true" aria-labelledby="cel-h">
+      <div class="big"><svg viewBox="-40 -40 280 220" aria-hidden="true">${rays}
+        <g class="stampchip">
+          <path d="M12 52h18M12 88h18M170 70h18" style="stroke:var(--ink);stroke-width:2;fill:none"/>
+          <clipPath id="cpx"><rect x="30" y="20" width="140" height="100" rx="14"/></clipPath>
+          <rect x="30" y="20" width="140" height="100" rx="14" style="fill:var(--sheet)"/>
+          <g clip-path="url(#cpx)"><rect class="stampfill" x="30" y="20" width="140" height="100" style="fill:var(--blue)"/></g>
+          <rect x="30" y="20" width="140" height="100" rx="14" style="fill:none;stroke:var(--ink);stroke-width:2"/>
+          <text class="stamptext" x="100" y="80" text-anchor="middle" style="fill:var(--on-blue);font:600 30px var(--font-display)">Xor</text>
+        </g></svg></div>
+      <h1 id="cel-h">Xor gebaut</h1>
+      <p>Dein ${ord} eigener Chip.<br>Grün ${runs}.</p>
+      <p class="next">Xor kommt in Kapitel 2 wieder vor.</p>
+      <div class="actions"><button class="btn primary wide" data-act="toPlatine">Zur Platine</button><button class="btn plain wide" data-act="closeOverlay">Weiter bauen</button></div>
+    </div>`);
+  }
+
+  /* ---------- Grafik-Editor ---------- */
+  const PW = 104;
+  const ROW = 22;
+  const box = (name) => {
+    const def = PARTS[name] || { ins: [], outs: [] };
+    const rows = Math.max(def.ins.length, def.outs.length, 1);
+    return { w: PW, h: rows * ROW + 16, def, rows };
+  };
+  const keysOf = (parts) => {
+    const occ = {};
+    return parts.map((p) => {
+      occ[p.name] = (occ[p.name] || 0) + 1;
+      return `${p.name}#${occ[p.name]}`;
+    });
+  };
+  function geometry(a) {
+    const chip = a.chip;
+    const t = a.topo;
+    const keys = keysOf(chip.parts);
+    const colY = {};
+    const parts = chip.parts.map((p, i) => {
+      const d = t.depth[i] || 1;
+      const b = box(p.name);
+      let q = S.pos[keys[i]];
+      if (!q) {
+        q = { x: 110 + (d - 1) * 150, y: colY[d] ?? 34 };
+        S.pos[keys[i]] = q;
+      }
+      colY[d] = Math.max(colY[d] ?? 34, q.y + b.h + 30);
+      const offIn = ((b.rows - b.def.ins.length) * ROW) / 2;
+      const offOut = ((b.rows - b.def.outs.length) * ROW) / 2;
+      const pin = (j, off) => q.y + 8 + ROW / 2 + j * ROW + off;
+      return { i, name: p.name, x: q.x, y: q.y, ...b, key: keys[i], depth: d, inY: (j) => pin(j, offIn), outY: (j) => pin(j, offOut) };
+    });
+    const right = Math.max(250, ...parts.map((p) => p.x + PW));
+    const bottom = Math.max(...parts.map((p) => p.y + p.h), 34 + chip.ins.length * 86);
+    const OX = right + 76;
+    const ins = chip.ins.map((p, k) => ({ name: p.name, x: 30, y: 60 + k * 86 }));
+    const midY = ins.length ? (ins[0].y + ins[ins.length - 1].y) / 2 : 100;
+    const outs = chip.outs.map((p, k) => ({ name: p.name, x: OX, y: midY + (k - (chip.outs.length - 1) / 2) * 86 }));
+    return { parts, ins, outs, W: OX + 34, H: bottom + 30 };
+  }
+  function route(x1, y1, x2, y2) {
+    if (Math.abs(y1 - y2) < 0.5) return `M${x1} ${y1}H${x2}`;
+    if (x2 < x1 + 20) {
+      const my = (y1 + y2) / 2;
+      return `M${x1} ${y1}H${x1 + 12}V${my}H${x2 - 12}V${y2}H${x2}`;
+    }
+    const mx = (x1 + x2) / 2;
+    const r = Math.min(8, Math.abs(y2 - y1) / 2, (x2 - x1) / 2);
+    const s = y2 > y1 ? 1 : -1;
+    return `M${x1} ${y1}H${mx - r}Q${mx} ${y1} ${mx} ${y1 + s * r}V${y2 - s * r}Q${mx} ${y2} ${mx + r} ${y2}H${x2}`;
+  }
+
+  let lastGeo = null;
+  function renderGraph() {
+    const w = W();
+    if (!w) return;
+    const host = $(".graph", w);
+    const vp = $("#vp", w);
+    const banner = $(".banner", host);
+    const hint = $(".hint", host);
+    if (S.fakeGreen) {
+      vp.innerHTML = "";
+      host.classList.remove("stale");
+      banner.hidden = true;
+      hint.hidden = false;
+      hint.textContent = "Lösung verborgen. Im Prototyp gibt es keine fertige Schaltung.";
+      return;
+    }
+    const a = analyze();
+    if (!a.chip) {
+      host.classList.add("stale");
+      banner.hidden = false;
+      banner.innerHTML = `<span>Der Text hat in Zeile ${a.syntax.line + FIRST_LINE - 1} einen Fehler. Der Schaltplan wartet, bis er wieder stimmt.</span><button data-act="toError">Zum Fehler</button>`;
+      renderGtools();
+      return;
+    }
+    host.classList.remove("stale");
+    banner.hidden = !a.error;
+    if (a.error) banner.innerHTML = `<span>${code(a.error.msg)}</span><button data-act="toError">Zum Text</button>`;
+    const g = geometry(a);
+    lastGeo = g;
+    const chip = a.chip;
+    const t = a.topo;
+    const ins = new Set(chip.ins.map((p) => p.name));
+    const outs = new Set(chip.outs.map((p) => p.name));
+    const portXY = {};
+    g.ins.forEach((p) => (portXY[`ci:${p.name}`] = [p.x + 24, p.y]));
+    g.outs.forEach((p) => (portXY[`co:${p.name}`] = [p.x - 24, p.y]));
+    g.parts.forEach((p) => {
+      p.def.ins.forEach((n, j) => (portXY[`pi:${p.i}:${n}`] = [p.x, p.inY(j)]));
+      p.def.outs.forEach((n, j) => (portXY[`po:${p.i}:${n}`] = [p.x + PW, p.outY(j)]));
+    });
+    const wires = [];
+    const consts = [];
+    const labels = new Map();
+    chip.parts.forEach((part, i) => {
+      const def = PARTS[part.name];
+      if (!def) return;
+      for (const c of part.conns) {
+        if (!c.rhs) continue;
+        if (def.ins.includes(c.pin)) {
+          const sink = `pi:${i}:${c.pin}`;
+          if (ins.has(c.rhs)) wires.push({ id: sink, from: `ci:${c.rhs}`, to: sink, net: c.rhs, depth: 0 });
+          else if (c.rhs === "true" || c.rhs === "false") consts.push({ at: portXY[sink], v: c.rhs === "true" ? 1 : 0 });
+          else if (t.writers.has(c.rhs)) {
+            const wr = t.writers.get(c.rhs);
+            wires.push({ id: sink, from: `po:${wr.part}:${wr.pin}`, to: sink, net: c.rhs, depth: t.depth[wr.part], name: c.rhs });
+          }
+        } else if (outs.has(c.rhs)) {
+          wires.push({ id: `co:${c.rhs}:${i}`, from: `po:${i}:${c.pin}`, to: `co:${c.rhs}`, net: c.rhs, depth: t.depth[i] });
+        }
+      }
+    });
+    const parts = [];
+    const svgW = [];
+    for (const wv of wires) {
+      const a1 = portXY[wv.from];
+      const a2 = portXY[wv.to];
+      if (!a1 || !a2) continue;
+      const d = route(a1[0], a1[1], a2[0], a2[1]);
+      const sel = S.selWire === wv.id ? " sel" : "";
+      svgW.push(`<path class="wire${sel}" d="${d}" data-net="${wv.net}" data-depth="${wv.depth}"/><path class="hit" d="${d}" data-wire="${wv.id}"/>`);
+      if (wv.name && !labels.has(wv.name)) labels.set(wv.name, `<text class="wname" x="${a1[0] + 6}" y="${a1[1] - 6}">${esc(wv.name)}</text>`);
+    }
+    const connected = new Set(wires.map((x) => x.to).concat(wires.map((x) => x.from)));
+    consts.forEach((c) => c.at && svgW.push(`<text class="wname" x="${c.at[0] - 32}" y="${c.at[1] + 4}">${c.v ? "true" : "false"}</text>`));
+    const pinEl = (id, x, y, label, side) => {
+      const cls = S.armed === id ? "armed" : connected.has(id) ? "" : "empty";
+      const tx = side === "l" ? x + 7 : x - 7;
+      return `<g data-port="${id}"><circle cx="${x}" cy="${y}" r="15" fill="transparent"/><circle class="pin ${cls}" cx="${x}" cy="${y}" r="4.5"/><text class="pl" x="${tx}" y="${y + 3.5}" text-anchor="${side === "l" ? "start" : "end"}">${label}</text></g>`;
+    };
+    for (const p of g.parts) {
+      const known = !!PARTS[p.name];
+      parts.push(`<g class="part ${S.selPart === p.i ? "sel" : ""}" data-part="${p.i}"><rect class="body" x="${p.x}" y="${p.y}" width="${PW}" height="${p.h}" rx="8" ${known ? "" : 'stroke-dasharray="4 3"'}/>
+        <text class="pn" x="${p.x + PW / 2}" y="${p.y + p.h / 2 + 4.5}">${esc(p.name)}</text>
+        ${p.def.ins.map((n, j) => pinEl(`pi:${p.i}:${n}`, p.x, p.inY(j), n, "l")).join("")}
+        ${p.def.outs.map((n, j) => pinEl(`po:${p.i}:${n}`, p.x + PW, p.outY(j), n, "r")).join("")}</g>`);
+    }
+    const io = [];
+    for (const p of g.ins) {
+      const id = `ci:${p.name}`;
+      io.push(`<g class="io" data-io="${p.name}" role="switch" aria-label="Eingang ${p.name}"><circle cx="${p.x}" cy="${p.y}" r="22" fill="transparent"/><circle class="bub" cx="${p.x}" cy="${p.y}" r="12"/><text class="val" x="${p.x}" y="${p.y}"></text><text x="${p.x - 5}" y="${p.y - 20}">${p.name}</text></g>
+        <g data-port="${id}"><circle cx="${p.x + 24}" cy="${p.y}" r="15" fill="transparent"/><path d="M${p.x + 12} ${p.y}H${p.x + 24}" style="stroke:var(--ink);stroke-width:1.5"/><circle class="pin ${S.armed === id ? "armed" : connected.has(id) ? "" : "empty"}" cx="${p.x + 24}" cy="${p.y}" r="4.5"/></g>`);
+    }
+    for (const p of g.outs) {
+      const id = `co:${p.name}`;
+      io.push(`<g data-port="${id}"><circle cx="${p.x - 24}" cy="${p.y}" r="15" fill="transparent"/><path d="M${p.x - 24} ${p.y}H${p.x - 12}" style="stroke:var(--ink);stroke-width:1.5"/><circle class="pin ${S.armed === id ? "armed" : connected.has(id) ? "" : "empty"}" cx="${p.x - 24}" cy="${p.y}" r="4.5"/></g>
+        <g class="io out" data-out="${p.name}"><circle class="bub" cx="${p.x}" cy="${p.y}" r="12"/><text class="val" x="${p.x}" y="${p.y}"></text><text x="${p.x - 12}" y="${p.y - 20}">${p.name}</text></g>`);
+    }
+    vp.innerHTML = `<rect class="frame" x="6" y="6" width="${g.W}" height="${g.H}" rx="16"/><text class="framelbl" x="${6 + g.W / 2}" y="26" text-anchor="middle">${esc(chip.name)}</text>${svgW.join("")}${[...labels.values()].join("")}${parts.join("")}${io.join("")}`;
+    hint.hidden = chip.parts.length > 0;
+    hint.textContent = "Leg mit „Bauteil“ das erste Bauteil auf die Platine. Dann tippst du eine Quelle und ein Ziel an.";
+    applyVp();
+    updateValues(true);
+    renderGtools();
+  }
+
+  function updateValues(instant) {
+    const w = W();
+    if (!w) return;
+    const v = values();
+    const t = analyze().topo;
+    $$("#vp path.wire", w).forEach((p) => {
+      p.classList.remove("v0", "v1");
+      p.style.transitionDelay = instant || S.reduce ? "0ms" : `${Math.min(+p.dataset.depth * 70, 600)}ms`;
+      if (v) p.classList.add(v[p.dataset.net] ? "v1" : "v0");
+    });
+    $$("#vp .io", w).forEach((g) => {
+      const name = g.dataset.io || g.dataset.out;
+      const val = g.dataset.io ? S.pins[name] : v ? v[name] : null;
+      const bub = $(".bub", g);
+      const txt = $(".val", g);
+      let delay = 0;
+      if (g.dataset.out && t && t.writers.has(name)) delay = Math.min((t.depth[t.writers.get(name).part] + 1) * 70, 600);
+      const apply = () => {
+        bub.style.fill = val ? "var(--signal-1)" : "var(--sheet)";
+        bub.style.stroke = val ? "var(--signal-1)" : val === 0 ? "var(--signal-0)" : "var(--ink-3)";
+        bub.style.strokeWidth = "2";
+        txt.textContent = val == null ? "–" : val;
+        txt.setAttribute("class", `val ${val ? "" : "val0"}`);
+      };
+      if (instant || S.reduce || !delay) apply();
+      else setTimeout(apply, delay);
+    });
+    if (S.sheetTab === "pins") renderSheet();
+  }
+
+  function applyVp() {
+    const vp = $("#vp");
+    if (!vp || !S.vp) return;
+    vp.setAttribute("transform", `translate(${S.vp.tx} ${S.vp.ty}) scale(${S.vp.s})`);
+  }
+  function fitGraph() {
+    const host = $(".graph");
+    if (!host || !lastGeo || host.hidden) return;
+    const Wd = host.clientWidth;
+    const Hd = host.clientHeight;
+    const bw = lastGeo.W + 12;
+    const bh = lastGeo.H + 12;
+    const s = clamp(Math.min((Wd - 20) / bw, (Hd - 20) / bh), 0.4, 1.3);
+    S.vp = { s, tx: (Wd - bw * s) / 2, ty: Math.max(8, (Hd - bh * s) / 2) };
+    applyVp();
+  }
+
+  function renderGtools() {
+    const w = W();
+    if (!w) return;
+    const gt = $(".gtools", w);
+    const locked = !analyze().chip || S.fakeGreen;
+    let ctx = "";
+    if (S.selWire) ctx = `<button class="tb danger" data-act="rmWire">${ic("trash")}Leitung lösen</button>`;
+    else if (S.selPart != null) ctx = `<button class="tb" data-act="dupPart" aria-label="Duplizieren">${ic("copy")}</button><button class="tb danger" data-act="rmPart">${ic("trash")}Entfernen</button>`;
+    else if (S.armed) ctx = `<span class="msg">${S.armed.startsWith("ci") || S.armed.startsWith("po") ? "Jetzt das Ziel antippen" : "Jetzt die Quelle antippen"}</span>`;
+    gt.innerHTML = `<button class="tb primary" data-act="partSheet" ${locked ? "disabled" : ""}>${ic("plus")}Bauteil</button><button class="tb" data-act="undo" aria-label="Rückgängig">${ic("undo")}</button><button class="tb" data-act="redo" aria-label="Wiederholen">${ic("redo")}</button><span class="sp"></span>${ctx}`;
+  }
+
+  function model() {
+    const a = analyze();
+    const keys = keysOf(a.chip.parts);
+    return a.chip.parts.map((p, i) => ({ name: p.name, key: keys[i], conns: p.conns.map((c) => ({ pin: c.pin, rhs: c.rhs })) }));
+  }
+  function regen(m) {
+    const lines = S.code.split("\n");
+    const pi = lines.findIndex((l) => /^\s*PARTS\s*:/.test(l));
+    const head = lines.slice(0, pi + 1).join("\n");
+    const body = m.map((p) => `    ${p.name}(${p.conns.map((c) => `${c.pin}=${c.rhs ?? " "}`).join(", ")});`).join("\n");
+    return `${head}\n${body || PLACEHOLDER}\n}`;
+  }
+  function commit(m, extraPos) {
+    const old = S.pos;
+    const keys = keysOf(m);
+    const np = {};
+    m.forEach((p, i) => {
+      const q = (p.key && old[p.key]) || (extraPos && extraPos[i]);
+      if (q) np[keys[i]] = { ...q };
+    });
+    pushHist();
+    S.lastPush = 0;
+    S.pos = np;
+    S.code = regen(m);
+    S.selPart = null;
+    S.selWire = null;
+    codeChanged();
+  }
+  const setIn = (m, i, pin, rhs) => {
+    const c = m[i].conns.find((x) => x.pin === pin);
+    if (c) c.rhs = rhs;
+    else m[i].conns.push({ pin, rhs });
+  };
+  const emptyConns = (name) => [...PARTS[name].ins, ...PARTS[name].outs].map((pin) => ({ pin, rhs: null }));
+  const nextWire = () => {
+    let n = 1;
+    const used = new Set(names().wires);
+    while (used.has(`w${n}`)) n++;
+    return `w${n}`;
+  };
+  function wouldLoop(m) {
+    const chip = { parts: m.map((p) => ({ name: p.name, conns: p.conns.map((c) => ({ ...c, rtok: { line: 0 } })) })) };
+    return topo(chip).loopAt !== null;
+  }
+
+  function onPort(id) {
+    const isSrc = (x) => x.startsWith("ci") || x.startsWith("po");
+    if (!S.armed || S.armed === id) {
+      S.armed = S.armed === id ? null : id;
+      S.selWire = null;
+      S.selPart = null;
+      haptic("selection");
+      return renderGraph();
+    }
+    if (isSrc(S.armed) === isSrc(id)) {
+      toast("Eine Leitung führt von einer Quelle zu einem Ziel.");
+      S.armed = id;
+      return renderGraph();
+    }
+    const src = isSrc(S.armed) ? S.armed : id;
+    const dst = isSrc(S.armed) ? id : S.armed;
+    S.armed = null;
+    connect(src, dst);
+  }
+  function connect(src, dst) {
+    const m = model();
+    const a = analyze();
+    const chipOuts = new Set(a.chip.outs.map((p) => p.name));
+    const done = (mm) => {
+      if (wouldLoop(mm)) {
+        toast("Diese Leitung würde eine Schleife bilden.");
+        haptic("warning");
+        return renderGraph();
+      }
+      commit(mm);
+      haptic("light");
+    };
+    if (src.startsWith("ci") && dst.startsWith("co")) {
+      toast("Ein Eingang geht nicht direkt auf einen Ausgang. Dazwischen gehört ein Bauteil.");
+      haptic("warning");
+      return renderGraph();
+    }
+    if (src.startsWith("ci")) {
+      const [, i, pin] = dst.split(":");
+      setIn(m, +i, pin, src.slice(3));
+      return done(m);
+    }
+    const [, si, spin] = src.split(":");
+    const fill = (name) => {
+      const empty = m[+si].conns.find((c) => c.pin === spin && c.rhs == null);
+      if (empty) empty.rhs = name;
+      else m[+si].conns.push({ pin: spin, rhs: name });
+    };
+    if (dst.startsWith("co")) {
+      const out = dst.slice(3);
+      if (a.topo.writers.has(out)) {
+        toast(`\`${out}\` hat schon eine Quelle. Tippe die Leitung an, um sie zu lösen.`);
+        return renderGraph();
+      }
+      fill(out);
+      return done(m);
+    }
+    const [, di, dpin] = dst.split(":");
+    if (+di === +si) {
+      toast("Ein Bauteil kann sich nicht selbst speisen.");
+      return renderGraph();
+    }
+    const existing = m[+si].conns.find((c) => c.pin === spin && c.rhs && !chipOuts.has(c.rhs));
+    if (existing) {
+      setIn(m, +di, dpin, existing.rhs);
+      return done(m);
+    }
+    nameSheet((name) => {
+      fill(name);
+      setIn(m, +di, dpin, name);
+      done(m);
+    });
+  }
+  function removeWire(id) {
+    const m = model();
+    const p = id.split(":");
+    if (p[0] === "pi") setIn(m, +p[1], p[2], null);
+    else {
+      const part = m[+p[2]];
+      const k = part.conns.findIndex((c) => c.rhs === p[1]);
+      const pin = part.conns[k].pin;
+      const others = part.conns.filter((c) => c.pin === pin).length;
+      if (others > 1) part.conns.splice(k, 1);
+      else part.conns[k].rhs = null;
+    }
+    commit(m);
+    haptic("light");
+  }
+  function removePart(i) {
+    const m = model();
+    const def = PARTS[m[i].name];
+    const dead = new Set(m[i].conns.filter((c) => def && def.outs.includes(c.pin) && c.rhs).map((c) => c.rhs));
+    m.splice(i, 1);
+    for (const p of m) for (const c of p.conns) if (dead.has(c.rhs) && PARTS[p.name]?.ins.includes(c.pin)) c.rhs = null;
+    commit(m);
+    haptic("medium");
+  }
+  function dupPart(i) {
+    const m = model();
+    const src = m[i];
+    if (!PARTS[src.name]) return;
+    const q = S.pos[src.key] || { x: 120, y: 40 };
+    m.splice(i + 1, 0, { name: src.name, key: null, conns: emptyConns(src.name) });
+    const extra = [];
+    extra[i + 1] = { x: q.x + 24, y: q.y + box(src.name).h + 24 };
+    commit(m, extra);
+    haptic("light");
+  }
+  function addPartGraph(name) {
+    const m = model();
+    const host = $(".graph");
+    const vp = S.vp || { s: 1, tx: 0, ty: 0 };
+    const cx = (host.clientWidth / 2 - vp.tx) / vp.s - PW / 2;
+    const cy = (host.clientHeight / 2 - vp.ty) / vp.s - 30;
+    m.push({ name, key: null, conns: emptyConns(name) });
+    const extra = [];
+    extra[m.length - 1] = { x: Math.round(cx), y: Math.round(cy) };
+    commit(m, extra);
+    haptic("light");
+  }
+  function showInText(i) {
+    const a = analyze();
+    S.flashLine = a.chip.parts[i].tok.line;
+    S.view = "text";
+    S.selPart = null;
+    applyView();
+    updateEditor();
+    setTimeout(() => {
+      S.flashLine = null;
+      updateEditor();
+    }, 1600);
+  }
+
+  function graphEvents(svg) {
+    const ptrs = new Map();
+    let g = null;
+    let lastBg = 0;
+    svg.addEventListener("pointerdown", (e) => {
+      if (S.fakeGreen || !analyze().chip) return;
+      svg.setPointerCapture(e.pointerId);
+      ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      if (ptrs.size === 2) {
+        clearTimeout(g?.lp);
+        const [p1, p2] = [...ptrs.values()];
+        g = { kind: "pinch", d0: Math.hypot(p1.x - p2.x, p1.y - p2.y), s0: S.vp.s, tx0: S.vp.tx, ty0: S.vp.ty, c: { x: (p1.x + p2.x) / 2, y: (p1.y + p2.y) / 2 } };
+        return;
+      }
+      const t = e.target;
+      const port = t.closest("[data-port]");
+      const part = !port && t.closest("[data-part]");
+      g = { kind: "tap", x0: e.clientX, y0: e.clientY, port, wire: t.closest("[data-wire]"), part, io: t.closest("[data-io]"), moved: false };
+      if (part) {
+        const i = +part.dataset.part;
+        const key = keysOf(analyze().chip.parts)[i];
+        g.drag = { i, key, px: S.pos[key].x, py: S.pos[key].y };
+        g.lp = setTimeout(() => {
+          if (g && !g.moved) {
+            g.kind = "done";
+            haptic("medium");
+            partMenu(i);
+          }
+        }, 520);
+      }
+    });
+    svg.addEventListener("pointermove", (e) => {
+      if (!g || !ptrs.has(e.pointerId)) return;
+      ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      const sc = S.scale;
+      if (g.kind === "pinch") {
+        if (ptrs.size < 2) return;
+        const [p1, p2] = [...ptrs.values()];
+        const s = clamp((g.s0 * Math.hypot(p1.x - p2.x, p1.y - p2.y)) / g.d0, 0.4, 2.5);
+        const r = svg.getBoundingClientRect();
+        const cx = (g.c.x - r.left) / sc;
+        const cy = (g.c.y - r.top) / sc;
+        S.vp = { s, tx: cx - ((cx - g.tx0) * s) / g.s0, ty: cy - ((cy - g.ty0) * s) / g.s0 };
+        return applyVp();
+      }
+      if (g.kind !== "tap") return;
+      const dx = (e.clientX - g.x0) / sc;
+      const dy = (e.clientY - g.y0) / sc;
+      if (!g.moved && Math.hypot(dx, dy) < 6) return;
+      if (!g.moved) {
+        g.moved = true;
+        clearTimeout(g.lp);
+        if (g.drag) {
+          pushHist();
+          S.selPart = g.drag.i;
+        } else if (!g.port) g.pan = { tx: S.vp.tx, ty: S.vp.ty };
+      }
+      if (g.drag) {
+        S.pos[g.drag.key] = { x: Math.round(g.drag.px + dx / S.vp.s), y: Math.round(g.drag.py + dy / S.vp.s) };
+        renderGraph();
+      } else if (g.pan) {
+        S.vp.tx = g.pan.tx + dx;
+        S.vp.ty = g.pan.ty + dy;
+        applyVp();
+      }
+    });
+    const end = (e) => {
+      ptrs.delete(e.pointerId);
+      if (!g) return;
+      if (g.kind === "pinch") {
+        if (!ptrs.size) g = null;
+        return;
+      }
+      clearTimeout(g.lp);
+      const gg = g;
+      g = null;
+      if (gg.kind !== "tap" || gg.moved || e.type !== "pointerup") return;
+      if (gg.port) return onPort(gg.port.dataset.port);
+      if (gg.io) {
+        const n = gg.io.dataset.io;
+        S.pins[n] = S.pins[n] ? 0 : 1;
+        haptic("light");
+        return updateValues();
+      }
+      if (gg.wire) {
+        S.selWire = S.selWire === gg.wire.dataset.wire ? null : gg.wire.dataset.wire;
+        S.selPart = null;
+        S.armed = null;
+        haptic("selection");
+        return renderGraph();
+      }
+      if (gg.part) {
+        const i = +gg.part.dataset.part;
+        S.selPart = S.selPart === i ? null : i;
+        S.selWire = null;
+        S.armed = null;
+        return renderGraph();
+      }
+      const now = Date.now();
+      if (now - lastBg < 320) fitGraph();
+      lastBg = now;
+      if (S.armed || S.selWire || S.selPart != null) {
+        S.armed = S.selWire = null;
+        S.selPart = null;
+        renderGraph();
+      }
+    };
+    svg.addEventListener("pointerup", end);
+    svg.addEventListener("pointercancel", end);
+    svg.addEventListener(
+      "wheel",
+      (e) => {
+        if (!S.vp) return;
+        e.preventDefault();
+        const r = svg.getBoundingClientRect();
+        const cx = (e.clientX - r.left) / S.scale;
+        const cy = (e.clientY - r.top) / S.scale;
+        const s = clamp(S.vp.s * Math.exp(-e.deltaY * 0.002), 0.4, 2.5);
+        S.vp = { s, tx: cx - ((cx - S.vp.tx) * s) / S.vp.s, ty: cy - ((cy - S.vp.ty) * s) / S.vp.s };
+        applyVp();
+      },
+      { passive: false },
+    );
+  }
+
+  /* ===================== Überlagerungen ===================== */
+  function openOverlay(html) {
+    $("#overlays").innerHTML = html;
+    const m = $("#overlays .modal");
+    if (m) modalDrag(m);
+  }
+  function closeOverlay() {
+    $("#overlays").innerHTML = "";
+  }
+  function modalDrag(m) {
+    const h = $(".grab", m);
+    if (!h) return;
+    let st = null;
+    h.addEventListener("pointerdown", (e) => {
+      st = { y: e.clientY };
+      h.setPointerCapture(e.pointerId);
+    });
+    h.addEventListener("pointermove", (e) => {
+      if (!st) return;
+      const dy = Math.max(0, (e.clientY - st.y) / S.scale);
+      m.style.transform = `translateY(${dy}px)`;
+      st.dy = dy;
+    });
+    h.addEventListener("pointerup", () => {
+      if (st?.dy > 90) closeOverlay();
+      else m.style.transform = "";
+      st = null;
+    });
+  }
+  const modal = (title, body, opts = {}) =>
+    `<div class="scrim" data-act="closeOverlay"></div><div class="modal" role="dialog" aria-modal="true" aria-label="${esc(title)}" style="${opts.style || ""}"><div class="grab" aria-hidden="true"></div><div class="mh"><h2>${title}</h2><button class="navbtn text" data-act="closeOverlay">${opts.close || "Fertig"}</button></div><div class="mb">${body}</div></div>`;
+
+  function partSheet() {
+    const own = (n) => S.status[n] === "green";
+    const list = ["Nand", ...COURSE.filter((c) => c !== "Xor")];
+    const rows = list
+      .map(
+        (n) =>
+          `<button class="partrow" data-act="pickPart" data-part="${n}" data-keep><span class="nm">${n}${own(n) ? ic("check") : ""}</span><span class="sig">${esc(sig(n))}</span></button>`,
+      )
+      .join("");
+    openOverlay(
+      modal(
+        "Bauteil einfügen",
+        `<input class="search" type="search" placeholder="Suchen" aria-label="Bauteil suchen" autocomplete="off"><div class="plist">${rows}</div>
+        <p class="fineprint">Eingefügt wird nur die Schnittstelle mit leeren Pins. Die Verdrahtung bleibt deine Sache. Ein Häkchen heißt: selbst gebaut.</p>`,
+        { close: "Abbrechen", style: "height:600px" },
+      ),
+    );
+    const s = $("#overlays .search");
+    s.addEventListener("input", () => {
+      const q = s.value.trim().toLowerCase();
+      $$("#overlays .partrow").forEach((r) => (r.hidden = q && !r.dataset.part.toLowerCase().includes(q)));
+    });
+  }
+
+  function nameSheet(cb) {
+    const def = nextWire();
+    openOverlay(
+      modal(
+        "Leitung benennen",
+        `<input class="field" id="wname" placeholder="${def}" aria-label="Name der Leitung" autocomplete="off" autocapitalize="off" spellcheck="false">
+        <p class="fineprint">Leer lassen ergibt ${def}. Ein guter Name sagt, was durch die Leitung fließt.</p>
+        <div class="ctl"><button class="btn primary wide" data-act="nameOk">Verbinden</button></div>`,
+        { close: "Abbrechen" },
+      ),
+    );
+    nameCb = (raw) => {
+      const n = raw.trim() || def;
+      const a = analyze();
+      const taken = new Set([...a.chip.ins, ...a.chip.outs].map((p) => p.name).concat(names().wires, ["true", "false"]));
+      if (!/^[A-Za-z_]\w*$/.test(n)) return toast("Namen beginnen mit einem Buchstaben, ohne Leerzeichen.");
+      if (taken.has(n)) return toast(`Den Namen \`${n}\` gibt es schon.`);
+      closeOverlay();
+      cb(n);
+    };
+    setTimeout(() => $("#wname")?.focus(), 400);
+  }
+  let nameCb = null;
+
+  function partMenu(i) {
+    openOverlay(`<div class="scrim" style="background:transparent" data-act="closeOverlay"></div><div class="menu" style="top:220px;right:40px" role="menu">
+      <button role="menuitem" data-act="dupPart" data-i="${i}">Duplizieren (leere Pins)${ic("copy")}</button>
+      <button role="menuitem" data-act="showInText" data-i="${i}">Im Text zeigen${ic("text")}</button>
+      <button role="menuitem" class="danger" data-act="rmPart" data-i="${i}">Entfernen${ic("trash")}</button></div>`);
+  }
+
+  function tryOut(name) {
+    const fn = name === "Nand" ? PARTS.Nand.fn : (v) => ({ out: v.a ^ v.b });
+    const st = { a: 0, b: 0 };
+    const body = () => {
+      const out = fn(st).out;
+      return `<p class="spec" style="margin-top:0">${name === "Nand" ? "Nand ist eingebaut. Aus ihm baust du alle anderen Chips." : "Das eingebaute Xor zum Vergleichen. Es zeigt nur das Verhalten, nicht den Aufbau."}</p>
+        <div class="pinrow"><span class="pn">a</span><span class="pv"><button class="switch" role="switch" aria-checked="${!!st.a}" aria-label="a" data-tp="a"></button></span></div>
+        <div class="pinrow"><span class="pn">b</span><span class="pv"><button class="switch" role="switch" aria-checked="${!!st.b}" aria-label="b" data-tp="b"></button></span></div>
+        <div class="pinrow"><span class="pn">out</span><span class="pv"><span class="lamp ${out ? "on" : ""}">${out}</span></span></div>`;
+    };
+    openOverlay(modal(`${name} ausprobieren`, `<div id="tp">${body()}</div>`));
+    $("#tp").addEventListener("click", (e) => {
+      const b = e.target.closest("[data-tp]");
+      if (!b) return;
+      st[b.dataset.tp] ^= 1;
+      haptic("light");
+      $("#tp").innerHTML = body();
+    });
+  }
+
+  function cheat() {
+    openOverlay(
+      modal(
+        "HDL-Spickzettel",
+        `<p class="spec" style="margin-top:0">So ist eine Chip-Datei aufgebaut. Die Namen sind Platzhalter.</p>
+        <pre style="font:400 14px/21px var(--font-mono);background:var(--sunken);padding:12px;border-radius:10px;overflow:auto;margin:0">CHIP Name {
+    IN  x, y;        // Eingänge
+    OUT z;           // Ausgang
+    PARTS:
+    Teil(pin=x, pin=leitung);
+    Teil(pin=leitung, pin=z);
+}</pre>
+        <h3 class="h3">Regeln</h3>
+        <p class="fineprint" style="font-size:15px;line-height:22px;color:var(--ink)">Links vom <b>=</b> steht der Pin des Bauteils, rechts die Leitung im Chip.<br>Jede Leitung hat genau eine Quelle, aber beliebig viele Ziele.<br>Busse: <code>a[0..7]</code> sind acht Leitungen, <code>a[3]</code> ist eine davon.<br><code>true</code> und <code>false</code> sind feste Werte.</p>`,
+        { style: "height:620px" },
+      ),
+    );
+  }
+
+  function video() {
+    openOverlay(
+      modal(
+        "Xor in 6 Minuten",
+        `<div class="player" style="margin:0"><svg viewBox="0 0 24 24" width="56" height="56" aria-hidden="true"><circle cx="12" cy="12" r="11" fill="rgba(255,255,255,.18)"/><path d="M10 8v8l6-4z" fill="#fff"/></svg><div class="bar"><i></i></div></div>
+        <p class="fineprint">Dein eigenes Video aus „Dateien“. Es läuft im Bild-im-Bild weiter, wenn du zur Werkbank zurückgehst.</p>`,
+      ),
+    );
+  }
+
+  function menu() {
+    openOverlay(`<div class="scrim" style="background:transparent" data-act="closeOverlay"></div><div class="menu" role="menu">
+      <button role="menuitem" data-act="tryXor">Eingebautes Xor ausprobieren${ic("flask")}</button>
+      <button role="menuitem" data-act="videoM">Video ansehen${ic("video")}</button>
+      <button role="menuitem" data-act="share">Datei teilen${ic("share")}</button>
+      <button role="menuitem" class="danger" data-act="askReset">Auf Vorlage zurücksetzen${ic("restart")}</button></div>`);
+  }
+
+  /* ===================== Szenarien ===================== */
+  const SCENARIOS = [
+    ["vorlage", "Xor öffnen (Vorlage)"],
+    ["rot", "Test weicht ab"],
+    ["syntax", "Syntaxfehler"],
+    ["gruen", "Grün simulieren"],
+    ["first", "Erster Start"],
+    ["back", "Willkommen zurück"],
+    ["video", "Video vorhanden / fehlt"],
+    ["complete", "Kapitel komplett"],
+    ["theme", "Hell / Dunkel"],
+    ["reduce", "Bewegung reduzieren"],
+    ["reset", "Alles zurücksetzen"],
+  ];
+  function toWerkbank() {
+    closeOverlay();
+    S.tab = "bauen";
+    S.stack = ["bauplan", "platine", "werkbank"];
+    S.hist = [];
+    S.fut = [];
+    S.kbd = false;
+    S.focusMode = false;
+    $("#keyboard").hidden = true;
+    cache = { src: null };
+    renderRoot();
+  }
+  function toPlatine() {
+    closeOverlay();
+    leaveWerkbank();
+    S.tab = "bauen";
+    S.stack = ["bauplan", "platine"];
+    renderRoot();
+  }
+  function scenario(k) {
+    const base = () => {
+      S.runs = k === "gruen" ? 2 : 0;
+      S.fakeGreen = false;
+      S.diag = null;
+      S.test = { state: "idle", rows: [null, null, null, null] };
+      S.pos = {};
+      S.vp = null;
+      S.pins = { a: 0, b: 0 };
+    };
+    switch (k) {
+      case "vorlage":
+        base();
+        S.code = TEMPLATE;
+        S.view = "text";
+        S.detent = "small";
+        S.sheetTab = "auftrag";
+        S.status.Xor = "open";
+        S.celebrated = false;
+        return toWerkbank();
+      case "rot":
+        base();
+        S.code = RED_CODE;
+        S.status.Xor = "open";
+        S.celebrated = false;
+        S.detent = "medium";
+        toWerkbank();
+        return setTimeout(runTest, 300);
+      case "syntax":
+        base();
+        S.code = SYNTAX_CODE;
+        S.detent = "small";
+        toWerkbank();
+        return setTimeout(runTest, 300);
+      case "gruen":
+        base();
+        S.fakeGreen = true;
+        S.status.Xor = "open";
+        S.celebrated = false;
+        S.code = TEMPLATE;
+        S.detent = "small";
+        toWerkbank();
+        return setTimeout(runTest, 300);
+      case "first":
+        base();
+        S.status = Object.fromEntries(COURSE.map((c) => [c, "open"]));
+        S.current = "Not";
+        S.streak = 0;
+        S.note = "first";
+        return toPlatine();
+      case "back":
+        S.status = freshStatus();
+        S.current = "Xor";
+        S.streak = 0;
+        S.note = "back";
+        return toPlatine();
+      case "video":
+        S.video = !S.video;
+        toast(S.video ? "Video vorhanden" : "Kein Video zugeordnet");
+        if (W()) {
+          S.sheetTab = "auftrag";
+          if (S.detent === "small") S.detent = "medium";
+          renderSheet();
+          layoutWork();
+        }
+        return;
+      case "complete":
+        S.status = Object.fromEntries(COURSE.map((c) => [c, "green"]));
+        S.note = "done";
+        S.streak = 4;
+        return toPlatine();
+      case "theme":
+        return setTheme(S.theme === "light" ? "dark" : "light");
+      case "reduce":
+        S.reduce = !S.reduce;
+        D.classList.toggle("reduce", S.reduce);
+        toast(S.reduce ? "Bewegung reduziert" : "Bewegung normal");
+        if (S.tab === "ich") renderRoot();
+        return;
+      case "reset":
+        base();
+        Object.assign(S, { status: freshStatus(), current: "Xor", streak: 3, note: null, code: TEMPLATE, view: "text", detent: "small", sheetTab: "auftrag", celebrated: false, wroteTable: false, hist: [], fut: [], tab: "bauen", stack: ["bauplan", "platine"] });
+        closeOverlay();
+        leaveWerkbank();
+        return renderRoot();
+    }
+  }
+  function setTheme(pref) {
+    S.themePref = pref;
+    S.theme = pref === "system" ? (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light") : pref;
+    D.dataset.theme = S.theme;
+    if (S.tab === "ich") renderRoot();
+  }
+
+  /* ===================== Aktionen ===================== */
+  const ACT = {
+    tab: (b) => {
+      if (S.tab === b.dataset.tab && S.tab === "bauen" && S.stack.length > 1 && currentScreen() !== "werkbank") return pop();
+      S.tab = b.dataset.tab;
+      renderRoot();
+    },
+    back: () => pop(),
+    chapter: (b) => (b.dataset.n === "1" ? push("platine") : toast(`Kapitel ${b.dataset.n} ist offen. Im Prototyp ist nur Kapitel 1 ausgearbeitet.`)),
+    open: (b) => {
+      const n = b.dataset.chip;
+      if (n === "Xor") {
+        S.current = "Xor";
+        S.hist = [];
+        S.fut = [];
+        return push("werkbank");
+      }
+      toast(S.status[n] === "green" ? `${n} ist fertig. Im Prototyp ist nur Xor ausgearbeitet.` : `${n}: Im Prototyp ist nur Xor ausgearbeitet.`);
+    },
+    tryNand: () => tryOut("Nand"),
+    tryXor: () => tryOut("Xor"),
+    soon: () => toast("Im Prototyp nicht ausgearbeitet."),
+    dismissNote: () => {
+      S.note = null;
+      renderRoot();
+    },
+    view: (b) => {
+      if (S.view === b.dataset.v) return;
+      S.view = b.dataset.v;
+      S.armed = S.selWire = null;
+      S.selPart = null;
+      $("#ta")?.blur();
+      setKbd(false);
+      haptic("selection");
+      applyView();
+    },
+    toggleView: () => ACT.view({ dataset: { v: S.view === "text" ? "graph" : "text" } }),
+    focus: () => {
+      S.focusMode = !S.focusMode;
+      layoutWork();
+      renderStatus();
+      if (S.view === "graph") setTimeout(fitGraph, 400);
+    },
+    menu,
+    fold: (b) => {
+      S.foldOpen = !S.foldOpen;
+      b.setAttribute("aria-expanded", String(S.foldOpen));
+      b.nextElementSibling.hidden = !S.foldOpen;
+    },
+    stab: (b) => {
+      S.sheetTab = b.dataset.t;
+      if (S.detent === "small") S.detent = "medium";
+      renderSheet();
+      layoutWork();
+    },
+    test: () => runTest(),
+    stepTest,
+    resetTest: () => {
+      testRun++;
+      S.test = { state: "idle", rows: [null, null, null, null] };
+      S.diag = null;
+      updateEditor();
+      renderStatus();
+      renderSheet();
+    },
+    row: (b) => {
+      const i = +b.dataset.row;
+      S.pins = { a: ROWS[i][0], b: ROWS[i][1] };
+      S.view = "graph";
+      S.detent = "small";
+      applyView();
+      updateValues();
+      haptic("selection");
+    },
+    pin: (b) => {
+      const p = b.dataset.pin;
+      S.pins[p] = S.pins[p] ? 0 : 1;
+      haptic("light");
+      renderSheet();
+      if (S.view === "graph") updateValues();
+    },
+    toError: () => {
+      const a = analyze();
+      S.diag = S.diag || a.error || a.syntax;
+      S.view = "text";
+      S.detent = "small";
+      applyView();
+      updateEditor();
+      const ta = $("#ta");
+      if (S.diag && ta) {
+        const lines = S.code.split("\n");
+        const pos = lines.slice(0, S.diag.line - 1).join("\n").length + (S.diag.line > 1 ? 1 : 0) + S.diag.col;
+        ta.focus();
+        ta.setSelectionRange(pos, pos);
+      }
+    },
+    dismissDiag: () => {
+      S.diag = null;
+      updateEditor();
+    },
+    video,
+    videoM: () => video(),
+    cheat,
+    share: () => {
+      closeOverlay();
+      toast("Hier öffnet sich das Teilen-Blatt von iOS.");
+    },
+    askReset: () =>
+      openOverlay(
+        modal(
+          "Auf Vorlage zurücksetzen?",
+          `<p class="spec" style="margin-top:0">Dein Text in Xor wird durch die Vorlage ersetzt. Mit Rückgängig holst du ihn zurück.</p><div class="ctl"><button class="btn wide" style="background:var(--coral-wash);color:var(--coral)" data-act="doReset">Zurücksetzen</button></div>`,
+          { close: "Abbrechen" },
+        ),
+      ),
+    doReset: () => {
+      closeOverlay();
+      S.pos = {};
+      setCode(TEMPLATE);
+      haptic("warning");
+    },
+    partSheet: () => partSheet(),
+    pickPart: (b) => {
+      closeOverlay();
+      insertPart(b.dataset.part);
+    },
+    ins: (b) => insertText(b.dataset.ins, +b.dataset.back),
+    undo,
+    redo,
+    kbdDown: () => $("#ta")?.blur(),
+    closeOverlay,
+    toPlatine: () => {
+      closeOverlay();
+      S.stampChip = "Xor";
+      if (S.current === "Xor") S.current = nextChip() || "Xor";
+      pop();
+    },
+    rmWire: () => S.selWire && removeWire(S.selWire),
+    rmPart: (b) => {
+      closeOverlay();
+      removePart(b.dataset.i != null ? +b.dataset.i : S.selPart);
+    },
+    dupPart: (b) => {
+      closeOverlay();
+      dupPart(b.dataset.i != null ? +b.dataset.i : S.selPart);
+    },
+    showInText: (b) => {
+      closeOverlay();
+      showInText(+b.dataset.i);
+    },
+    nameOk: () => nameCb?.($("#wname").value),
+    scenario: (b) => scenario(b.dataset.k),
+    theme: (b) => setTheme(b.dataset.k),
+    setting: (b) => {
+      const k = b.dataset.k;
+      S[k] = !S[k];
+      if (k === "reduce") D.classList.toggle("reduce", S.reduce);
+      b.setAttribute("aria-checked", String(S[k]));
+    },
+  };
+
+  document.addEventListener("click", (e) => {
+    const k = e.target.closest("[data-key]");
+    if (k) return onKey(k.dataset.key);
+    const b = e.target.closest("[data-act]");
+    if (!b) return;
+    const f = ACT[b.dataset.act];
+    if (f) f(b, e);
+  });
+  document.addEventListener("mousedown", (e) => {
+    if (e.target.closest("[data-keep]")) e.preventDefault();
+  });
+  document.addEventListener("keydown", (e) => {
+    if (e.target.id === "wname" && e.key === "Enter") nameCb?.(e.target.value);
+  });
+
+  /* ===================== Start ===================== */
+  function fitStage() {
+    const demo = innerWidth > 720 ? 288 : 0;
+    const s = Math.min((innerWidth - 24) / (393 + 26 + demo), (innerHeight - 24) / (852 + 26), 1);
+    S.scale = s;
+    $("#stage").style.transform = `scale(${s})`;
+  }
+  function buildDemo() {
+    $("#demo").innerHTML = `<h2>Prototyp-Szenarien</h2><p>Kapitel 1 mit Xor. Gefälschte Daten, keine echte Lösung. Auf schmalen Bildschirmen stehen die Szenarien im Tab „Ich“.</p>
+      ${SCENARIOS.map(([k, l]) => `<button data-act="scenario" data-k="${k}">${l}</button>`).join("")}<div class="hap" aria-live="polite">Letzte Haptik: –</div>`;
+  }
+  D.classList.toggle("reduce", S.reduce);
+  buildDemo();
+  buildKeyboard();
+  fitStage();
+  addEventListener("resize", fitStage);
+  renderRoot();
+  window.__proto = { S, analyze, scenario };
+})();
+</script>
+</body>
+</html>

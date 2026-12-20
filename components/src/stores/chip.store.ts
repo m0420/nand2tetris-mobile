@@ -398,9 +398,10 @@ export function makeChipStore(
           action: "updateChip",
           payload: { invalid: true, error },
         });
-        return;
+        return false;
       }
       this.replaceChip(Ok(maybeChip));
+      return true;
     },
 
     replaceChip(nextChip: SimChip) {
@@ -593,6 +594,57 @@ export function makeChipStore(
         });
         return true;
       }
+    },
+
+    /**
+     * Runs the whole test script at once and returns the compare file and the
+     * output, without reporting anything yet: a view that reveals the rows one
+     * by one calls `reportTest` only when it is done, so an aborted run never
+     * counts.
+     */
+    async runTest(
+      file: string,
+    ): Promise<{ cmp: string; out: string; run: Run }> {
+      const tst = TST.parse(file);
+      if (isErr(tst)) throw new Error(Err(tst).message);
+      let compareFile: Promise<string> = Promise.resolve("");
+      const created = ChipTest.from(Ok(tst), {
+        dir: _dir,
+        setStatus,
+        compareTo: async (name) => {
+          // The script does not wait for this, so keep the promise.
+          compareFile = fs.readFile(`${_dir}/${name}`);
+        },
+      });
+      if (isErr(created)) throw new Error(Err(created).message);
+      const script = Ok(created).with(chip).reset();
+      script.setFileSystem(fs);
+      const thisRun = { own: !usingBuiltin };
+      while (!(await script.step()));
+      const cmp = await compareFile;
+      // The script has driven the pins.
+      dispatch.current({ action: "setFiles", payload: { cmp } });
+      dispatch.current({ action: "updateChip" });
+      return { cmp, out: script.log(), run: thisRun };
+    },
+
+    reportTest(passed: boolean, finished: Run) {
+      progressStore(fs).testRun({
+        project: projectOfPath(_dir),
+        file: _chipName,
+        passed,
+        run: finished,
+      });
+    },
+
+    /** Applies values to the input pins and evaluates at once. */
+    setInputs(values: Iterable<readonly [string, number]>) {
+      for (const [name, value] of values) {
+        const pin = chip.ins.get(name);
+        if (pin) pin.busVoltage = value;
+      }
+      chip.eval();
+      dispatch.current({ action: "updateChip", payload: { pending: false } });
     },
 
     async getProjectFiles() {

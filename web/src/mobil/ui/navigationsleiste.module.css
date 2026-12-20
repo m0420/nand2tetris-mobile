@@ -58,6 +58,23 @@
   text-align: center;
 }
 
+/* Der Titel als Knopf sieht aus wie der Titel. */
+.titelKnopf {
+  min-width: var(--groesse-target);
+  min-height: var(--groesse-target);
+  margin: 0;
+  padding: 0 var(--abstand-2);
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+  color: inherit;
+  font:
+    var(--schrift-title-small-gewicht) var(--schrift-title-small-groesse) /
+    var(--schrift-title-small-zeile) var(--schrift-title-small-schrift);
+  letter-spacing: inherit;
+  cursor: pointer;
+}
+
 .rechts {
   grid-column: 3;
   display: flex;

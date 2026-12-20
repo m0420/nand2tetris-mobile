@@ -11,6 +11,8 @@ export type TasteProps = {
   kappe: ReactNode;
   /** Wort neben dem Symbol; bei AX-Schrift bleibt nur das Symbol. */
   wort?: string;
+  /** Kleines Zeichen in der Ecke: Die Taste hat eine Zweitbelegung. */
+  marke?: ReactNode;
   /** Nur im AX-Layout zu sehen. */
   nurAx?: boolean;
   onDruck: () => void;
@@ -25,6 +27,7 @@ export function Taste({
   label,
   kappe,
   wort,
+  marke,
   nurAx,
   onDruck,
   onLang,
@@ -76,6 +79,11 @@ export function Taste({
       >
         {wort !== undefined && <span className={stil.wort}>{wort}</span>}
         {kappe}
+        {marke && (
+          <span className={stil.marke} aria-hidden>
+            {marke}
+          </span>
+        )}
       </button>
       {gross &&
         createPortal(

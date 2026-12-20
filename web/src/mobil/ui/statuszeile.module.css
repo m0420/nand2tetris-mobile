@@ -1,0 +1,54 @@
+.zeile {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--abstand-3);
+  min-height: var(--groesse-target);
+  padding: 0 var(--abstand-4) var(--abstand-2);
+}
+
+.text {
+  display: -webkit-box;
+  flex: 1 1 40%;
+  min-width: 0;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  color: var(--farbe-ink);
+  font-family: var(--schrift-body-schrift);
+  font-size: var(--schrift-body-groesse);
+  font-weight: var(--schrift-group-gewicht);
+  line-height: var(--schrift-body-zeile);
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+
+  &[data-ton="rot"] {
+    color: var(--farbe-coral);
+  }
+
+  &[data-ton="gruen"] {
+    color: var(--farbe-green);
+  }
+}
+
+/* Passt die Handlung nicht neben den Befund, rutscht sie darunter. */
+.aktion {
+  display: flex;
+  flex: 0 1 auto;
+  flex-direction: column;
+  min-width: 0;
+  max-width: 100%;
+}
+
+:global(:root[data-schrift="ax"]) {
+  .zeile {
+    flex-flow: column;
+    align-items: stretch;
+  }
+
+  .text {
+    display: block;
+    flex: none;
+  }
+}

@@ -20,6 +20,7 @@ import { BildschirmStapel, type Schicht } from "../ui/bildschirm_stapel";
 // biome-ignore lint/suspicious/noShadowRestrictedNames: framework.md 4.4 nennt den Baustein <Symbol>
 import { Symbol } from "../ui/symbol";
 import { TabLeiste } from "../ui/tab_leiste";
+import { Werkbank } from "../werkbank/werkbank";
 import { Bauplan } from "./bauplan";
 import { Ich } from "./ich";
 import { Kurs } from "./kurs";
@@ -41,7 +42,6 @@ import {
   startOrt,
 } from "./rueckkehr";
 import { spiegle, urlAus } from "./url";
-import { Werkbank } from "./werkbank";
 import { WerkzeugBildschirm } from "./werkzeug_bildschirm";
 
 type FileSystem = ContextType<typeof BaseContext>["fs"];

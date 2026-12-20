@@ -1,7 +1,6 @@
 // Die Tastaturzeile und der HDL-Editor der Werkbank (kapitel-1.md 2).
 // `npm test -w e2e -- --project=iphone15 --grep "Tastaturzeile"`.
 import { expect, type Locator, type Page, test } from "@playwright/test";
-import { ChipPage } from "../../src/pages/ChipPage";
 
 const hdl = (page: Page) => page.getByTestId("editor-hdl");
 const row = (page: Page) =>
@@ -16,10 +15,7 @@ const lineNumber = (page: Page, number: string) =>
     .filter({ hasText: new RegExp(`^${number}$`) });
 
 async function openXor(page: Page) {
-  await page.goto("bauen/werkzeug/chip");
-  const chipPage = new ChipPage(page);
-  await chipPage.selectProject("01");
-  await chipPage.selectChip("Xor");
+  await page.goto("bauen/platine/01/werkbank/Xor");
   await expect(line(page, "CHIP Xor")).toBeVisible();
 }
 
@@ -45,6 +41,7 @@ test("Tastaturzeile: erscheint beim Tippen, schreibt und schließt", async ({
   const keys = row(page).getByRole("button");
   await expect(keys.first()).toHaveAccessibleName("Part +");
   await expect(keys.last()).toHaveAccessibleName("Hide keyboard");
+  await expect(key(page, "Test")).toHaveCount(1);
 
   await page.keyboard.press("Enter");
   await key(page, "a").tap();
@@ -132,3 +129,22 @@ test("Tastaturzeile: Alles auswählen auch mit Randnotiz am Ende", async ({
   expect(gewaehlt).toContain("CHIP Xor");
   expect(gewaehlt).toContain("Not(in=a, out=out)");
 });
+
+for (const [art, start] of [
+  ["die Taste ▶", (page: Page) => key(page, "Test").tap()],
+  [
+    "ein langer Druck auf ⌄",
+    (page: Page) => holdDown(page, key(page, "Hide keyboard")),
+  ],
+] as const) {
+  test(`Tastaturzeile: ${art} testet und schließt`, async ({ page }) => {
+    await openXor(page);
+    await line(page, "PARTS:").tap({ position: { x: 200, y: 10 } });
+
+    await start(page);
+
+    await expect(row(page)).toHaveCount(0);
+    await expect(hdl(page)).not.toBeFocused();
+    await expect(page.getByRole("status")).toContainText("rows differ");
+  });
+}

@@ -16,6 +16,8 @@ export type EingabeProps = {
   inputmode?: "text" | "numeric";
   /** Namen und Zahlen aus dem Code in Festbreitenschrift. */
   code?: boolean;
+  /** In einer Ebene: Beim Öffnen bekommt dieses Feld den Fokus. */
+  autofokus?: boolean;
 };
 
 /**
@@ -31,6 +33,7 @@ export function Eingabe({
   platzhalter,
   inputmode,
   code,
+  autofokus,
 }: EingabeProps) {
   return (
     <form
@@ -47,6 +50,7 @@ export function Eingabe({
         type="text"
         className={stil.feld}
         data-code={code || undefined}
+        data-autofokus={autofokus || undefined}
         aria-label={label}
         value={wert}
         placeholder={platzhalter}

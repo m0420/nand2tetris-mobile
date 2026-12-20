@@ -135,6 +135,33 @@ describe("ChipStore", () => {
     });
   });
 
+  describe("whole test runs", () => {
+    it("returns compare file and output of one run", async () => {
+      const store = testChipStore();
+      await store.actions.loadChip("projects/01/Not.hdl");
+
+      const { cmp, out, run } = await store.actions.runTest(not.tst);
+
+      expect(cmp).toBe(not.cmp);
+      expect(out.trim().split("\n")).toHaveLength(3);
+      expect(run).toEqual({ own: true });
+    });
+
+    it("applies inputs and evaluates", async () => {
+      const store = testChipStore({
+        "projects/01/Not.hdl": "CHIP Not { IN in; OUT out; BUILTIN Not; }",
+        "projects/01/Not.tst": not.tst,
+        "projects/01/Not.cmp": not.cmp,
+      });
+      await store.actions.loadChip("projects/01/Not.hdl");
+
+      store.actions.setInputs([["in", 1]]);
+      expect(store.state.sim.outPins[0].pin.voltage()).toBe(0);
+      store.actions.setInputs([["in", 0]]);
+      expect(store.state.sim.outPins[0].pin.voltage()).toBe(1);
+    });
+  });
+
   describe("execution", () => {
     const state = cleanState(async () => {
       const store = testChipStore({

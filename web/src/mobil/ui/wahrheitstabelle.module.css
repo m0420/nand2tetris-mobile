@@ -1,0 +1,169 @@
+.rolle {
+  flex: none;
+  max-width: 100%;
+  overflow-x: auto;
+}
+
+.tabelle {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  color: var(--farbe-ink);
+  font-family: var(--schrift-digits-schrift);
+  font-size: var(--schrift-digits-groesse);
+  font-weight: var(--schrift-digits-gewicht);
+  font-variant-numeric: var(--schrift-digits-ziffern);
+  line-height: var(--schrift-digits-zeile);
+  text-align: center;
+
+  & th {
+    padding: var(--abstand-1) var(--abstand-2);
+    color: var(--farbe-ink-2);
+    font-weight: var(--schrift-digits-gewicht);
+    white-space: nowrap;
+  }
+
+  & td {
+    height: var(--groesse-target);
+    padding: 0 var(--abstand-2);
+    border-block: var(--strich-current) solid transparent;
+    white-space: nowrap;
+    vertical-align: middle;
+
+    &:first-child {
+      border-inline-start: var(--strich-current) solid transparent;
+    }
+
+    &:last-child {
+      border-inline-end: var(--strich-current) solid transparent;
+    }
+  }
+
+  /* Ein Strich zwischen Eingängen und Ausgängen. */
+  & :is(th, td)[data-rolle="ein"] + :is(th, td):not([data-rolle="ein"]) {
+    border-inline-start: var(--strich-hair) solid var(--farbe-rule);
+  }
+
+  & tr[data-tippbar] {
+    cursor: pointer;
+  }
+
+  & tr[data-zustand="laeuft"] td {
+    background: var(--farbe-marker);
+  }
+
+  & tr[data-zustand="gruen"] td {
+    background: var(--farbe-green-wash);
+  }
+
+  & tr[data-zustand="rot"] td {
+    border-block-color: var(--farbe-coral);
+
+    &:first-child {
+      border-inline-start-color: var(--farbe-coral);
+    }
+
+    &:last-child {
+      border-inline-end-color: var(--farbe-coral);
+    }
+  }
+
+  & td[data-falsch] {
+    background: var(--farbe-coral-wash);
+    color: var(--farbe-coral);
+    font-weight: var(--schrift-group-gewicht);
+  }
+
+  & tr[data-schreibt] {
+    animation: schreiben var(--dauer-ui) var(--kurve-ease-out) backwards;
+    animation-delay: calc(var(--dauer-row-write) * var(--zeile));
+  }
+}
+
+/* Name der Spalte in der Karte; im Raster sagt ihn der Kopf. */
+.name {
+  display: none;
+}
+
+.knopf {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: var(--abstand-2);
+  width: 100%;
+  min-width: var(--groesse-target);
+  min-height: var(--groesse-target);
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+  color: inherit;
+  font-family: var(--schrift-digits-schrift);
+  font-size: var(--schrift-digits-groesse);
+  font-weight: var(--schrift-digits-gewicht);
+  font-variant-numeric: var(--schrift-digits-ziffern);
+  line-height: var(--schrift-digits-zeile);
+  transition: none;
+}
+
+td[data-falsch] .knopf {
+  font-weight: var(--schrift-group-gewicht);
+}
+
+tr:focus-within {
+  outline: var(--groesse-focus-width) solid var(--farbe-blue);
+}
+
+/* Große Schrift: eine Karte je Zeile (theme.md). */
+:global(:root[data-schrift="ax"]) .tabelle {
+  display: block;
+  text-align: start;
+
+  & thead {
+    display: none;
+  }
+
+  & tbody {
+    display: flex;
+    flex-direction: column;
+    gap: var(--abstand-2);
+  }
+
+  & tr {
+    display: flex;
+    flex-wrap: wrap;
+    column-gap: var(--abstand-3);
+    padding: var(--abstand-2);
+    border: var(--strich-current) solid var(--farbe-rule);
+    border-radius: var(--radius-control);
+  }
+
+  & tr[data-zustand="rot"] {
+    border-color: var(--farbe-coral);
+  }
+
+  & td {
+    display: inline-flex;
+    gap: var(--abstand-2);
+    align-items: center;
+    height: auto;
+    min-height: var(--groesse-target);
+    padding: 0;
+    border: 0;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+
+  .name {
+    display: inline;
+    color: var(--farbe-ink-2);
+  }
+}
+
+@keyframes schreiben {
+  from {
+    opacity: 0;
+  }
+}

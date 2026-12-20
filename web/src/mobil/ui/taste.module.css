@@ -1,6 +1,7 @@
 /* 44 breit zu treffen, 40 gezeichnet: Der durchsichtige Rand ist der halbe
    Abstand zur Nachbartaste (theme.md, Tastaturzeile). */
 .taste {
+  position: relative;
   display: inline-flex;
   box-sizing: border-box;
   flex: none;
@@ -51,6 +52,14 @@
     outline: var(--groesse-focus-width) solid var(--farbe-blue);
     outline-offset: var(--groesse-focus-offset);
   }
+}
+
+.marke {
+  position: absolute;
+  top: 0;
+  right: 0;
+  display: inline-flex;
+  color: var(--farbe-blue);
 }
 
 /* Leisten wachsen höchstens 1,35-fach (dynamic-type.bar-max-scale). */

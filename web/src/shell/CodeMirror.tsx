@@ -16,6 +16,7 @@ import {
   Compartment,
   EditorState,
   type Range,
+  RangeSet,
   StateEffect,
   StateField,
   type Text,
@@ -26,6 +27,8 @@ import {
   Decoration,
   type DecorationSet,
   EditorView,
+  GutterMarker,
+  gutterLineClass,
   keymap,
   lineNumbers,
 } from "@codemirror/view";
@@ -35,7 +38,14 @@ import {
   Span,
 } from "@nand2tetris/simulator/languages/base.js";
 import { Action } from "@nand2tetris/simulator/types";
-import { useCallback, useEffect, useRef, useState } from "react";
+import {
+  type Ref,
+  useCallback,
+  useEffect,
+  useImperativeHandle,
+  useRef,
+  useState,
+} from "react";
 import { createPortal, flushSync } from "react-dom";
 import { CODEMIRROR_LANGUAGES } from "../languages/codemirror";
 import { useGeste } from "../mobil/ebenen/use_geste";
@@ -47,7 +57,7 @@ import {
 } from "../mobil/werkbank/tastaturzeile";
 import { ZeilenMenue } from "../mobil/werkbank/zeilen_menue";
 import "../mobil/theme/tokens.gen.css";
-import { HighlightType } from "./editor";
+import type { EditorAnschluss, EditorGriff, HighlightType } from "./editor";
 import { signal } from "./feedback";
 import {
   foldHeader,
@@ -61,15 +71,33 @@ import { SYMBOL_BAR_CLEARANCE, SymbolBar } from "./symbolbar";
 
 const NO_PARTS: string[] = [];
 
-const setMarks = StateEffect.define<DecorationSet>();
+interface Marks {
+  text: DecorationSet;
+  /** The number of the line with the error. */
+  gutter: RangeSet<GutterMarker>;
+}
 
-const marks = StateField.define<DecorationSet>({
-  create: () => Decoration.none,
+class ErrorLineNumber extends GutterMarker {
+  override elementClass = "cm-errorGutter";
+}
+const errorLineNumber = new ErrorLineNumber();
+
+const setMarks = StateEffect.define<Marks>();
+
+const marks = StateField.define<Marks>({
+  create: () => ({ text: Decoration.none, gutter: RangeSet.empty }),
   update(set, transaction) {
     const effect = transaction.effects.find((e) => e.is(setMarks));
-    return effect ? effect.value : set.map(transaction.changes);
+    if (effect) return effect.value;
+    return {
+      text: set.text.map(transaction.changes),
+      gutter: set.gutter.map(transaction.changes),
+    };
   },
-  provide: (field) => EditorView.decorations.from(field),
+  provide: (field) => [
+    EditorView.decorations.from(field, (set) => set.text),
+    gutterLineClass.from(field, (set) => set.gutter),
+  ],
 });
 
 const clamp = (doc: Text, position: number) =>
@@ -95,7 +123,8 @@ function decorate(
   error: CompilationError | undefined,
   /** The chip of an HDL file, which gets a margin note at its error. */
   chip: string | undefined,
-): DecorationSet {
+): Marks {
+  let gutter: RangeSet<GutterMarker> = RangeSet.empty;
   const ranges: Range<Decoration>[] = [];
   const mark = (from: number, to: number, cssClass: string) => {
     if (from < to && cssClass) {
@@ -118,6 +147,7 @@ function decorate(
   if (error?.span) {
     const from = clamp(doc, error.span.start);
     line(from, "cm-errorLine");
+    gutter = RangeSet.of(errorLineNumber.range(doc.lineAt(from).from));
     mark(from, clamp(doc, error.span.end), "cm-errorSpan");
     if (chip !== undefined) {
       const widget = new MarginNote(
@@ -131,7 +161,7 @@ function decorate(
       );
     }
   }
-  return Decoration.set(ranges, true);
+  return { text: Decoration.set(ranges, true), gutter };
 }
 
 /** Scrolls the editor, never the page, so that `position` is on screen. */
@@ -172,6 +202,8 @@ export default function CodeMirror({
   highlightType = "highlight",
   alwaysRecenter = true,
   lineNumberTransform,
+  werkbank,
+  griff,
 }: {
   value: string;
   onChange: Action<string>;
@@ -184,6 +216,8 @@ export default function CodeMirror({
   highlightType?: HighlightType;
   alwaysRecenter?: boolean;
   lineNumberTransform?: (n: number) => string;
+  werkbank?: EditorAnschluss;
+  griff?: Ref<EditorGriff>;
 }) {
   const host = useRef<HTMLDivElement>(null);
   const [view, setView] = useState<EditorView>();
@@ -371,7 +405,31 @@ export default function CodeMirror({
     if (view) command(view);
   };
 
-  const openParts = () => setParts(allowedParts(project, chip));
+  // With the keyboard open, the sheet's search field takes the focus, so that
+  // the keyboard stays.
+  const [keepKeyboard, setKeepKeyboard] = useState(false);
+  const openParts = () => {
+    setKeepKeyboard(view?.hasFocus ?? false);
+    setParts(allowedParts(project, chip));
+  };
+
+  useEffect(() => werkbank?.onBearbeiten(editing), [editing]);
+
+  useImperativeHandle(
+    griff,
+    () => ({
+      oeffneBauteile: openParts,
+      zumFehler() {
+        if (!view || !error?.span) return;
+        const position = clamp(view.state.doc, error.span.start);
+        view.dispatch({ selection: { anchor: position } });
+        view.focus();
+        reveal(view, position, false);
+      },
+      zeigeCursor: revealCursor,
+    }),
+    [view, error, revealCursor, project, chip],
+  );
 
   // A sheet locks the page behind it: it closes first, then the editor takes
   // the focus back, still within the tap, or iOS keeps the keyboard shut.
@@ -455,6 +513,7 @@ export default function CodeMirror({
               namen={namen(text)}
               ausfuehren={run}
               onBauteil={openParts}
+              onTesten={werkbank?.onTesten}
             />,
             document.body,
           )
@@ -469,6 +528,7 @@ export default function CodeMirror({
         <>
           <BauteilBlatt
             offen={parts !== undefined}
+            mitTastatur={keepKeyboard}
             teile={parts ?? NO_PARTS}
             onWahl={insertPart}
             onSchliessen={closeParts}

@@ -60,7 +60,8 @@ test("Navigation Zustand bleibt: Tabwechsel und Zurück", async ({ page }) => {
   await tab(page, "Build").tap();
   expect(await main.evaluate((e) => e.scrollTop)).toBe(200);
 
-  const mux16 = page.getByRole("button", { name: "Mux16", exact: true });
+  // Im Bildschirm: Der Titel der Werkbank darüber ist auch ein Knopf „Mux16“.
+  const mux16 = main.getByRole("button", { name: "Mux16", exact: true });
   await mux16.scrollIntoViewIfNeeded();
   const stand = await main.evaluate((e) => e.scrollTop);
   await mux16.tap();

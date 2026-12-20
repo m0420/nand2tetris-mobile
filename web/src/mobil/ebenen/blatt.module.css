@@ -15,8 +15,13 @@
   line-height: var(--schrift-body-zeile);
   transition: height var(--dauer-sheet) var(--kurve-ease-out);
 
+  /* Über dem Home-Indikator. */
   &[data-stufe="klein"] {
-    height: var(--groesse-sheet-small);
+    height: calc(var(--hoehe-klein) + env(safe-area-inset-bottom));
+  }
+
+  &[hidden] {
+    display: none;
   }
 
   &[data-stufe="mittel"] {
@@ -37,9 +42,27 @@
   }
 }
 
+/*
+ * „klein“ ist 96 pt hoch. Braucht der Kopf bei großer Schrift mehr, wächst die
+ * Stufe mit (theme.md), höchstens bis „mittel“.
+ */
+.blatt,
+.platz {
+  --hoehe-klein: min(
+    max(var(--kopf-hoehe), var(--groesse-sheet-small)),
+    var(--groesse-sheet-medium)
+  );
+}
+
 .kopf {
   flex: none;
   touch-action: none;
+}
+
+/* In „klein“ steht nur der Kopf; der Inhalt ist auch nicht zu erreichen. */
+.blatt[data-stufe="klein"]:not([data-ziehend]) .inhalt {
+  visibility: hidden;
+  padding-bottom: 0;
 }
 
 /* Trefferfläche 44 pt hoch, sichtbar ist nur der Griff. */
@@ -92,7 +115,7 @@
   visibility: hidden;
 
   &[data-mass="klein"] {
-    height: var(--groesse-sheet-small);
+    height: calc(var(--hoehe-klein) + env(safe-area-inset-bottom));
   }
 
   &[data-mass="mittel"] {
@@ -101,5 +124,51 @@
 
   &[data-mass="gross"] {
     height: calc(100dvh - var(--groesse-sheet-large-top));
+  }
+}
+
+.platz {
+  flex: none;
+
+  &[hidden] {
+    display: none;
+  }
+
+  &[data-stufe="klein"] {
+    height: calc(var(--hoehe-klein) + env(safe-area-inset-bottom));
+  }
+
+  &[data-stufe="mittel"],
+  &[data-stufe="gross"] {
+    height: var(--groesse-sheet-medium);
+  }
+}
+
+/*
+ * Sehr große Schrift: Kopf und Inhalt rollen zusammen, sonst verdeckt der Kopf
+ * den Inhalt.
+ */
+:global(:root[data-schrift="ax"]) {
+  .blatt {
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+
+  .kopf {
+    touch-action: pan-y;
+  }
+
+  .griffKnopf {
+    flex: none;
+    touch-action: none;
+  }
+
+  .inhalt {
+    flex: none;
+    overflow: visible;
+  }
+
+  .blatt[data-stufe="klein"]:not([data-ziehend]) .inhalt {
+    display: none;
   }
 }

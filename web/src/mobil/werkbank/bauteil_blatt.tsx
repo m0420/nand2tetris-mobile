@@ -14,12 +14,15 @@ export function BauteilBlatt({
   teile,
   onWahl,
   onSchliessen,
+  mitTastatur = false,
 }: {
   offen: boolean;
   /** Aus `allowedParts`, in dessen Reihenfolge. */
   teile: string[];
   onWahl: (signatur: string) => void;
   onSchliessen: () => void;
+  /** Die Tastatur war offen: Das Suchfeld übernimmt den Fokus. */
+  mitTastatur?: boolean;
 }) {
   const [suche, setSuche] = useState("");
   // Vorab geladen: Eingesetzt wird noch im Tipp, sonst öffnet iOS die Tastatur
@@ -71,6 +74,7 @@ export function BauteilBlatt({
         wert={suche}
         onAenderung={setSuche}
         enterkeyhint="done"
+        autofokus={mitTastatur}
         code
       />
       {gruppen.map(({ gruppe, namen }) => (

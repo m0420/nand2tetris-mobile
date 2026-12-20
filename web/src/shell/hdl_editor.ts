@@ -3,7 +3,9 @@
 import { foldEffect } from "@codemirror/language";
 import { type EditorState, Transaction } from "@codemirror/state";
 import { type EditorView, WidgetType } from "@codemirror/view";
+import { i18n } from "@lingui/core";
 import { t } from "@lingui/core/macro";
+import { fehlertext } from "../mobil/werkbank/fehlertexte";
 
 /** The comment a file starts with, if it spans several lines. */
 export function headerComment(text: string) {
@@ -59,53 +61,8 @@ export const headerPlaceholder = {
  * solution.
  */
 export function marginNote(message: string, chip: string): string {
-  const core = message.replace(/^Line \d+: /, "");
-  const rules: [RegExp, (...found: string[]) => string][] = [
-    [/^expected .*";"/, () => t`A “;” is missing here.`],
-    [
-      /^Undefined chip name: (\S+)/,
-      (name) => t`There is no part called “${name}”. Part + lists them all.`,
-    ],
-    [
-      /^Undefined pin name: (\S+)/,
-      (pin) => t`“${pin}” is not a pin of this part.`,
-    ],
-    [
-      /^Different bus widths: (\S+)\((\w+)\) and (\S+)\((\w+)\)/,
-      (left, leftBits, right, rightBits) =>
-        t`Widths differ: “${left}” is ${leftBits}-bit, “${right}” is ${rightBits}-bit.`,
-    ],
-    [
-      /^Cannot write to pin (\S+) multiple times/,
-      (pin) => t`“${pin}” is written in two places.`,
-    ],
-    [
-      /^Cannot write to input pin (\S+)/,
-      (pin) => t`“${pin}” is an input and cannot be written.`,
-    ],
-    [
-      /^Internal pin (\S+) already defined/,
-      (wire) => t`Wire “${wire}” is already written elsewhere.`,
-    ],
-    [
-      /^Undefined internal pin name: (\S+)/,
-      (wire) => t`Wire “${wire}” is never written.`,
-    ],
-    [/^Looping wire/, () => t`This wire loops back on itself.`],
-    [
-      /^Cannot use chip (\S+) to implement itself/,
-      (name) => t`${name} cannot contain itself.`,
-    ],
-    [
-      /^Wrong chip name/,
-      () => t`The name after “CHIP” must be “${chip}”, like the file.`,
-    ],
-  ];
-  for (const [pattern, text] of rules) {
-    const found = core.match(pattern);
-    if (found) return text(...found.slice(1));
-  }
-  return core;
+  const text = fehlertext(message, chip);
+  return typeof text === "string" ? text : i18n._(text);
 }
 
 /** The note below the faulty line. A tap adds the core's own message. */

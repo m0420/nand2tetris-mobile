@@ -22,7 +22,6 @@ import { usePico } from "./shell/pico_blatt";
 import { SHEET_HOST } from "./shell/sheet_host";
 import { Tooltip } from "./shell/Tooltip";
 import "./pico/pico.scss";
-import { TrackingBanner } from "./tracking";
 import { updateVersion } from "./versions";
 
 i18n.load(messages);
@@ -120,7 +119,6 @@ function Anwendung({ mirror }: { mirror?: MirrorFileSystemAdapter }) {
                   </Suspense>
                 )}
               />
-              <TrackingBanner />
               <Tooltip />
               <Celebration />
             </PageContextProvider>

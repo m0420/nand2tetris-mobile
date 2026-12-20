@@ -1,0 +1,57 @@
+/* ALU: Steuerbits oben, x und y links, out rechts. */
+.alu {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 2fr) minmax(0, 1fr);
+  grid-template-areas:
+    ". steuer ."
+    "x kasten out"
+    "y kasten flags";
+  gap: var(--abstand-2);
+  align-items: center;
+}
+
+.steuer {
+  grid-area: steuer;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(var(--groesse-target), 1fr));
+  gap: var(--abstand-1);
+  text-align: center;
+}
+
+.kasten {
+  grid-area: kasten;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  align-self: stretch;
+  min-height: var(--abstand-9);
+  padding: var(--abstand-2);
+  clip-path: polygon(0 0, 100% 22%, 100% 78%, 0 100%, 0 62%, 12% 50%, 0 38%);
+  background: var(--farbe-blue-wash);
+  color: var(--farbe-blue);
+  text-align: center;
+}
+
+.flags {
+  grid-area: flags;
+  display: flex;
+  gap: var(--abstand-3);
+}
+
+/* Bei großer Schrift untereinander: Drei Spalten wären zu schmal. */
+:global(:root[data-schrift="ax"]) {
+  .alu {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas:
+      "steuer"
+      "x"
+      "y"
+      "kasten"
+      "out"
+      "flags";
+  }
+}

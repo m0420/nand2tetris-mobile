@@ -5,6 +5,15 @@ import type { WerkzeugId } from "./typen";
 /** Bildschirm, der eine Datei eines Werkzeugs öffnet. */
 export type BildschirmId = "werkbank" | "werkzeug";
 
+/**
+ * Die Seite „Hardware Simulator“ im Werkzeugkasten. Statt der alten Chipseite
+ * zeigt die App dort die Dateiliste des freien Simulators.
+ */
+export const FREIER_SIMULATOR = "chip";
+
+/** Der Ordner der Chips, die nicht zum Kurs gehören. */
+export const EIGENE = "eigene";
+
 export const WERKZEUG_BILDSCHIRM: Record<WerkzeugId, BildschirmId> = {
   hdl: "werkbank",
   asm: "werkzeug",
@@ -14,7 +23,7 @@ export const WERKZEUG_BILDSCHIRM: Record<WerkzeugId, BildschirmId> = {
 
 /** Die alte Seite eines Werkzeugs, unter `bauen/werkzeug/<seite>`. */
 export const WERKZEUG_SEITE: Record<WerkzeugId, string> = {
-  hdl: "chip",
+  hdl: FREIER_SIMULATOR,
   asm: "asm",
   vm: "vm",
   jack: "compiler",

@@ -1,0 +1,26 @@
+.wert {
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--abstand-3);
+  width: 100%;
+  min-height: var(--groesse-target);
+  margin: 0;
+  padding: var(--abstand-2) var(--abstand-3);
+  border: 0;
+  border-radius: var(--radius-control);
+  background: var(--farbe-blue-wash);
+  color: var(--farbe-blue);
+  text-align: left;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.zahl {
+  font:
+    var(--schrift-digits-gewicht) var(--schrift-digits-groesse) /
+    var(--schrift-digits-zeile) var(--schrift-digits-schrift);
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}

@@ -19,9 +19,11 @@ import { Bauplan } from "../bauplan/bauplan";
 import { ebenen } from "../ebenen/speicher";
 import { Ich } from "../ich/ich";
 import { KAPITEL_MANIFESTE } from "../kapitel";
+import { EIGENE, FREIER_SIMULATOR } from "../kapitel/werkzeuge";
 import { Platine } from "../platine/platine";
 import { starteSchrift } from "../theme/schrift";
 import { BildschirmStapel, type Schicht } from "../ui/bildschirm_stapel";
+import { Laden } from "../ui/laden";
 // biome-ignore lint/suspicious/noShadowRestrictedNames: framework.md 4.4 nennt den Baustein <Symbol>
 import { Symbol } from "../ui/symbol";
 import { TabLeiste } from "../ui/tab_leiste";
@@ -50,6 +52,13 @@ import { WerkzeugBildschirm } from "./werkzeug_bildschirm";
 // das Einstiegsbündel hat ein Budget (qualitaet.md 8, L2).
 const Werkbank = lazy(() =>
   import("../werkbank/werkbank").then((m) => ({ default: m.Werkbank })),
+);
+
+// Auch die Dateiliste zieht die eingebauten Chips nach sich.
+const Dateiliste = lazy(() =>
+  import("../werkbank/frei/dateiliste").then((m) => ({
+    default: m.Dateiliste,
+  })),
 );
 
 type FileSystem = ContextType<typeof BaseContext>["fs"];
@@ -86,7 +95,13 @@ function kapitelDerWerkbank(
   const manifest = KAPITEL_MANIFESTE.find(({ gruppen }) =>
     gruppen.some(({ chips }) => chips.includes(chip)),
   );
-  return manifest && kapitelVon(String(manifest.nummer));
+  if (manifest) return kapitelVon(String(manifest.nummer));
+  // Ein Chip, den der freie Simulator aus dem Ordner „Eigene“ öffnet.
+  return stapel.some(
+    (b) => b.art === "werkzeug" && b.parameter === FREIER_SIMULATOR,
+  )
+    ? EIGENE
+    : undefined;
 }
 
 /** Bei diesen Bildschirmen bleibt die Tab-Leiste stehen. */
@@ -153,7 +168,10 @@ export function Geruest({
   const chip = oben.art === "werkbank" ? oben.parameter : undefined;
   const projekt = chip && kapitelDerWerkbank(aktiv, chip);
   useEffect(() => {
-    if (chip && projekt) void progressStore(fs).opened(projekt, chip);
+    // Eigene Chips gehören zu keinem Kapitel: Sie ändern nicht, womit es weitergeht.
+    if (chip && projekt && projekt !== EIGENE) {
+      void progressStore(fs).opened(projekt, chip);
+    }
   }, [fs, projekt, chip]);
 
   const oeffne = (art: UnterArt, parameter: string) =>
@@ -211,6 +229,23 @@ export function Geruest({
           </Suspense>
         );
       case "werkzeug":
+        if (b.parameter === FREIER_SIMULATOR) {
+          return (
+            <Suspense
+              fallback={
+                <WerkzeugBildschirm id={FREIER_SIMULATOR} onZurueck={zurueck}>
+                  <Laden aktiv />
+                </WerkzeugBildschirm>
+              }
+            >
+              <Dateiliste
+                sichtbar={sichtbar}
+                onZurueck={zurueck}
+                onOeffnen={(_, c) => oeffne("werkbank", c)}
+              />
+            </Suspense>
+          );
+        }
         return (
           <WerkzeugBildschirm id={b.parameter as string} onZurueck={zurueck}>
             {werkzeug(b.parameter as string, sichtbar, oeffneWerkzeug)}

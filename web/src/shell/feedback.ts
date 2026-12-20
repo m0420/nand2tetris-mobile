@@ -66,6 +66,27 @@ export function animationsOn(): boolean {
 // The running test has already warned about its first mismatch.
 let warned = false;
 
+let quiet = 0;
+
+/**
+ * Runs `work` without celebration: progress events still arrive, but no card
+ * and no haptic follows. For runs that only give an overview, such as testing
+ * all chips of a chapter.
+ */
+export async function withoutCelebration<T>(
+  work: () => Promise<T>,
+): Promise<T> {
+  quiet++;
+  try {
+    return await work();
+  } finally {
+    quiet--;
+  }
+}
+
+/** Whether the runs of the moment are not celebrated. */
+export const isQuiet = () => quiet > 0;
+
 /** Plays the haptic for an event and returns what the screen should do. */
 export function signal(event: FeedbackEvent): Feedback {
   const feedback = feedbackFor(event);

@@ -6,7 +6,7 @@ import { BaseContext } from "@nand2tetris/components/stores/base.context.js";
 import { progressStore } from "@nand2tetris/components/stores/progress.store.js";
 import { CHIP_PROJECTS } from "@nand2tetris/projects/base.js";
 import { useContext, useEffect, useId, useRef, useState } from "react";
-import { animationsOn, signal } from "./feedback";
+import { animationsOn, isQuiet, signal } from "./feedback";
 import "./feedback.scss";
 
 /**
@@ -149,6 +149,7 @@ export function Celebration() {
       setCards((cards) => [...cards, { ...card, id }]);
     };
     const subscription = progressStore(fs).events.subscribe((event) => {
+      if (isQuiet()) return;
       if (event.type === "testRun") practice = !event.own;
       else if (practice) return;
       signal(event);

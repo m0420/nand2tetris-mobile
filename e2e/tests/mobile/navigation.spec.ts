@@ -95,9 +95,7 @@ test("Navigation Zustand bleibt: Zurück schließt erst das Blatt", async ({
   page,
 }) => {
   await page.goto("bauen/werkzeug/chip");
-  const hdl = page.locator('[data-oben] [data-testid="editor-hdl"]');
-  await hdl.first().tap();
-  await page.getByRole("button", { name: "Part +", exact: true }).tap();
+  await page.getByRole("button", { name: "New chip" }).tap();
   const blatt = page.getByRole("dialog");
   await expect(blatt).toBeVisible();
   // Das Blatt nimmt erst nach dem Einschieben Gesten an.
@@ -112,7 +110,7 @@ test("Navigation Zustand bleibt: Zurück schließt erst das Blatt", async ({
 });
 
 const WERKZEUGE = [
-  ["chip", "Hardware Simulator", ".ChipPage"],
+  ["chip", "Hardware Simulator", "[data-oben] main"],
   ["cpu", "CPU Emulator", ".CpuPage"],
   ["asm", "Assembler", ".AsmPage"],
   ["vm", "VM Emulator", ".VmPage"],

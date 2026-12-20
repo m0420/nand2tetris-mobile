@@ -130,6 +130,11 @@ export interface TestRunOptions {
   breakpoints?: readonly Breakpoint[];
   /** Called now and then while a long script is still running. */
   progress?: (so_far: TestRun) => void;
+  /**
+   * Gets the chip the script drives while it runs, and `undefined` when it is
+   * over: a script that waits for a key needs the keyboard of that chip.
+   */
+  onChip?: (chip: SimChip | undefined) => void;
 }
 
 /** After so many script steps a running test lets the page breathe. */
@@ -192,7 +197,7 @@ export function makeChipStore(
   async function runScript(
     file: string,
     signal: AbortSignal,
-    { breakpoints = [], progress }: TestRunOptions,
+    { breakpoints = [], progress, onChip }: TestRunOptions,
   ): Promise<TestRun> {
     const tst = TST.parse(file);
     if (isErr(tst)) {
@@ -200,10 +205,14 @@ export function makeChipStore(
     }
     let compareFile: Promise<string> = Promise.resolve("");
     let echo = "";
+    // A script waiting in a loop (for a key, say) reaches no stop, so its
+    // `echo` is passed on as soon as it is said.
+    let sayEcho: (() => void) | undefined;
     const created = ChipTest.from(Ok(tst), {
       dir: _dir,
       setStatus: (message) => {
         echo = message;
+        sayEcho?.();
       },
       compareTo: async (name) => {
         // The script does not wait for this, so keep the promise.
@@ -219,6 +228,7 @@ export function makeChipStore(
     const shown = chip;
     const clockBefore = clock.state;
     shown.remove();
+    onChip?.(copy);
     try {
       clock.reset();
       copy.reset();
@@ -238,6 +248,21 @@ export function makeChipStore(
       });
       let done = false;
       let count = 0;
+      if (progress) {
+        sayEcho = () => {
+          const pending: TestStep = {
+            line: script.currentStep?.span?.line ?? lastLine,
+            rows: Math.max(0, script.log().split("\n").length - 2),
+            echo,
+            count: count + 1,
+          };
+          void soFar().then((run) => {
+            if (!signal.aborted) {
+              progress({ ...run, steps: [...run.steps, pending] });
+            }
+          });
+        };
+      }
       while (!done && !signal.aborted) {
         done = await script.step(signal);
         const step: TestStep = {
@@ -263,6 +288,8 @@ export function makeChipStore(
       }
       return await soFar();
     } finally {
+      sayEcho = undefined;
+      onChip?.(undefined);
       copy.remove();
       // A chip compiled meanwhile has reset the clock and follows it already.
       if (chip === shown) {

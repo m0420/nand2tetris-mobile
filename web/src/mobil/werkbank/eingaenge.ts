@@ -113,7 +113,7 @@ export function stelleZeileFest(werte: Fest): Eingaenge {
   );
 }
 
-// --- Das Feld `fest` in /layouts/01/<Chip>.json ---------------------------
+// --- Die Felder `fest` und `format` in /layouts/<Kapitel>/<Chip>.json ---------------------------
 
 export const layoutPfad = (kapitel: string, chip: string) =>
   `/layouts/${kapitel}/${chip}.json`;
@@ -144,10 +144,32 @@ export function liesFest(text: string): Fest {
 export const schreibeFest = (text: string, fest: Fest): string =>
   JSON.stringify({ ...dokument(text), fest });
 
-export const liesFormat = (text: string): Format => {
+/** Fehlt oder ist unbekannt, hat der Mensch noch nicht gewählt. */
+export const liesFormat = (text: string): Format | undefined => {
   const { format } = dokument(text);
-  return FORMATE.find((f) => f === format) ?? "dez";
+  return FORMATE.find((f) => f === format);
 };
+
+const SCHREIBWEISE: Record<string, Format> = { B: "bin", D: "dez", X: "hex" };
+
+/**
+ * Das Format, solange der Mensch keins gewählt hat: die Schreibweise, in der die
+ * Testdatei den ersten Bus ihrer `output-list` ausgibt (`%B` binär, `%D`
+ * dezimal, `%X` hexadezimal). Ohne Bus oder ohne Angabe ist es dezimal.
+ */
+export function vorgabeFormat(
+  skript: string,
+  breiten: Readonly<Record<string, number>>,
+): Format {
+  const liste = /\boutput-list\b([^;]*);/.exec(skript)?.[1] ?? "";
+  for (const spalte of liste.split(/\s+/)) {
+    const [name, schreibweise] = spalte.split("%");
+    if (!name || (breiten[name] ?? 1) < 2) continue;
+    const format = SCHREIBWEISE[schreibweise?.[0] ?? ""];
+    if (format) return format;
+  }
+  return "dez";
+}
 
 export const schreibeFormat = (text: string, format: Format): string =>
   JSON.stringify({ ...dokument(text), format });

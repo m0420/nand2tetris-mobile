@@ -1,5 +1,5 @@
 import { expect, type Page, test } from "@playwright/test";
-import { docked, writeNot } from "../../src/write_not";
+import { testen, writeNot } from "../../src/write_not";
 
 // Platine und Ich (K5): Der Fortschritt aus den Werkzeugen kommt an.
 
@@ -14,7 +14,7 @@ test("Platine nach Not: grün, Abzeichen Erstes Grün und Serie 1", async ({
   page,
 }) => {
   await writeNot(page, "Nand(a=in, b=in, out=out);");
-  await docked(page, "Run").tap();
+  await testen(page);
   for (const name of ["Not built", "Erstes Grün"]) {
     await dialog(page, name).getByRole("button", { name: "Continue" }).tap();
   }

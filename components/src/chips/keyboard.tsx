@@ -114,8 +114,47 @@ const keyLabels: Record<string, string> = {
   Delete: "Del",
 };
 
+/**
+ * Holds and releases keys on a keyboard: a key is down for as long as it is
+ * touched, and none stays down when the component goes away. `onKey` hears the
+ * name of the held key, `""` for none.
+ */
+export function useHackKeys(
+  keyboard: KeyboardAdapter,
+  update?: () => void,
+  onKey?: (key: string) => void,
+) {
+  const { onPress } = useContext(SheetContext);
+  // The name of the held key, "" for none.
+  const held = useRef("");
+
+  const hold = (key: string) => {
+    held.current = key;
+    keyboard.setKey(keyPressToHackCharacter({ key }));
+    onKey?.(key);
+    onPress?.();
+    update?.();
+  };
+
+  // Releasing a key that another one has replaced does nothing.
+  const release = (key?: string) => {
+    if (!held.current || (key !== undefined && key !== held.current)) return;
+    held.current = "";
+    keyboard.clearKey();
+    onKey?.("");
+    update?.();
+  };
+
+  // A key must not stay down when the keyboard goes away.
+  const releaseRef = useRef(release);
+  releaseRef.current = release;
+  useEffect(() => () => releaseRef.current(), []);
+
+  return { hold, release };
+}
+
 /** Keys that are down while a finger is on them. */
-function HackKeys({
+export function HackKeys({
   onHold,
   onRelease,
 }: {
@@ -195,33 +234,12 @@ export const Keyboard = ({
   keyboard: KeyboardAdapter;
   update?: () => void;
 }) => {
-  const { Sheet, onPress } = useContext(SheetContext);
+  const { Sheet } = useContext(SheetContext);
   const [open, setOpen] = useState(false);
   const [character, setCharacter] = useState("");
-  // The name of the held key, "" for none.
-  const held = useRef("");
-
-  const hold = (key: string) => {
-    held.current = key;
-    keyboard.setKey(keyPressToHackCharacter({ key }));
-    setCharacter(getKeyDisplay(key));
-    onPress?.();
-    update?.();
-  };
-
-  // Releasing a key that another one has replaced does nothing.
-  const release = (key?: string) => {
-    if (!held.current || (key !== undefined && key !== held.current)) return;
-    held.current = "";
-    keyboard.clearKey();
-    setCharacter("");
-    update?.();
-  };
-
-  // A key must not stay down when the keyboard goes away.
-  const releaseRef = useRef(release);
-  releaseRef.current = release;
-  useEffect(() => () => releaseRef.current(), []);
+  const { hold, release } = useHackKeys(keyboard, update, (key) =>
+    setCharacter(getKeyDisplay(key)),
+  );
 
   return (
     <article className="panel">

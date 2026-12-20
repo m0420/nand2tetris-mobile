@@ -13,6 +13,7 @@ import {
   progressStore,
 } from "@nand2tetris/components/stores/progress.store.js";
 import { REGISTRY } from "@nand2tetris/simulator/chip/builtins/index.js";
+import type { Chip as SimChip } from "@nand2tetris/simulator/chip/chip.js";
 import type { Span } from "@nand2tetris/simulator/languages/base.js";
 import type { Breakpoint } from "@nand2tetris/simulator/test/tst.js";
 import {
@@ -24,11 +25,12 @@ import {
   useState,
   useSyncExternalStore,
 } from "react";
-import { share } from "../../platform";
+import { pickFiles, share } from "../../platform";
 import { Editor, type EditorGriff } from "../../shell/editor";
 import { signal } from "../../shell/feedback";
 import { ebenen } from "../ebenen/speicher";
 import { KAPITEL_MANIFESTE } from "../kapitel";
+import { EIGENE } from "../kapitel/werkzeuge";
 import { Bildschirm } from "../ui/bildschirm";
 import { Leerzustand } from "../ui/leerzustand";
 import { markiert } from "../ui/markiert";
@@ -42,7 +44,17 @@ import { Auftrag, anschluesse, vorlage } from "./auftrag";
 import { Bauteile, bauteileVon, stelleImText } from "./bauteile";
 import { befundVon } from "./befund";
 import type { Reiter } from "./blatt";
+import { layoutPfad, vorgabeFormat } from "./eingaenge";
 import { stelle as fehlerStelle } from "./fehlertexte";
+import { Ersetzen } from "./frei/ersetzen";
+import { schreibeEin } from "./frei/importieren";
+import {
+  planeSkripte,
+  SKRIPT_AKZEPTIERT,
+  type Skripte,
+} from "./frei/testskript";
+import { findeGeraete } from "./geraete/finden";
+import { Geraete } from "./geraete/geraete";
 import { Haltepunkte, variablenVon } from "./haltepunkte";
 import { type Auswahl, WerkbankMenue } from "./menue";
 import { type Anschluss, Pins } from "./pins";
@@ -101,14 +113,13 @@ function HdlWerkbank({
   const pfad = `${ordner}/${chip}.hdl`;
   const nummer = Number(kapitel);
   const manifest = KAPITEL_MANIFESTE.find((k) => k.nummer === nummer);
-  const reiter: readonly Reiter[] = manifest?.blattReiter[chip] ?? [
-    "auftrag",
-    "test",
-    "pins",
-  ];
 
   const [datei, setDatei] = useState<"laedt" | "da" | "fehlt">("laedt");
   const [skript, setSkript] = useState("");
+  // Zählt hoch, wenn eine Datei des Tests ersetzt wurde.
+  const [skriptStand, setSkriptStand] = useState(0);
+  // Die Dateien, die ein geladenes Testskript ersetzen würde.
+  const [skriptFrage, setSkriptFrage] = useState<Skripte>();
   const [vergleich, setVergleich] = useState("");
   // Übersetzen läuft nacheinander; der Wert sagt, ob es gelang.
   const uebersetzt = useRef(Promise.resolve(true));
@@ -128,12 +139,35 @@ function HdlWerkbank({
   // Das Bauteil, das „Im Text zeigen“ markiert.
   const [markierteStelle, setMarkierteStelle] = useState<Span>();
 
-  const tests = testsOf(chip);
+  // Testskripte, die der Lernende für diesen Chip geladen hat.
+  const [geladeneTests, setGeladeneTests] = useBildschirmZustand<string[]>(
+    `werkbank/${chip}/geladene-tests`,
+    [],
+  );
+  const tests = [...new Set([...testsOf(chip), ...geladeneTests])];
   const [testWahl, setTestWahl] = useBildschirmZustand(
     `werkbank/${chip}/test`,
     chip,
   );
   const testName = tests.includes(testWahl) ? testWahl : tests[0];
+  // Ein Chip außerhalb des Kurses hat keinen Auftrag, und einen Test nur, wenn
+  // ein Skript da ist: Ein Reiter ohne Inhalt erscheint nicht.
+  const grundReiter: readonly Reiter[] =
+    manifest?.blattReiter[chip] ??
+    (manifest
+      ? ["auftrag", "test", "pins"]
+      : skript === ""
+        ? ["pins"]
+        : ["test", "pins"]);
+  // Geräte hat jeder Chip, der eines enthält, und nur er.
+  const geraete = useMemo(
+    () => (state.sim.chip[0] ? findeGeraete(state.sim.chip[0]) : []),
+    [state.sim.chip[0]],
+  );
+  const ohneGeraete = grundReiter.filter((r) => r !== "geraete");
+  const reiter: readonly Reiter[] =
+    geraete.length > 0 ? [...ohneGeraete, "geraete"] : ohneGeraete;
+  const aktiverReiter = reiter.includes(wahl) ? wahl : reiter[0];
   const [testteil, setTestteil] = useBildschirmZustand<Testteil>(
     `werkbank/${chip}/testteil`,
     "tabelle",
@@ -157,7 +191,20 @@ function HdlWerkbank({
   }, [chip]);
   const uhr = useClockface();
 
-  const eingaenge = useEingaenge(fs, kapitel, chip);
+  const breiten = Object.fromEntries(
+    [...state.sim.inPins, ...state.sim.outPins].map(({ pin }) => [
+      pin.name,
+      pin.width,
+    ]),
+  );
+  const eingaenge = useEingaenge(
+    fs,
+    kapitel,
+    chip,
+    vorgabeFormat(skript, breiten),
+  );
+  // Der Chip, den ein laufender Test treibt: Eine Taste muss auch ihn erreichen.
+  const [testChip, setTestChip] = useState<SimChip>();
   const griff = useRef<EditorGriff>(null);
   const schaltplanGriff = useRef<SchaltplanGriff>(null);
   // Der letzte lesbare Text: Ihn zeigt der Schaltplan bei einem Syntaxfehler.
@@ -187,7 +234,7 @@ function HdlWerkbank({
     return () => {
       gilt = false;
     };
-  }, [fs, ordner, testName]);
+  }, [fs, ordner, testName, skriptStand]);
 
   useEffect(() => {
     let gilt = true;
@@ -245,6 +292,7 @@ function HdlWerkbank({
       const ende = auswerten(
         await actions.runTest(tst, {
           breakpoints: haltepunkte,
+          onChip: setTestChip,
           progress: (bisher) => {
             const stand = auswerten(bisher);
             if (stand) zwischen(stand);
@@ -358,6 +406,33 @@ function HdlWerkbank({
     }
   };
 
+  const loescheChip = async () => {
+    await fs.rm(pfad).catch(() => undefined);
+    // Sonst erbt ein neuer Chip gleichen Namens Lage, Format und Eingänge.
+    await fs.rm(layoutPfad(kapitel, chip)).catch(() => undefined);
+    onZurueck();
+  };
+
+  const schreibeSkripte = async ({ zuteilungen, tests: neue }: Skripte) => {
+    setSkriptFrage(undefined);
+    await schreibeEin(fs, zuteilungen);
+    test.verwerfen();
+    if (neue.length > 0) {
+      setGeladeneTests([...new Set([...geladeneTests, ...neue])]);
+      setTestWahl(neue[0]);
+    }
+    setSkriptStand((n) => n + 1);
+  };
+  const ladeSkript = async () => {
+    // Muss das erste await bleiben, sonst zählt es nicht zum Tippen.
+    const gewaehlt = await pickFiles(SKRIPT_AKZEPTIERT);
+    if (gewaehlt.length === 0) return;
+    const skripte = await planeSkripte(fs, ordner, gewaehlt);
+    if (skripte.zuteilungen.length === 0) return;
+    if (skripte.zuteilungen.some((z) => z.ersetzt)) setSkriptFrage(skripte);
+    else await schreibeSkripte(skripte);
+  };
+
   const zuruecksetzen = async () => {
     if (!text) return;
     if (state.controls.usingBuiltin) await actions.toggleBuiltin();
@@ -369,6 +444,9 @@ function HdlWerkbank({
   const getaktet =
     vorlageGetaktet ||
     [...state.sim.chip[0].parts].some((teil) => teil.clocked);
+  // Was ein laufender Test sagt, etwa welche Taste er erwartet.
+  const laufBefund = befundVon(lauf, fehler, chip, getaktet ? uhr : undefined);
+  const laufHinweis = laufBefund.art === "laeuft" ? laufBefund.text : undefined;
   const taktTaste = {
     zeit: uhr,
     // Solange das Skript rechnet, gehört ihm die Uhr.
@@ -423,12 +501,7 @@ function HdlWerkbank({
         tabelle={tabelle}
         eingaenge={tabellenEingaenge}
         format={eingaenge.format}
-        breiten={Object.fromEntries(
-          [...state.sim.inPins, ...state.sim.outPins].map(({ pin }) => [
-            pin.name,
-            pin.width,
-          ]),
-        )}
+        breiten={breiten}
         lauf={lauf}
         onZeile={stelleZeile}
         onSpiele={() => (lauf.art === "laeuft" ? test.spiele() : teste(false))}
@@ -480,15 +553,23 @@ function HdlWerkbank({
         )}
       </Pins>
     ),
-    // Der Reiter Geräte hat noch keinen Inhalt; er kommt mit H5.
-    geraete: null,
+    geraete: (
+      <Geraete
+        geraete={geraete}
+        format={eingaenge.format}
+        onFormat={eingaenge.waehleFormat}
+        kopie={testChip}
+        hinweis={laufHinweis}
+        onAenderung={actions.eval}
+      />
+    ),
   } satisfies Record<Reiter, unknown>;
 
   return (
     <>
       <WerkbankAnsicht
         chip={chip}
-        kapitel={nummer}
+        kapitel={Number.isNaN(nummer) ? undefined : nummer}
         onZurueck={onZurueck}
         onTitel={() => {
           setWahl("auftrag");
@@ -559,18 +640,18 @@ function HdlWerkbank({
         onFokus={setFokus}
         onBlattImFokus={() => stelle("klein")}
         blattId={blattId}
-        befund={befundVon(lauf, fehler, chip, getaktet ? uhr : undefined)}
+        befund={laufBefund}
         takt={getaktet ? <TaktTaste {...taktTaste} /> : undefined}
         onTesten={() => teste(false)}
         onAbbrechen={test.abbrechen}
         onZumFehler={zumFehler}
         reiter={reiter}
-        wahl={wahl}
+        wahl={aktiverReiter}
         onWahl={(neu) => {
           setWahl(neu);
           if (stufe === "klein") stelle("mittel");
         }}
-        inhalt={inhalt[wahl]}
+        inhalt={inhalt[aktiverReiter]}
       />
       <Haltepunkte
         offen={halteOffen}
@@ -590,6 +671,7 @@ function HdlWerkbank({
         skript={skript}
         vergleich={vergleich}
         eingebaut={state.controls.usingBuiltin}
+        hatEingebaut={REGISTRY.has(chip)}
         onWechsel={setMenue}
         onBauteile={() =>
           ansicht === "schaltplan"
@@ -613,6 +695,13 @@ function HdlWerkbank({
         }}
         onZuruecksetzen={() => void zuruecksetzen()}
         onTeilen={() => void teile()}
+        onAndererTest={() => void ladeSkript().catch(console.error)}
+        onLoeschen={kapitel === EIGENE ? () => void loescheChip() : undefined}
+      />
+      <Ersetzen
+        zuteilungen={skriptFrage?.zuteilungen}
+        onUeberschreiben={() => skriptFrage && schreibeSkripte(skriptFrage)}
+        onSchliessen={() => setSkriptFrage(undefined)}
       />
     </>
   );

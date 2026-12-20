@@ -19,6 +19,7 @@ const platine = (props: Partial<PlatineAnsichtProps>) => (
     onNaechstes={nichts}
     onWerkzeug={nichts}
     onZurueck={nichts}
+    onMenue={nichts}
     {...props}
   />
 );
@@ -34,7 +35,10 @@ export const zustaende = [
   { id: "unterwegs", darstellung: platine({}) },
   { id: "willkommen", darstellung: platine({ fortschritt: PAUSIERT }) },
   { id: "komplett", darstellung: platine({ fortschritt: KOMPLETT }) },
-  { id: "noch-leer", darstellung: platine({ kapitel: "08" }) },
+  {
+    id: "noch-leer",
+    darstellung: platine({ kapitel: "08", onMenue: undefined }),
+  },
   {
     id: "vorschau",
     darstellung: (

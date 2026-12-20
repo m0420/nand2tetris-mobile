@@ -8,7 +8,12 @@ import { markiert } from "../ui/markiert";
 import { Stapel } from "../ui/stapel";
 import { Text } from "../ui/text";
 
-export type Auswahl = "menue" | "skript" | "vergleich" | "zuruecksetzen";
+export type Auswahl =
+  | "menue"
+  | "skript"
+  | "vergleich"
+  | "zuruecksetzen"
+  | "loeschen";
 
 export function WerkbankMenue({
   chip,
@@ -16,6 +21,7 @@ export function WerkbankMenue({
   skript,
   vergleich,
   eingebaut,
+  hatEingebaut,
   onWechsel,
   onBauteile,
   onAlsListe,
@@ -23,6 +29,8 @@ export function WerkbankMenue({
   onEingebaut,
   onZuruecksetzen,
   onTeilen,
+  onAndererTest,
+  onLoeschen,
 }: {
   chip: string;
   offen?: Auswahl;
@@ -30,6 +38,8 @@ export function WerkbankMenue({
   vergleich: string;
   /** Gerade läuft der eingebaute Chip. */
   eingebaut: boolean;
+  /** Es gibt einen eingebauten Chip dieses Namens; eigene Chips haben keinen. */
+  hatEingebaut: boolean;
   onWechsel: (offen: Auswahl | undefined) => void;
   onBauteile: () => void;
   /** Nur im Schaltplan: seine Bausteine und Verbindungen als Text. */
@@ -38,6 +48,10 @@ export function WerkbankMenue({
   onEingebaut: () => void;
   onZuruecksetzen: () => void;
   onTeilen: () => void;
+  /** Lädt ein Testskript aus der Dateien-App für diesen Chip. */
+  onAndererTest: () => void;
+  /** Nur bei eigenen Chips: die Datei löschen. */
+  onLoeschen?: () => void;
 }) {
   const { t } = useLingui();
   const schliesse = () => onWechsel(undefined);
@@ -66,20 +80,29 @@ export function WerkbankMenue({
             titel={t`View compare file`}
             onDruck={() => onWechsel("vergleich")}
           />
-          <Zeile
-            titel={
-              eingebaut
-                ? t`Back to your own ${chip}`
-                : t`Try the built-in ${chip}`
-            }
-            onDruck={dann(onEingebaut)}
-          />
+          <Zeile titel={t`Other test script …`} onDruck={dann(onAndererTest)} />
+          {hatEingebaut && (
+            <Zeile
+              titel={
+                eingebaut
+                  ? t`Back to your own ${chip}`
+                  : t`Try the built-in ${chip}`
+              }
+              onDruck={dann(onEingebaut)}
+            />
+          )}
           <Zeile titel={t`Find and replace`} onDruck={dann(onSuchen)} />
           <Zeile
             titel={t`Reset to template …`}
             onDruck={() => onWechsel("zuruecksetzen")}
           />
           <Zeile titel={t`Share file`} onDruck={dann(onTeilen)} />
+          {onLoeschen && (
+            <Zeile
+              titel={t`Delete chip …`}
+              onDruck={() => onWechsel("loeschen")}
+            />
+          )}
         </Liste>
       </Blatt>
       <Blatt
@@ -115,6 +138,25 @@ export function WerkbankMenue({
           </Knopf>
         </Stapel>
       </Blatt>
+      {onLoeschen && (
+        <Blatt
+          id="werkbank-loeschen"
+          offen={offen === "loeschen"}
+          titel={t`Delete chip`}
+          onSchliessen={schliesse}
+        >
+          <Stapel abstand="4">
+            <Text als="p">
+              {markiert(
+                t`The file \`${chip}.hdl\` is deleted. This cannot be undone.`,
+              )}
+            </Text>
+            <Knopf variante="zerstoerend" onDruck={dann(onLoeschen)}>
+              {t`Delete`}
+            </Knopf>
+          </Stapel>
+        </Blatt>
+      )}
     </>
   );
 }

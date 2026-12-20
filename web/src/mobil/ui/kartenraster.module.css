@@ -1,0 +1,12 @@
+/* Eine Spalte, im Querformat zwei. */
+.raster {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--abstand-3);
+}
+
+@media (orientation: landscape) {
+  .raster {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}

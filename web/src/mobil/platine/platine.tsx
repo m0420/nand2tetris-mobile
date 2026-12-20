@@ -1,12 +1,14 @@
 /** Die Platine eines Kapitels: seine Chips als Bausteine und womit es weitergeht. */
 import { plural } from "@lingui/core/macro";
 import { Trans, useLingui } from "@lingui/react/macro";
+import { BaseContext } from "@nand2tetris/components/stores/base.context.js";
 import {
   type Day,
   type ProgressData,
   streak,
 } from "@nand2tetris/components/stores/progress.store.js";
-import { useEffect, useState } from "react";
+import { useContext, useEffect, useState } from "react";
+import { share } from "../../platform";
 import { Blatt } from "../ebenen/blatt";
 import { SEITEN_TITEL, WERKZEUG_SEITE } from "../kapitel/werkzeuge";
 import { Abschnitt } from "../ui/abschnitt";
@@ -26,7 +28,10 @@ import { Symbol } from "../ui/symbol";
 import { Text } from "../ui/text";
 import { WeiterKarte } from "../ui/weiter_karte";
 import { useFortschritt } from "../zustand/use_fortschritt";
+import { AlleTestenBlatt } from "./alle_testen";
 import { GrundsteinBlatt } from "./grundstein_blatt";
+import { zipKapitel } from "./kapitel_teilen";
+import { PlatineMenue } from "./menue";
 import { gemerkt, merke } from "./merker";
 import {
   chipsVon,
@@ -58,6 +63,8 @@ export interface PlatineAnsichtProps {
   onNaechstes: (kapitel: string) => void;
   onWerkzeug: (seite: string) => void;
   onZurueck: () => void;
+  /** Das ⋯-Menü; fehlt, solange das Kapitel keine Platine hat. */
+  onMenue?: () => void;
 }
 
 export function PlatineAnsicht({
@@ -74,6 +81,7 @@ export function PlatineAnsicht({
   onNaechstes,
   onWerkzeug,
   onZurueck,
+  onMenue,
 }: PlatineAnsichtProps) {
   const { t, i18n } = useLingui();
   const nummer = Number(kapitel);
@@ -106,6 +114,20 @@ export function PlatineAnsicht({
           titel={t`Chapter ${nummer}`}
           onZurueck={onZurueck}
           zurueckText={t`Blueprint`}
+          aktionen={
+            onMenue
+              ? [
+                  <Knopf
+                    key="mehr"
+                    variante="still"
+                    nurSymbol
+                    symbol={<Symbol name="more" />}
+                    label={t`More`}
+                    onDruck={onMenue}
+                  />,
+                ]
+              : undefined
+          }
         />
       }
     >
@@ -234,8 +256,11 @@ export function Platine({
   "kapitel" | "onChip" | "onNaechstes" | "onWerkzeug" | "onZurueck"
 >) {
   const { i18n } = useLingui();
+  const { fs } = useContext(BaseContext);
   const { fortschritt, heute } = useFortschritt();
-  const [blatt, setBlatt] = useState<"nand" | { chip: string }>();
+  const [blatt, setBlatt] = useState<
+    "nand" | "menue" | "alle" | { chip: string }
+  >();
   const [begruesst, setBegruesst] = useState(() => gemerkt("begruesst"));
   const [stempelt] = useState(() => !gemerkt("nand-gestempelt"));
   const manifest = manifestVon(kapitel);
@@ -243,16 +268,33 @@ export function Platine({
   const chips = manifest ? chipsVon(manifest) : [];
   const naechster = weiter(fortschritt, projekt, chips);
   const komplett = chips.length > 0 && naechster === undefined;
-  const [schonGefeiert] = useState(() => gemerkt(`gefeiert/${kapitel}`));
+  const [schonGefeiert, setSchonGefeiert] = useState(() =>
+    gemerkt(`gefeiert/${kapitel}`),
+  );
+  // „Alle Chips testen“ zeigt nur eine Übersicht: Wer dabei das letzte Chip
+  // grün macht, bekommt keine Feier dafür.
+  const [uebersicht, setUebersicht] = useState(false);
 
   useEffect(() => {
     if (manifest?.grundstein) merke("nand-gestempelt");
   }, [manifest]);
   useEffect(() => {
     if (komplett) merke(`gefeiert/${kapitel}`);
-  }, [komplett, kapitel]);
+    if (komplett && uebersicht) setSchonGefeiert(true);
+  }, [komplett, kapitel, uebersicht]);
 
   const zu = () => setBlatt(undefined);
+  const teile = async () => {
+    try {
+      await share({
+        name: `nand2tetris-${projekt}.zip`,
+        data: await zipKapitel(fs, projekt),
+      });
+    } catch (e) {
+      // Abgebrochen.
+      console.info("Teilen nicht abgeschlossen", e);
+    }
+  };
   const chip = typeof blatt === "object" ? blatt.chip : undefined;
   const eintrag = chip ? fortschritt.files[`${projekt}/${chip}`] : undefined;
   const auftrag = chip ? manifest?.auftrag[chip] : undefined;
@@ -269,13 +311,33 @@ export function Platine({
           setBegruesst(true);
         }}
         stempelt={stempelt}
-        feiert={komplett && !schonGefeiert}
+        feiert={komplett && !schonGefeiert && !uebersicht}
         onChip={onChip}
         onVorschau={(chip) => setBlatt({ chip })}
         onGrundstein={() => setBlatt("nand")}
         onNaechstes={onNaechstes}
         onWerkzeug={onWerkzeug}
         onZurueck={onZurueck}
+        onMenue={chips.length > 0 ? () => setBlatt("menue") : undefined}
+      />
+      <PlatineMenue
+        kapitel={kapitel}
+        offen={blatt === "menue"}
+        onSchliessen={zu}
+        onAlleTesten={() => {
+          setUebersicht(true);
+          setBlatt("alle");
+        }}
+        onTeilen={() => void teile()}
+      />
+      <AlleTestenBlatt
+        projekt={projekt}
+        chips={chips}
+        offen={blatt === "alle"}
+        onSchliessen={() => {
+          zu();
+          setUebersicht(false);
+        }}
       />
       <GrundsteinBlatt
         manifest={manifest}

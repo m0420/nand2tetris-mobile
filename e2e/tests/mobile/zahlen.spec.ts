@@ -32,9 +32,10 @@ test("Zahlenblock Not16", async ({ page }) => {
   const wert = (text: string) =>
     pins.getByRole("button", { name: `in = ${text}`, exact: true });
 
-  await expect(wert("0")).toBeVisible();
+  // Not16.tst gibt in und out binär aus: Das Format des Chips folgt ihm.
+  await expect(wert("0000000000000000")).toBeVisible();
   await bit("in", 0).tap();
-  await expect(wert("1")).toBeVisible();
+  await expect(wert("0000000000000001")).toBeVisible();
   await pins
     .getByRole("group", { name: "Number format" })
     .getByRole("button", { name: "Hex" })

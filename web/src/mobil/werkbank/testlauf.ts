@@ -221,6 +221,13 @@ export function zellwert(zelle: string, breite = 1, format: Format): string {
 }
 
 /**
+ * Spalten, die ein Gerät lesen: `DRegister[]`, `ARegister[]`, `PC[]`,
+ * `RAM16K[2]`, `Screen[0]`. Das Gerät ist ein Wort breit; der Kopf der
+ * Vergleichsdatei darf den Namen kürzen („DRegiste“).
+ */
+const GERAETESPALTE = /^(?:[AD]Regist|PC\[|RAM\d+K?\[|Screen\[|Keyboard)/;
+
+/**
  * Die Breite des Pins zu einer Spalte. Die Vergleichsdatei kürzt lange Namen
  * im Kopf („addre“ für `addressM`).
  */
@@ -229,7 +236,8 @@ export const breiteVon = (
   breiten: Readonly<Record<string, number>>,
 ): number | undefined =>
   breiten[spalte] ??
-  Object.entries(breiten).find(([pin]) => pin.startsWith(spalte))?.[1];
+  Object.entries(breiten).find(([pin]) => pin.startsWith(spalte))?.[1] ??
+  (GERAETESPALTE.test(spalte) ? 16 : undefined);
 
 /** Schritte je Sekunde der fünf Tempostufen; die letzte ist eine je Bild. */
 export const TEMPO = [1, 2, 5, 15, 60] as const;

@@ -32,10 +32,16 @@ import { aendereLayout } from "./schaltplan/layout";
 
 type FileSystem = ContextType<typeof BaseContext>["fs"];
 
-export function useEingaenge(fs: FileSystem, kapitel: string, chip: string) {
+export function useEingaenge(
+  fs: FileSystem,
+  kapitel: string,
+  chip: string,
+  /** Das Format, solange der Mensch keins gewählt hat. */
+  vorgabe: Format,
+) {
   const pfad = layoutPfad(kapitel, chip);
   const [zustand, setZustand] = useState(eingaenge);
-  const [format, setFormat] = useState<Format>("dez");
+  const [gewaehlt, setFormat] = useState<Format>();
   const aktuell = useRef(zustand);
   const [, pulsEndete] = useReducer((n: number) => n + 1, 0);
   const zeige = (neu: Eingaenge) => {
@@ -103,7 +109,7 @@ export function useEingaenge(fs: FileSystem, kapitel: string, chip: string) {
     setze: (pin: string, wert: number) =>
       aendere((z) => setzeFest(z, pin, wert)),
     /** Das Zahlenformat gilt für den ganzen Chip. */
-    format,
+    format: gewaehlt ?? vorgabe,
     waehleFormat: (neu: Format) => {
       setFormat(neu);
       speichere((text) => schreibeFormat(text, neu));

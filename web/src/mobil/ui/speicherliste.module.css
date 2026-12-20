@@ -1,0 +1,72 @@
+/* Die Zeilen eines Speichers: nur die sichtbaren werden gezeichnet. */
+.liste {
+  position: relative;
+  box-sizing: border-box;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  border-radius: var(--radius-control);
+  background: var(--farbe-sunken);
+}
+
+.hoehe {
+  position: relative;
+  width: 100%;
+}
+
+.zeile {
+  position: absolute;
+  left: 0;
+  right: 0;
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--abstand-3);
+  margin: 0;
+  padding: 0 var(--abstand-3);
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: var(--farbe-ink);
+  text-align: left;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* Die Adresse, die der Chip gerade anliegen hat: Farbe und Strich. */
+.zeile[aria-current="true"] {
+  background: var(--farbe-marker);
+  box-shadow: inset var(--abstand-1) 0 0 var(--farbe-blue);
+}
+
+.zahl {
+  font:
+    var(--schrift-digits-gewicht) var(--schrift-digits-groesse) /
+    var(--schrift-digits-zeile) var(--schrift-digits-schrift);
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+
+/* Misst nur die Höhe einer Zeile: unsichtbar und nicht zu berühren. */
+.probe {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--abstand-3);
+  padding: var(--abstand-2) var(--abstand-3);
+  opacity: 0;
+  pointer-events: none;
+}
+
+.adresse {
+  color: var(--farbe-ink-2);
+}
+
+.zeile[aria-current="true"] .adresse {
+  color: inherit;
+}

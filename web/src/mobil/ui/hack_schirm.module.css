@@ -1,0 +1,32 @@
+/* Der Bildschirm füllt die Breite; seine Pixel bleiben scharf. */
+.schirm {
+  display: block;
+  width: 100%;
+  aspect-ratio: 2 / 1;
+  box-sizing: border-box;
+  border: var(--strich-part) solid var(--farbe-rule);
+  background: var(--farbe-sheet);
+  image-rendering: pixelated;
+}
+
+.knopf {
+  display: block;
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* Vollbild: Was größer ist als das Blatt, rollt; zwei Finger zoomen. */
+.voll {
+  overflow: auto;
+  max-height: 70dvh;
+  touch-action: pan-x pan-y;
+}
+
+.gross {
+  width: calc(min(100%, (100dvh - var(--abstand-9) * 3) * 2) * var(--zoom));
+}

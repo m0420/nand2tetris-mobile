@@ -27,6 +27,29 @@ import VirtualScroll, { VirtualScrollSettings } from "../virtual_scroll.js";
 
 const ITEM_HEIGHT = 34;
 
+/**
+ * Fills a memory from the text of a `.hack`, `.asm` or plain word file, chosen
+ * by the file name. Resolves to the format the file reads best in, or
+ * `undefined` for a plain file; rejects when the text does not parse.
+ */
+export async function loadMemoryFile(
+  memory: MemoryAdapter,
+  name: string,
+  content: string,
+): Promise<Format | undefined> {
+  const loader = name.endsWith("hack")
+    ? loadHack
+    : name.endsWith("asm")
+      ? loadAsm
+      : loadBlob;
+  memory.loadBytes(await loader(content));
+  return name.endsWith("hack")
+    ? "bin"
+    : name.endsWith("asm")
+      ? "asm"
+      : undefined;
+}
+
 export const MemoryBlock = ({
   memory,
   jmp = { value: 0 },
@@ -262,23 +285,11 @@ export const Memory = forwardRef(
         const { name, content } = await fileSelect();
         setStatus(LOADING);
         requestAnimationFrame(async () => {
-          const loader = name.endsWith("hack")
-            ? loadHack
-            : name.endsWith("asm")
-              ? loadAsm
-              : loadBlob;
           requestAnimationFrame(async () => {
             try {
-              const bytes = await loader(content);
-              memory.loadBytes(bytes);
+              const loaded = await loadMemoryFile(memory, name, content);
               setStatus("");
-              setFormat(
-                name.endsWith("hack")
-                  ? "bin"
-                  : name.endsWith("asm")
-                    ? "asm"
-                    : fmt,
-              );
+              setFormat(loaded ?? fmt);
               jumpTo();
             } catch (e) {
               setStatus({

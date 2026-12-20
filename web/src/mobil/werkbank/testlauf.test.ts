@@ -208,6 +208,25 @@ it("findet die Breite auch zu einem gekürzten Spaltennamen", () => {
   expect(breiteVon("time", breiten)).toBeUndefined();
 });
 
+it("die Spalten der Geräte sind ein Wort breit und lesen wie die Pins", () => {
+  for (const spalte of [
+    "DRegiste",
+    "ARegister",
+    "PC[]",
+    "RAM16K[2]",
+    "Screen[0]",
+  ]) {
+    expect(breiteVon(spalte, {}), spalte).toBe(16);
+  }
+  expect(zellwert("-1", breiteVon("PC[]", {}), "hex")).toBe("0xFFFF");
+  expect(zellwert("5", breiteVon("RAM16K[0]", {}), "bin")).toBe(
+    "0000000000000101",
+  );
+  expect(zellwert("12345", breiteVon("DRegister[]", {}), "dez")).toBe("12345");
+  // Die Spalte `time` und Pins, die so ähnlich heißen, bleiben, wie sie sind.
+  expect(breiteVon("pc", {})).toBeUndefined();
+});
+
 it("schreibt Buswerte der Tabelle im Zahlenformat des Chips", () => {
   expect(zellwert("1111111111111111", 16, "dez")).toBe("-1");
   expect(zellwert("-1", 16, "hex")).toBe("0xFFFF");

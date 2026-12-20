@@ -6,6 +6,11 @@ const symbols = (page: Page) =>
   page.getByRole("toolbar", { name: "Symbols" });
 const symbol = (page: Page, name: string) =>
   symbols(page).getByRole("button", { name, exact: true });
+// The run controls sit in the dock, outside of the panel they belong to.
+const docked = (page: Page, tooltip: string) =>
+  page.locator(`.dock-item:visible [data-tooltip="${tooltip}"]`);
+const segment = (page: Page, name: string) =>
+  page.locator(".segments").getByRole("tab", { name, exact: true });
 
 /** Open Not.hdl and put the cursor on a new line below the placeholder. */
 async function openNot(page: Page): Promise<ChipPage> {
@@ -29,12 +34,12 @@ async function enter(page: Page, code: string): Promise<void> {
 }
 
 test("Not über Symbolleiste fertigschreiben", async ({ page }) => {
-  const chipPage = await openNot(page);
+  await openNot(page);
 
   await enter(page, "Nand(a=in, b=in, out=out);");
   await expect(hdl(page)).toContainText("Nand(a=in, b=in, out=out);");
 
-  await chipPage.testPanel.runTest();
+  await docked(page, "Run").tap();
   await expect(page.locator("body")).toContainText("Simulation successful");
 });
 
@@ -75,17 +80,21 @@ test("Hervorhebung von Testzeile und Fehlerzeile", async ({ page }) => {
   const chipPage = await openNot(page);
   const testPanel = page.locator("article._test_panel");
 
-  await testPanel.locator('[data-tooltip="Step"]').tap();
+  await docked(page, "Step").tap();
+  await segment(page, "Test").tap();
   await expect(
     testPanel.getByTestId("editor-tst").locator(".highlight").first(),
   ).toBeVisible();
 
+  await segment(page, "HDL").tap();
   await hdl(page).getByText("Replace this comment").tap();
   await page.keyboard.press("End");
   await page.keyboard.press("Enter");
   await enter(page, "Nand(;");
 
-  await chipPage.expectSyntaxError();
   await expect(hdl(page).locator(".cm-errorLine")).toContainText("Nand(;");
   await expect(page.locator(".ErrorPanel")).toContainText("Line");
+
+  await segment(page, "Pins").tap();
+  await chipPage.expectSyntaxError();
 });

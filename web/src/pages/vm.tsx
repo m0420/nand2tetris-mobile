@@ -350,6 +350,7 @@ const VM = () => {
     <TestPanel
       runner={testRunner}
       docked={segment === "test"}
+      onResult={() => setSegment("test")}
       tst={[tst, setTst, state.test.highlight]}
       out={[out, setOut]}
       cmp={[cmp, setCmp]}

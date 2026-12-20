@@ -52,6 +52,7 @@ export const TestPanel = ({
   onSpeedChange,
   prefix,
   docked = true,
+  onResult,
 }: {
   runner: RefObject<Timer | undefined>;
   tst: [string, Dispatch<string>, Span | undefined];
@@ -71,6 +72,8 @@ export const TestPanel = ({
   prefix?: ReactNode;
   /** Whether the phone layout shows these run controls in the dock. */
   docked?: boolean;
+  /** A run turned green or diverged; a page that hides this panel shows it. */
+  onResult?: () => void;
 }) => {
   const { fs, setStatus } = useContext(BaseContext);
   const { filePicker, tracking } = useContext(AppContext);
@@ -166,21 +169,25 @@ export const TestPanel = ({
 
   // The output of the run that passed, which shows green.
   const [passedOut, setPassedOut] = useState<string>();
+  const showResult = useCallback(() => {
+    setTab(DIFF_TAB);
+    onResult?.();
+  }, [onResult]);
   const latestOut = useRef(out);
   latestOut.current = out;
   useEffect(() => {
     const subscription = progressStore(fs).events.subscribe((event) => {
       if (feedbackFor(event).animation !== "greenRows") return;
       setPassedOut(latestOut.current);
-      setTab(DIFF_TAB);
+      showResult();
     });
     return () => subscription.unsubscribe();
-  }, [fs]);
+  }, [fs, showResult]);
 
   const showDivergence = useCallback(() => {
     signal({ type: "testStep", diverged: true });
-    setTab(DIFF_TAB);
-  }, []);
+    showResult();
+  }, [showResult]);
 
   const editWarning = (
     <dialog open={editDialog.isOpen}>

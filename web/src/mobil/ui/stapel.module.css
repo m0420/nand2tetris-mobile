@@ -1,0 +1,48 @@
+.stapel {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.reihe {
+  display: flex;
+  flex-direction: row;
+  min-width: 0;
+}
+
+.umbruch {
+  flex-wrap: wrap;
+}
+
+.anfang {
+  align-items: flex-start;
+}
+
+.mitte {
+  align-items: center;
+}
+
+.ende {
+  align-items: flex-end;
+}
+
+.dehnen {
+  align-items: stretch;
+}
+
+.raster {
+  display: grid;
+  grid-template-columns: repeat(var(--spalten), minmax(0, 1fr));
+  align-items: start;
+}
+
+:global(:root[data-schrift="ax"]) {
+  .reihe {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .raster {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}

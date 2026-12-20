@@ -1,0 +1,15 @@
+.fehler {
+  display: flex;
+  flex-direction: column;
+  gap: var(--abstand-2);
+  min-width: 0;
+}
+
+/* Randnotiz mit dem Korrekturstift. */
+.meldung {
+  padding: var(--abstand-3) var(--abstand-4);
+  border-left: var(--strich-signal-1) solid var(--farbe-coral);
+  border-radius: var(--radius-control);
+  background: var(--farbe-coral-wash);
+  color: var(--farbe-ink);
+}

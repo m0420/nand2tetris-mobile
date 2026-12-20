@@ -1,0 +1,23 @@
+/* Hält den Platz schon, bevor das Zeichen erscheint. */
+.laden {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: var(--groesse-target);
+}
+
+.zeichen {
+  box-sizing: border-box;
+  width: var(--abstand-7);
+  height: var(--abstand-7);
+  border: var(--strich-signal-1) solid var(--farbe-rule);
+  border-top-color: var(--farbe-blue);
+  border-radius: var(--radius-pill);
+  animation: dreh var(--dauer-celebrate) linear infinite;
+}
+
+@keyframes dreh {
+  to {
+    rotate: 1turn;
+  }
+}

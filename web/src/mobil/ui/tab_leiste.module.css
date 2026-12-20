@@ -1,0 +1,37 @@
+.leiste {
+  composes: unten from "./bildschirm_rand.module.css";
+  box-sizing: content-box;
+  display: flex;
+  flex: none;
+  gap: var(--abstand-1);
+  min-height: var(--groesse-tab-bar);
+  padding-inline: var(--abstand-2);
+  border-top: var(--strich-hair) solid var(--farbe-rule);
+  background: var(--farbe-paper);
+}
+
+.tab {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-width: 0;
+  min-height: var(--groesse-target);
+  margin: var(--abstand-1) 0 0;
+  padding: 0 var(--abstand-1);
+  border: 0;
+  border-radius: var(--radius-control);
+  background: transparent;
+  color: var(--farbe-ink-3);
+  font:
+    var(--schrift-footnote-gewicht) var(--schrift-footnote-groesse) /
+    var(--schrift-footnote-zeile) var(--schrift-footnote-schrift);
+  cursor: pointer;
+
+  /* Nicht nur Farbe: der aktive Tab liegt auch auf einer Fläche. */
+  &[aria-current="page"] {
+    background: var(--farbe-blue-wash);
+    color: var(--farbe-blue);
+  }
+}

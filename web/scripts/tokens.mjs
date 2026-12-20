@@ -10,7 +10,8 @@ export const PFADE = {
   ts: new URL("../src/mobil/theme/tokens.gen.ts", import.meta.url),
 };
 
-// Schlüssel einer Typo-Stufe in tokens.json → Suffix von --typo-<stufe>-<suffix>.
+// Schlüssel einer Typo-Stufe in tokens.json → Suffix von --schrift-<stufe>-<suffix>.
+// Regel S3 erlaubt Schrift nur über var(--schrift-…), deshalb dieses Präfix.
 const TYPO_SUFFIX = {
   font: "schrift",
   size: "groesse",
@@ -78,9 +79,28 @@ function typo(t) {
       } else {
         wert = String(v);
       }
-      return deklaration(`typo-${stufe}-${suffix}`, wert);
+      return deklaration(`schrift-${stufe}-${suffix}`, wert);
     }),
   );
+}
+
+// Leisten wachsen höchstens auf das 1,35-Fache (theme.md, Große Schrift). Jede
+// Leiste trägt data-leiste; Texte darin erben die gedeckelten Größen.
+function leistenTypo(t) {
+  const { base, "bar-max-scale": deckel } = t["dynamic-type"];
+  return ohneKommentar(t.type)
+    .filter(([stufe]) => !stufe.startsWith("code"))
+    .flatMap(([stufe, spec]) =>
+      [
+        ["groesse", spec.size],
+        ["zeile", spec.line],
+      ].map(([suffix, v]) =>
+        deklaration(
+          `schrift-${stufe}-${suffix}`,
+          `min(${zahl(v / base)}rem, ${pixel(v * deckel)})`,
+        ),
+      ),
+    );
 }
 
 function css(t) {
@@ -119,6 +139,7 @@ function css(t) {
         .filter(([k]) => istDauer(k))
         .map(([k, v]) => deklaration(`dauer-${k}`, `${zahl(v)}ms`)),
     ]),
+    kastenAusZeilen("[data-leiste]", leistenTypo(t)),
   ];
   // Reduzierte Bewegung und ausgeschaltete Animationen: alle Dauern außer tap.
   const nullDauern = ohneKommentar(t.motion)

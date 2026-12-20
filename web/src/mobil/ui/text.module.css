@@ -1,0 +1,70 @@
+.text {
+  display: block;
+  margin: 0;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  hyphens: auto;
+}
+
+.ganz {
+  overflow-wrap: break-word;
+  hyphens: manual;
+}
+
+.gekuerzt {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.title-large {
+  font:
+    var(--schrift-title-large-gewicht) var(--schrift-title-large-groesse) /
+    var(--schrift-title-large-zeile) var(--schrift-title-large-schrift);
+  letter-spacing: var(--schrift-title-large-laufweite);
+}
+
+.title {
+  font:
+    var(--schrift-title-gewicht) var(--schrift-title-groesse) /
+    var(--schrift-title-zeile) var(--schrift-title-schrift);
+  letter-spacing: var(--schrift-title-laufweite);
+}
+
+.title-small {
+  font:
+    var(--schrift-title-small-gewicht) var(--schrift-title-small-groesse) /
+    var(--schrift-title-small-zeile) var(--schrift-title-small-schrift);
+}
+
+.reading {
+  font:
+    var(--schrift-reading-gewicht) var(--schrift-reading-groesse) /
+    var(--schrift-reading-zeile) var(--schrift-reading-schrift);
+}
+
+.body {
+  font:
+    var(--schrift-body-gewicht) var(--schrift-body-groesse) /
+    var(--schrift-body-zeile) var(--schrift-body-schrift);
+}
+
+.callout {
+  font:
+    var(--schrift-callout-gewicht) var(--schrift-callout-groesse) /
+    var(--schrift-callout-zeile) var(--schrift-callout-schrift);
+}
+
+.footnote {
+  font:
+    var(--schrift-footnote-gewicht) var(--schrift-footnote-groesse) /
+    var(--schrift-footnote-zeile) var(--schrift-footnote-schrift);
+}
+
+.group {
+  font:
+    var(--schrift-group-gewicht) var(--schrift-group-groesse) /
+    var(--schrift-group-zeile) var(--schrift-group-schrift);
+  letter-spacing: var(--schrift-group-laufweite);
+  text-transform: var(--schrift-group-schreibung);
+}

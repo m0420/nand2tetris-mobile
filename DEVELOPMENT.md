@@ -74,6 +74,16 @@ Build the libraries first (`npm run build`), then open `web/ios/App/App.xcodepro
 
 Everything that differs between web and app belongs in `web/src/platform.ts`.
 
+### Unsigned IPA
+
+`npm run ipa -w web` syncs the iOS shell and archives it for a generic iOS device without a signature. It writes `web/build/ios/Nand2Tetris-<version>.ipa`, where the version comes from the root `package.json`. The script removes older `.ipa` files first, so one remains. Nothing is signed: you sign the file with your own distribution certificate and profile, as [docs/mobil/signieren.md](../docs/mobil/signieren.md) describes. Agents never sign, and certificates and profiles never enter the repository.
+
+```bash
+N2T_BUNDLE_ID=local.nand2tetris.mobile npm run ipa -w web
+```
+
+The bundle identifier and version reach `xcodebuild` as build settings for that run only. The Xcode project is not changed.
+
 ## Conventions
 
 - Put unit tests in `src/` beside their source as `*.test.ts` or `*.test.tsx`, not in a separate `tests/` directory.

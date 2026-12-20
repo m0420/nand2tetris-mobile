@@ -69,6 +69,7 @@ export type Groesse =
   | "focus-width"
   | "focus-offset";
 export type Deckkraft = "scrim" | "bar";
+export type Ebene = "page" | "bar" | "sheet" | "modal" | "toast";
 export type Kurve = "ease-out" | "ease-in-out";
 export type Dauer =
   | "tap"

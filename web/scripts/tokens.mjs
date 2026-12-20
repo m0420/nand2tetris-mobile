@@ -112,6 +112,7 @@ function css(t) {
       ...ohneKommentar(t.opacity).map(([k, v]) =>
         deklaration(`deckkraft-${k}`, zahl(v)),
       ),
+      ...ohneKommentar(t.layer).map(([k, v]) => deklaration(`ebene-${k}`, zahl(v))),
       ...ohneKommentar(t.motion)
         .filter(([k]) => istKurve(k))
         .map(([k, v]) => deklaration(`kurve-${k}`, v)),
@@ -166,6 +167,7 @@ function ts(t) {
     union("Schatten", schluessel(t.shadow.light)),
     union("Groesse", schluessel(t.size)),
     union("Deckkraft", schluessel(t.opacity)),
+    union("Ebene", schluessel(t.layer)),
     union("Kurve", motion.filter(([k]) => istKurve(k)).map(([k]) => k)),
     union("Dauer", dauern.map(([k]) => k)),
     union("Beruehrung", schluessel(t.touch)),

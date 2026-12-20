@@ -79,7 +79,8 @@
     "ipa": "sh ./scripts/build-ipa.sh",
     "postbuild": "node ./scripts/predeploy.js",
     "test": "vitest run",
-    "extract": "lingui extract"
+    "extract": "lingui extract",
+    "tokens": "node scripts/tokens.mjs"
   },
   "browserslist": {
     "production": [

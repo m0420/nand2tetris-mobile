@@ -11,7 +11,6 @@ import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import { Route, BrowserRouter as Router, Routes } from "react-router-dom";
 import { AppContext, useAppContext } from "./App.context";
 import { ErrorBoundary, RenderError } from "./ErrorBoundary";
-import { registerLanguages } from "./languages/loader";
 import { messages } from "./locales";
 import { EbenenWurzel } from "./mobil/ebenen/ebenen_wurzel";
 import { anwenden, startTheme } from "./mobil/theme/theme";
@@ -74,10 +73,6 @@ function Anwendung({ mirror }: { mirror?: MirrorFileSystemAdapter }) {
   const [dock, setDock] = useState<HTMLDivElement | null>(null);
 
   const fs = baseContext.fs;
-
-  useEffect(() => {
-    registerLanguages();
-  }, []);
 
   useEffect(() => {
     if (state.current != "none") return;

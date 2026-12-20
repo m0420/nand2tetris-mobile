@@ -30,7 +30,7 @@ export const Settings = () => {
     loadFs,
     backupFiles,
   } = useContext(BaseContext);
-  const { settings, monaco, theme, setTheme } = useContext(AppContext);
+  const { settings, theme, setTheme } = useContext(AppContext);
 
   const [storageMode, setStorageMode] = useState<"browser" | "pc">(
     localFsRoot ? "pc" : "browser",
@@ -431,23 +431,6 @@ export const Settings = () => {
                   </div>
                 </div>
               </dd>
-              <dt>
-                <Trans>Editor</Trans>
-              </dt>
-              <dd>
-                <label>
-                  <input
-                    type="checkbox"
-                    name="switch"
-                    role="switch"
-                    checked={monaco.wants}
-                    disabled={!monaco.canUse}
-                    onChange={(e) => monaco.toggle(e.target.checked)}
-                  />
-                  <Trans>Use Monaco Editor</Trans>
-                </label>
-              </dd>
-
               {/* Theme Section */}
               <dt>
                 <Trans>Theme</Trans>

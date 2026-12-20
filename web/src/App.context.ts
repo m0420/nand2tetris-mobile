@@ -1,6 +1,6 @@
 import { FileSystem } from "@davidsouther/jiffies/fs.ts";
 import { useDialog } from "@nand2tetris/components/dialog.js";
-import { createContext, useCallback, useEffect, useState } from "react";
+import { createContext, useEffect, useState } from "react";
 import { useFilePicker } from "./shell/file_select";
 import {
   readStoredTheme,
@@ -8,30 +8,6 @@ import {
   writeStoredTheme,
 } from "./shell/theme_store";
 import { useTracking } from "./tracking";
-
-export function useMonaco() {
-  const canUseMonaco = true;
-  const monacoParam = new URLSearchParams(window.location.search).get("monaco");
-  const [wantsMonaco, setWantsMonaco] = useState(
-    canUseMonaco && monacoParam !== "0",
-  );
-  const toggleMonaco = useCallback(
-    (pleaseUseMonaco: boolean) => {
-      if (canUseMonaco && pleaseUseMonaco) {
-        setWantsMonaco(true);
-      } else {
-        setWantsMonaco(false);
-      }
-    },
-    [canUseMonaco],
-  );
-
-  return {
-    canUse: canUseMonaco,
-    wants: wantsMonaco,
-    toggle: toggleMonaco,
-  };
-}
 
 export function useAppContext(_fs: FileSystem = new FileSystem()) {
   const [theme, setTheme] = useState<Theme>(readStoredTheme);
@@ -41,7 +17,6 @@ export function useAppContext(_fs: FileSystem = new FileSystem()) {
   }, [theme]);
 
   return {
-    monaco: useMonaco(),
     settings: useDialog(),
     filePicker: useFilePicker(),
     tracking: useTracking(),
@@ -51,13 +26,6 @@ export function useAppContext(_fs: FileSystem = new FileSystem()) {
 }
 
 export const AppContext = createContext<ReturnType<typeof useAppContext>>({
-  monaco: {
-    canUse: true,
-    wants: true,
-    toggle() {
-      return undefined;
-    },
-  },
   filePicker: {
     close() {
       return undefined;

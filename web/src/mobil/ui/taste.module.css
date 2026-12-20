@@ -1,0 +1,118 @@
+/* 44 breit zu treffen, 40 gezeichnet: Der durchsichtige Rand ist der halbe
+   Abstand zur Nachbartaste (theme.md, Tastaturzeile). */
+.taste {
+  display: inline-flex;
+  box-sizing: border-box;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  gap: var(--abstand-1);
+  width: auto;
+  min-width: var(--groesse-target);
+  height: var(--groesse-key-height);
+  margin: 0;
+  padding: 0 var(--abstand-2);
+  border: 0;
+  border-inline: var(--strich-part-more) solid transparent;
+  border-radius: var(--radius-control);
+  background: var(--farbe-sheet) padding-box;
+  color: var(--farbe-ink);
+  box-shadow: none;
+  transition: none;
+  font-family: var(--schrift-mono);
+  font-size: var(--schrift-body-groesse);
+  font-weight: var(--schrift-body-gewicht);
+  line-height: var(--schrift-body-zeile);
+  letter-spacing: normal;
+  white-space: nowrap;
+  /* Die Mitte der Zeile bleibt waagrecht zu wischen. */
+  touch-action: pan-x;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent;
+
+  &[data-breit] {
+    min-width: var(--groesse-part-button);
+    color: var(--farbe-blue);
+    font-family: var(--schrift-text);
+    font-weight: var(--schrift-group-gewicht);
+  }
+
+  &[data-nur-ax] {
+    display: none;
+  }
+
+  &:active {
+    background-color: var(--farbe-blue-wash);
+  }
+
+  &:focus-visible {
+    outline: var(--groesse-focus-width) solid var(--farbe-blue);
+    outline-offset: var(--groesse-focus-offset);
+  }
+}
+
+/* Leisten wachsen höchstens 1,35-fach (dynamic-type.bar-max-scale). */
+:global(:root[data-schrift="ax"]) .taste {
+  min-width: calc(var(--groesse-key-width) * 1.35);
+  height: calc(var(--groesse-key-height) * 1.35);
+
+  &[data-nur-ax] {
+    display: inline-flex;
+  }
+
+  .wort {
+    display: none;
+  }
+}
+
+.grossansicht {
+  position: fixed;
+  top: 30%;
+  left: 50%;
+  z-index: var(--ebene-toast);
+  display: flex;
+  box-sizing: border-box;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--abstand-2);
+  width: max-content;
+  min-width: var(--groesse-part-button);
+  max-width: 80%;
+  padding: var(--abstand-6);
+  border-radius: var(--radius-card);
+  background: var(--farbe-sheet);
+  color: var(--farbe-ink);
+  box-shadow: var(--schatten-float);
+  font-family: var(--schrift-body-schrift);
+  font-size: var(--schrift-body-groesse);
+  font-weight: var(--schrift-body-gewicht);
+  line-height: var(--schrift-body-zeile);
+  text-align: center;
+  overflow-wrap: anywhere;
+  pointer-events: none;
+  transform: translate(-50%, -50%);
+}
+
+/* Das Wort am breiten Knopf darf die Mitte der Zeile nicht verdrängen. */
+.wort {
+  display: -webkit-box;
+  overflow: hidden;
+  max-width: calc(var(--groesse-part-button) * 1.5);
+  white-space: normal;
+  overflow-wrap: anywhere;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 1;
+  line-clamp: 1;
+}
+
+.trenner {
+  display: inline-block;
+  flex: none;
+  align-self: center;
+  width: var(--strich-hair);
+  height: var(--abstand-6);
+  margin: 0 var(--abstand-1);
+  background: var(--farbe-rule);
+}

@@ -19,8 +19,11 @@ async function writeNot(page: Page, code: string): Promise<void> {
   await chipPage.selectProject("01");
   await chipPage.selectChip("Not");
   const hdl = page.getByTestId("editor-hdl");
-  await hdl.getByText("Replace this comment").tap();
-  await page.keyboard.press("End");
+  // The phone has no End key: a tap behind the text puts the cursor at the end.
+  await hdl
+    .locator(".cm-line")
+    .filter({ hasText: "PARTS:" })
+    .tap({ position: { x: 200, y: 10 } });
   await page.keyboard.press("Enter");
   await page.keyboard.type(code);
 }

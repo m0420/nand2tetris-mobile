@@ -57,12 +57,9 @@ export default defineConfig(({ mode }) => ({
           "robots.txt",
         ],
         globIgnores: [
-          // Language workers bundled by monaco-editor that the app never starts.
-          "assets/{ts,css,html,json}.worker-*.js",
           // Screenshots are runtime cached instead.
           "user_guide/*.png",
         ],
-        // The Monaco chunk is about 3.7 MB.
         maximumFileSizeToCacheInBytes: 6 * 1024 * 1024,
       },
     }),

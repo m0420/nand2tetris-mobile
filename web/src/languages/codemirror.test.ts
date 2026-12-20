@@ -14,11 +14,11 @@ const highlight = (language: string, code: string) => {
 };
 
 describe("CodeMirror languages", () => {
-  it("colors HDL keywords, chips, nested comments and unknown characters", () => {
+  it("tells HDL keywords from chips, nested comments and unknown characters", () => {
     expect(highlight("hdl", "CHIP x { Nand(a=b); /* /* */ PARTS */ ?")).toEqual(
       [
         ["CHIP", "keyword"],
-        ["Nand", "keyword"],
+        ["Nand", "typeName"],
         ["=", "operator"],
         ["/* /* */ PARTS */", "comment"],
         ["?", "invalid"],

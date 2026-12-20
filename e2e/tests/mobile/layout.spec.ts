@@ -84,7 +84,7 @@ function clippedControls() {
     return false;
   };
   return [...document.querySelectorAll("button, a, select, input, textarea")]
-    .filter((e) => !e.closest(".monaco-editor") && e.checkVisibility())
+    .filter((e) => e.checkVisibility())
     .filter((e) => {
       const { left, right, width } = e.getBoundingClientRect();
       return width > 0 && (left < -1 || right > window.innerWidth + 1);
@@ -252,7 +252,8 @@ test.describe("Projekt öffnet Werkzeug", () => {
     await openFile(page, "01 Boolean Logic", "Mux");
     await expect(page).toHaveURL(/\/chip$/);
     await expect(page.getByTestId("chip-picker")).toHaveValue("Mux");
-    await expect(page.locator(".ChipPage ._hdl_panel")).toContainText("Mux.hdl");
+    // The file name sits in the folded header comment.
+    await expect(page.getByTestId("editor-hdl")).toContainText("CHIP Mux");
   });
 
   test("04 Mult.asm opens the assembler", async ({ page }) => {

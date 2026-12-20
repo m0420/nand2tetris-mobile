@@ -124,11 +124,11 @@ test.describe("service worker", () => {
       await expect(page.locator(".ChipPage")).toBeVisible();
     });
 
-    await test.step("offline, a reload still renders the app and Monaco", async () => {
+    await test.step("offline, a reload still renders the app and the editor", async () => {
       site.offline = true;
       await page.reload();
       await expect(page.locator(".ChipPage")).toBeVisible();
-      await expect(page.locator(".monaco-editor").first()).toBeVisible({
+      await expect(page.locator(".cm-editor").first()).toBeVisible({
         timeout: 30_000,
       });
     });
@@ -190,22 +190,22 @@ test.describe("service worker", () => {
       .poll(() => controllingWorker(page))
       .toBe(`${site.origin}/web-ide/service-worker.js`);
 
-    // A new deploy activated: the old Monaco chunk is gone from the precache
+    // A new deploy activated: the old editor chunk is gone from the precache
     // and, for one request, from the server.
     await page.evaluate(async () => {
       for (const name of await caches.keys()) {
         const cache = await caches.open(name);
         for (const request of await cache.keys()) {
-          if (/\/assets\/Monaco-[^/]*\.js/.test(request.url)) {
+          if (/\/assets\/CodeMirror-[^/]*\.js/.test(request.url)) {
             await cache.delete(request);
           }
         }
       }
     });
-    site.removed.push(/\/assets\/Monaco-[^/]*\.js$/);
+    site.removed.push(/\/assets\/CodeMirror-[^/]*\.js$/);
 
     await page.goto(`${site.origin}/web-ide/chip/`);
-    await expect(page.locator(".monaco-editor").first()).toBeVisible({
+    await expect(page.locator(".cm-editor").first()).toBeVisible({
       timeout: 30_000,
     });
     expect(site.removed).toEqual([]);

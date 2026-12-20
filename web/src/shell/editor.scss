@@ -12,44 +12,14 @@
 }
 
 .Editor {
+  display: flex;
+  flex-direction: column;
   width: 100%;
+  min-height: 0;
+  position: relative; // For ".overlay", below.
 
   &:not(.dynamic-height) {
     height: 100%;
-  }
-
-  .monaco-editor {
-    // Magic
-    position: absolute;
-  }
-
-  // Monaco puts button tooltips (such as the find widget's "Close (Escape)")
-  // in a `.context-view` inside this editor, so their width is capped by the
-  // editor's right edge. Monaco places the tooltip using a one-line height; if
-  // the label then wraps, the tooltip grows down over the button it describes
-  // and intercepts the click (#661). Keep these short labels on one line.
-  // Monaco sets `white-space: pre-wrap` inline on plain-text hover contents
-  // (hoverWidget.js), so `!important` is needed to override it.
-  .monaco-hover.workbench-hover.compact .hover-contents {
-    white-space: nowrap !important;
-  }
-
-  .highlight {
-    background-color: var(--mark-background-color);
-  }
-
-  .error-highlight {
-    background-color: var(--mark-error-color);
-  }
-
-  textarea {
-    flex: 1;
-  }
-
-  position: relative; // For ".overlay", below.
-  &:has(.overlay) {
-    // Available in chrome 105
-    position: relative;
   }
 
   .overlay {
@@ -58,13 +28,6 @@
     background-color: var(--form-element-disabled-background-color);
     opacity: var(--form-element-disabled-opacity);
   }
-}
-
-// CodeMirror, used on touch devices.
-.Editor.touch {
-  display: flex;
-  flex-direction: column;
-  min-height: 0;
 
   .CodeMirror {
     flex: 1;
@@ -80,7 +43,10 @@
 
   .cm-editor {
     height: 100%;
-    // Smaller text would make iOS zoom the page on focus.
+    background-color: var(--farbe-paper);
+    color: var(--farbe-ink);
+    // Code does not grow with the text size (theme.md), and below 16px iOS
+    // would zoom the page on focus.
     font-size: 16px;
   }
 
@@ -88,75 +54,113 @@
     height: auto;
   }
 
-  // Lets the last lines scroll clear of the symbol bar.
+  // Lets the last lines scroll clear of the keyboard row.
   &:not(.dynamic-height) .cm-focused .cm-content {
     padding-bottom: 64px;
   }
 
   .cm-scroller {
-    font-family:
-      "JetBrains Mono", source-code-pro, Menlo, Monaco, Consolas, monospace;
+    font-family: var(--schrift-mono);
+    line-height: 24px;
   }
 
   .cm-content {
-    caret-color: var(--color);
+    caret-color: var(--farbe-blue);
+
+    ::selection {
+      background-color: var(--farbe-blue-wash);
+    }
   }
 
   .cm-gutters {
-    background-color: var(--background-color);
-    color: var(--muted-color);
+    background-color: var(--farbe-sunken);
+    color: var(--farbe-ink-3);
     border-right: none;
+    font-size: 13px;
+    // A long press opens the line menu, not the iOS callout.
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-touch-callout: none;
+  }
+
+  .cm-lineNumbers .cm-gutterElement {
+    min-width: 36px;
+  }
+
+  .cm-matchingBracket {
+    background-color: var(--farbe-blue-wash);
   }
 
   .highlight {
-    background-color: var(--mark-background-color);
+    background-color: var(--farbe-marker);
   }
 
-  .error-highlight {
-    background-color: var(--mark-error-color);
-  }
-
+  .error-highlight,
   .cm-errorLine {
-    background-color: var(--diff-highlight-error-line-bg-color);
+    background-color: var(--farbe-coral-wash);
   }
 
   .cm-errorSpan {
-    text-decoration: underline wavy red;
+    text-decoration: underline wavy var(--farbe-coral);
   }
 
-  // The token colors of Monaco's "vs" and "vs-dark" themes.
-  .tok-keyword {
-    color: #0000ff;
+  // Pico styles every button, hence the resets.
+  .cm-header-comment,
+  .cm-margin-note {
+    display: block;
+    box-sizing: border-box;
+    width: auto;
+    min-height: 44px;
+    margin: 0;
+    border: 0;
+    box-shadow: none;
+    text-align: left;
+    letter-spacing: normal;
   }
-  .tok-comment {
-    color: #008000;
-  }
-  .tok-number {
-    color: #098658;
-  }
-  .tok-string {
-    color: #a31515;
-  }
-  .tok-invalid {
-    color: #cd3131;
-  }
-}
 
-:root[data-theme="dark"] .Editor.touch {
+  .cm-header-comment {
+    display: inline-block;
+    padding: 0 4px;
+    background: transparent;
+    color: var(--farbe-ink-3);
+    font: italic 15px / 24px var(--schrift-display);
+  }
+
+  .cm-margin-note {
+    max-width: min(100% - 16px, 220px);
+    margin: 2px 8px;
+    padding: 6px 10px;
+    border-radius: var(--radius-control);
+    background: var(--farbe-coral-wash);
+    color: var(--farbe-coral);
+    font: 13px / 18px var(--schrift-text);
+    white-space: pre-wrap;
+    // A note below the last line is a block that cannot be edited; if it can be
+    // selected, WebKit's "Select All" comes up empty.
+    -webkit-user-select: none;
+    user-select: none;
+  }
+
+  // The textbook set of colors (kapitel-1.md 2.1).
   .tok-keyword {
-    color: #569cd6;
+    color: var(--farbe-ink);
+    font-weight: 600;
+  }
+  .tok-typeName {
+    color: var(--farbe-blue);
+  }
+  .tok-number,
+  .tok-atom,
+  .tok-string {
+    color: var(--farbe-gold);
   }
   .tok-comment {
-    color: #6a9955;
-  }
-  .tok-number {
-    color: #b5cea8;
-  }
-  .tok-string {
-    color: #ce9178;
+    color: var(--farbe-ink-3);
+    font-family: var(--schrift-display);
+    font-style: italic;
   }
   .tok-invalid {
-    color: #f44747;
+    color: var(--farbe-coral);
   }
 }
 
@@ -192,36 +196,5 @@
 
   .part {
     font-weight: bold;
-  }
-}
-
-.PartPicker {
-  article {
-    width: min(100%, 24rem);
-    max-height: 80dvh;
-    display: flex;
-    flex-direction: column;
-  }
-
-  input {
-    flex: none;
-    font-size: 16px;
-  }
-
-  ul {
-    overflow-y: auto;
-    padding: 0;
-    margin: 0;
-  }
-
-  li {
-    list-style: none;
-    margin: 0;
-  }
-
-  li button {
-    min-height: 44px;
-    margin-bottom: 0.25rem;
-    font-family: monospace;
   }
 }

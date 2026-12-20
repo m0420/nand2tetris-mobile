@@ -60,12 +60,14 @@
   }
 }
 
-// used for svg of ALU component
-path,
-polygon {
-  stroke: var(--color);
-}
+// used for svg of ALU component; scoped, or it repaints every icon of the app
+.ChipPage ._parts_panel {
+  path,
+  polygon {
+    stroke: var(--color);
+  }
 
-text {
-  fill: var(--color);
+  text {
+    fill: var(--color);
+  }
 }

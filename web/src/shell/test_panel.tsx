@@ -9,8 +9,6 @@ import { Runbar, RunSpeed } from "@nand2tetris/components/runbar.js";
 import { BaseContext } from "@nand2tetris/components/stores/base.context.js";
 import { progressStore } from "@nand2tetris/components/stores/progress.store.js";
 import { Span } from "@nand2tetris/simulator/languages/base";
-import { CMP } from "@nand2tetris/simulator/languages/cmp.js";
-import { TST } from "@nand2tetris/simulator/languages/tst.js";
 import { Timer } from "@nand2tetris/simulator/timer.js";
 import {
   Dispatch,
@@ -286,7 +284,6 @@ export const TestPanel = ({
             value={tst}
             path={`${tstName ?? "test"}.tst`}
             onChange={onChange}
-            grammar={TST.parser}
             language={"tst"}
             disabled={true}
             highlight={showHighlight ? tstHighlight : undefined}
@@ -297,7 +294,6 @@ export const TestPanel = ({
             value={cmp}
             path={`${tstName ?? "test"}.cmp`}
             onChange={setCmp}
-            grammar={CMP.parser}
             language={"cmp"}
             lineNumberTransform={(_) => ""}
             disabled={true}

@@ -14,6 +14,7 @@ import {
 } from "@codemirror/language";
 import {
   Compartment,
+  EditorSelection,
   EditorState,
   type Range,
   RangeSet,
@@ -466,12 +467,15 @@ export default function CodeMirror({
       view.state.selection.main.to,
     );
     if (from === undefined) return;
-    view.dispatch({ selection: { anchor: from, head: from + needle.length } });
-    view.requestMeasure({
-      read: () => view.lineBlockAt(from).top,
-      write: (top) => {
-        view.scrollDOM.scrollTop = top - view.defaultLineHeight;
-      },
+    const match = EditorSelection.range(from, from + needle.length);
+    view.dispatch({
+      selection: match,
+      effects: EditorView.scrollIntoView(match, {
+        y: "start",
+        yMargin: view.defaultLineHeight,
+        // Lines do not wrap: a match far to the right scrolls sideways.
+        xMargin: 24,
+      }),
     });
   };
 

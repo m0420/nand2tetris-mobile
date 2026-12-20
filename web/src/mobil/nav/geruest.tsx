@@ -7,7 +7,9 @@ import { BaseContext } from "@nand2tetris/components/stores/base.context.js";
 import { progressStore } from "@nand2tetris/components/stores/progress.store.js";
 import {
   type ContextType,
+  lazy,
   type ReactNode,
+  Suspense,
   useContext,
   useEffect,
   useReducer,
@@ -19,11 +21,13 @@ import { Ich } from "../ich/ich";
 import { KAPITEL_MANIFESTE } from "../kapitel";
 import { Platine } from "../platine/platine";
 import { starteSchrift } from "../theme/schrift";
+import { Bildschirm as Seite } from "../ui/bildschirm";
 import { BildschirmStapel, type Schicht } from "../ui/bildschirm_stapel";
+import { Laden } from "../ui/laden";
+import { Navigationsleiste } from "../ui/navigationsleiste";
 // biome-ignore lint/suspicious/noShadowRestrictedNames: framework.md 4.4 nennt den Baustein <Symbol>
 import { Symbol } from "../ui/symbol";
 import { TabLeiste } from "../ui/tab_leiste";
-import { Werkbank } from "../werkbank/werkbank";
 import { Kurs } from "./kurs";
 import {
   type Bildschirm,
@@ -43,6 +47,12 @@ import {
 } from "./rueckkehr";
 import { spiegle, urlAus } from "./url";
 import { WerkzeugBildschirm } from "./werkzeug_bildschirm";
+
+// Erst beim Öffnen geladen: Der Start braucht weder Editor noch Testlauf, und
+// das Einstiegsbündel hat ein Budget (qualitaet.md 8, L2).
+const Werkbank = lazy(() =>
+  import("../werkbank/werkbank").then((m) => ({ default: m.Werkbank })),
+);
 
 type FileSystem = ContextType<typeof BaseContext>["fs"];
 
@@ -190,11 +200,28 @@ export function Geruest({
         );
       case "werkbank":
         return (
-          <Werkbank
-            chip={b.parameter as string}
-            kapitel={kapitelDerWerkbank(stapel, b.parameter as string)}
-            onZurueck={zurueck}
-          />
+          <Suspense
+            fallback={
+              // Titel und Zurück stehen sofort, auch solange geladen wird.
+              <Seite
+                schluessel={`werkbank/${b.parameter}`}
+                kopf={
+                  <Navigationsleiste
+                    titel={b.parameter as string}
+                    onZurueck={zurueck}
+                  />
+                }
+              >
+                <Laden aktiv />
+              </Seite>
+            }
+          >
+            <Werkbank
+              chip={b.parameter as string}
+              kapitel={kapitelDerWerkbank(stapel, b.parameter as string)}
+              onZurueck={zurueck}
+            />
+          </Suspense>
         );
       case "werkzeug":
         return (

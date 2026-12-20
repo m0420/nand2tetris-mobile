@@ -564,14 +564,15 @@ export function makeChipStore(
       this.replaceChip(Ok(nextChip));
     },
 
+    /** Whether the chip now shown is ready to run: your own may not compile. */
     async toggleBuiltin() {
       usingBuiltin = !usingBuiltin;
       dispatch.current({ action: "toggleBuiltin" });
       if (usingBuiltin) {
         await this.loadBuiltin();
-      } else {
-        await this.compileChip(backupHdl, _dir, _chipName);
+        return true;
       }
+      return this.compileChip(backupHdl, _dir, _chipName);
     },
 
     tick(): Promise<boolean> {

@@ -393,7 +393,8 @@ function HdlWerkbank({
         onEingebaut={() => {
           // Ein Ergebnis gilt nur für den Chip, der es gerechnet hat.
           test.verwerfen();
-          void actions.toggleBuiltin();
+          // Der Test wartet auf den Chip, der jetzt gezeigt wird.
+          uebersetzt.current = actions.toggleBuiltin();
         }}
         onZuruecksetzen={() => void zuruecksetzen()}
         onTeilen={() => void teile()}

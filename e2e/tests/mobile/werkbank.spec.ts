@@ -154,12 +154,15 @@ test("Werkbank eingebauter Chip: sein Ergebnis gilt nicht für den eigenen", asy
   page,
 }) => {
   await openXor(page);
+  // Der eigene Text ist kaputt; der eingebaute Chip läuft trotzdem.
+  await writePart(page, "Nand(a=a");
+  await key(page, "Hide keyboard").tap();
   await menue(page, "Try the built-in Xor");
   await sheet(page).getByRole("button", { name: "Test", exact: true }).tap();
   await expect(status(page)).toContainText("All 4 rows match");
 
   await menue(page, "Back to your own Xor");
-  await expect(status(page)).toContainText("Not tested yet");
+  await expect(status(page)).not.toContainText("All 4 rows match");
 });
 
 test("Werkbank Cursorzeile bleibt nach ▶ über dem Blatt", async ({ page }) => {
@@ -181,7 +184,7 @@ test("Werkbank Cursorzeile bleibt nach ▶ über dem Blatt", async ({ page }) =>
 
 test("Werkbank Suchen und Ersetzen", async ({ page }) => {
   await openXor(page);
-  await writePart(page, "Nand(a=a, b=b, out=out);");
+  await writePart(page, "Mux4Way16(a=a, b=b, c=c, d=d, sel=sel, out=out);");
   await key(page, "Hide keyboard").tap();
   await menue(page, "Find and replace");
 
@@ -201,7 +204,17 @@ test("Werkbank Suchen und Ersetzen", async ({ page }) => {
     .toBe(true);
   await blatt.getByRole("textbox", { name: "Replace with" }).fill("=a,");
   await blatt.getByRole("button", { name: "Replace all" }).tap();
-  await expect(line(page, "Nand(a=a, b=a, out=out);")).toHaveCount(1);
+  await expect(line(page, "b=a, c=c")).toHaveCount(1);
+
+  // Ein Treffer weit rechts in der Zeile rollt ins Bild.
+  await blatt.getByRole("textbox", { name: "Find" }).fill("out=out");
+  await blatt.getByRole("button", { name: "Find next" }).tap();
+  await expect
+    .poll(async () => {
+      const rechts = await hdl(page).locator(".cm-found").boundingBox();
+      return rechts && rechts.x + rechts.width <= 393;
+    })
+    .toBe(true);
 });
 
 test("Werkbank Bauteil-Blatt: Haken an grünen Chips", async ({ page }) => {

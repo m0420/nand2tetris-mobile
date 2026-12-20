@@ -21,10 +21,7 @@ import { Ich } from "../ich/ich";
 import { KAPITEL_MANIFESTE } from "../kapitel";
 import { Platine } from "../platine/platine";
 import { starteSchrift } from "../theme/schrift";
-import { Bildschirm as Seite } from "../ui/bildschirm";
 import { BildschirmStapel, type Schicht } from "../ui/bildschirm_stapel";
-import { Laden } from "../ui/laden";
-import { Navigationsleiste } from "../ui/navigationsleiste";
 // biome-ignore lint/suspicious/noShadowRestrictedNames: framework.md 4.4 nennt den Baustein <Symbol>
 import { Symbol } from "../ui/symbol";
 import { TabLeiste } from "../ui/tab_leiste";
@@ -46,6 +43,7 @@ import {
   startOrt,
 } from "./rueckkehr";
 import { spiegle, urlAus } from "./url";
+import { WerkbankLaedt } from "./werkbank_laedt";
 import { WerkzeugBildschirm } from "./werkzeug_bildschirm";
 
 // Erst beim Öffnen geladen: Der Start braucht weder Editor noch Testlauf, und
@@ -202,18 +200,7 @@ export function Geruest({
         return (
           <Suspense
             fallback={
-              // Titel und Zurück stehen sofort, auch solange geladen wird.
-              <Seite
-                schluessel={`werkbank/${b.parameter}`}
-                kopf={
-                  <Navigationsleiste
-                    titel={b.parameter as string}
-                    onZurueck={zurueck}
-                  />
-                }
-              >
-                <Laden aktiv />
-              </Seite>
+              <WerkbankLaedt chip={b.parameter as string} onZurueck={zurueck} />
             }
           >
             <Werkbank

@@ -93,7 +93,7 @@ function HdlWerkbank({
   const pfad = `${ordner}/${chip}.hdl`;
   const nummer = Number(kapitel);
   const manifest = KAPITEL_MANIFESTE.find((k) => k.nummer === nummer);
-  const reiter: readonly Reiter[] = manifest?.blattReiter ?? [
+  const reiter: readonly Reiter[] = manifest?.blattReiter[chip] ?? [
     "auftrag",
     "test",
     "pins",
@@ -330,6 +330,8 @@ function HdlWerkbank({
         onLoesen={eingaenge.loeseAlle}
       />
     ),
+    // Der Reiter Geräte hat noch keinen Inhalt; er kommt mit H5.
+    geraete: null,
   } satisfies Record<Reiter, unknown>;
 
   return (

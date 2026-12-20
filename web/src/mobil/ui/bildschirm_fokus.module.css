@@ -10,8 +10,8 @@
 
 .oben {
   top: calc(env(safe-area-inset-top) + var(--abstand-2));
-  right: var(--abstand-4);
-  left: var(--abstand-4);
+  right: calc(env(safe-area-inset-right) + var(--abstand-4));
+  left: calc(env(safe-area-inset-left) + var(--abstand-4));
   width: fit-content;
   margin-inline: auto;
 
@@ -25,7 +25,7 @@
 }
 
 .kapsel {
-  right: var(--abstand-4);
+  right: calc(env(safe-area-inset-right) + var(--abstand-4));
   bottom: calc(env(safe-area-inset-bottom) + var(--abstand-4));
   gap: var(--abstand-2);
 

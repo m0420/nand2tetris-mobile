@@ -40,6 +40,7 @@
 
 /* Bleibt montiert, samt Scrollposition und Eingaben, und kostet nichts. */
 .verdeckt {
+  /* biome-ignore lint/plugin: S16: verdeckter Bildschirm, keine Lücke */
   visibility: hidden;
   content-visibility: hidden;
 }

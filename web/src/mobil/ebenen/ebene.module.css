@@ -12,7 +12,9 @@
 
   &[data-art="modal"] {
     justify-content: center;
-    padding: var(--abstand-4);
+    padding: var(--abstand-4)
+      calc(env(safe-area-inset-right) + var(--abstand-4)) var(--abstand-4)
+      calc(env(safe-area-inset-left) + var(--abstand-4));
   }
 }
 
@@ -41,7 +43,8 @@
   line-height: var(--schrift-body-zeile);
 
   .ebene[data-art="blatt"] & {
-    padding-bottom: env(safe-area-inset-bottom);
+    padding: 0 env(safe-area-inset-right) env(safe-area-inset-bottom)
+      env(safe-area-inset-left);
     border-radius: var(--radius-sheet) var(--radius-sheet) 0 0;
     box-shadow: var(--schatten-sheet);
     animation: aufsteigen var(--dauer-sheet) var(--kurve-ease-out);

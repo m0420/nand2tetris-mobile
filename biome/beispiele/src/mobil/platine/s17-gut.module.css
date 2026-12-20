@@ -1,0 +1,17 @@
+@media (hover: hover) {
+  .knopf:hover {
+    color: var(--farbe-ink);
+  }
+}
+
+.karte {
+  @media (hover: hover) and (pointer: fine) {
+    &:hover {
+      color: var(--farbe-ink);
+    }
+  }
+}
+
+.knopf:active {
+  color: var(--farbe-ink);
+}

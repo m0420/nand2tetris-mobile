@@ -1,0 +1,12 @@
+language css
+
+// Am iPhone gibt es kein Überfahren: `:hover` nur in `@media (hover: hover)`.
+// Die Tooltips dazu (title, data-tooltip) prüft s17-hover-js.grit.
+CssPseudoClassIdentifier(name = $name) as $found where {
+  $name <: r"(?i)hover",
+  not $found <: within CssMediaAtRule() as $media where {
+    $media <: r"(?is)media\s[^{]*\(\s*hover\s*:\s*hover\s*\)[^{]*\{.*",
+    not $media <: r"(?is)media\s+not\s.*"
+  },
+  register_diagnostic(span=$found, message="S17: :hover nur in @media (hover: hover)")
+}

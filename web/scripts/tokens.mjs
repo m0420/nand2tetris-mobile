@@ -70,8 +70,9 @@ function typo(t) {
         if (!(v in t.font)) fehler(`type.${stufe}.font: Schrift ${v} fehlt`);
         wert = `var(--schrift-${v})`;
       } else if (TYPO_RAHMEN.includes(k)) {
-        // Typo-Größen sind rem relativ zur Wurzelgröße (theme.md 9.1).
-        wert = `${zahl(v / basis)}rem`;
+        // Typo-Größen sind rem relativ zur Wurzelgröße (theme.md 9.1). Die
+        // Zeilennummern wachsen nicht mit: Sie stehen neben der festen Codezeile.
+        wert = stufe === "code-gutter" ? pixel(v) : `${zahl(v / basis)}rem`;
       } else if (k === "tracking") {
         wert = `${zahl(v)}em`;
       } else if (k === "case") {

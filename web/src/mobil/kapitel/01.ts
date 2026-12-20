@@ -70,7 +70,23 @@ export const kapitel01: KapitelManifest = {
       chips: ["Or8Way", "Mux4Way16", "Mux8Way16", "DMux4Way", "DMux8Way"],
     },
   ],
-  blattReiter: ["auftrag", "test", "pins"],
+  blattReiter: {
+    Not: ["auftrag", "test", "pins"],
+    And: ["auftrag", "test", "pins"],
+    Or: ["auftrag", "test", "pins"],
+    Xor: ["auftrag", "test", "pins"],
+    Mux: ["auftrag", "test", "pins"],
+    DMux: ["auftrag", "test", "pins"],
+    Not16: ["auftrag", "test", "pins"],
+    And16: ["auftrag", "test", "pins"],
+    Or16: ["auftrag", "test", "pins"],
+    Mux16: ["auftrag", "test", "pins"],
+    Or8Way: ["auftrag", "test", "pins"],
+    Mux4Way16: ["auftrag", "test", "pins"],
+    Mux8Way16: ["auftrag", "test", "pins"],
+    DMux4Way: ["auftrag", "test", "pins"],
+    DMux8Way: ["auftrag", "test", "pins"],
+  },
   auftrag: {
     Nand: msg({
       message:

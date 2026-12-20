@@ -7,7 +7,7 @@ export type ChipName = string;
 export type WerkzeugId = "hdl" | "asm" | "vm" | "jack";
 
 /** Reiter des Blatts in der Werkbank. */
-export type BlattReiterId = "auftrag" | "test" | "pins";
+export type BlattReiterId = "auftrag" | "test" | "pins" | "geraete";
 
 export interface KapitelGruppe {
   titel: MessageDescriptor;
@@ -34,7 +34,8 @@ export interface KapitelManifest {
   /** Für die gezeichneten Pins der Bausteine. */
   anschluesse?: Record<ChipName, Anschluesse>;
   gruppen: KapitelGruppe[];
-  blattReiter: BlattReiterId[];
+  /** Die Reiter des Blatts je Chip. Nur Chips mit Gerät haben „geraete“. */
+  blattReiter: Record<ChipName, BlattReiterId[]>;
   /** Die Spezifikation jedes Chips, den das Kapitel zeigt. */
   auftrag: Record<ChipName, MessageDescriptor>;
   /** Nur Kapitelnummern, nie Bauteile: Lernschutz. */

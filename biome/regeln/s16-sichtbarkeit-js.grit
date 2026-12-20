@@ -1,0 +1,30 @@
+language js
+
+// Die JS-Form zu s16-sichtbarkeit.grit: Style-Objekt, Zuweisung, SVG-Attribut,
+// setProperty und CSS in Zeichenketten (cssText, style-Attribut).
+or {
+  JsStringLiteralExpression() as $found where {
+    $found <: r"(?s).*[^-\w]visibility\s*:\s*hidden.*"
+  },
+  JsTemplateExpression() as $found where {
+    $found <: r"(?s).*[^-\w]visibility\s*:\s*hidden.*"
+  },
+  JsPropertyObjectMember(name = $name, value = $value) as $found where {
+    $name <: r"[\"']?visibility[\"']?",
+    $value <: r"(?s).*[\"'`]hidden[\"'`].*"
+  },
+  JsAssignmentExpression(left = $left, right = $right) as $found where {
+    $left <: r"(?s).*\.visibility",
+    $right <: r"(?s).*[\"'`]hidden[\"'`].*"
+  },
+  JsxAttribute(name = $name, initializer = $value) as $found where {
+    $name <: r"visibility",
+    $value <: r"(?s).*hidden.*"
+  },
+  JsCallExpression(callee = $callee, arguments = $args) as $found where {
+    $callee <: r"(?s).*\.setProperty",
+    $args <: r"(?s)\(\s*[\"'`]visibility[\"'`]\s*,\s*[\"'`]hidden[\"'`].*"
+  }
+} where {
+  register_diagnostic(span=$found, message="S16: visibility: hidden ist verboten, Fehlendes nicht rendern")
+}

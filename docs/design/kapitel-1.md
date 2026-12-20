@@ -120,7 +120,7 @@ Statuszeile in Stufe „klein“:
 
 ### 2.1 Text-Editor
 
-- CodeMirror 6, SF Mono 16 pt, Zeilenhöhe 24 pt, Zeilennummern in ink-3 (13 pt). Kein Zeilenumbruch, waagrechtes Scrollen im Editor.
+- CodeMirror 6, SF Mono 16 pt, Zeilenhöhe 24 pt, Zeilennummern in ink-3 (13 pt). Lange Zeilen brechen am Bildschirmrand um und behalten ihre eine Zeilennummer; der Editor rollt nicht waagrecht.
 - **Kopfkommentar der Vorlage** (Zeilen 1–8) wird beim ersten Öffnen eingeklappt zu einer Zeile „1–8 ▸ Kopfkommentar: Exclusive-or gate“ (Text aus der ersten Beschreibungszeile). Antippen klappt auf. Der Inhalt steht ohnehin im Auftrag. Die Zeilennummern zählen weiter ab 9, damit sie mit Fehlermeldungen und der Datei übereinstimmen.
 - **Syntaxfarben** (Lehrbuch-Satz): Schlüsselwörter `CHIP IN OUT PARTS` in Tinte halbfett; Bauteilnamen in Blau; Pins und Drähte in Tinte; Zahlen und Bereiche `[0..7]` in Gold; Kommentare in New York kursiv, ink-3; `true`/`false` in Gold.
 - **Platzhalterzeile der Vorlage:** `//// Replace this comment with your code.` steht wirklich in der Datei und bleibt unverändert sichtbar (als Kommentar gesetzt). Das erste Bauteil aus „Bauteil +“ ersetzt genau diese Zeile; danach fügt „Bauteil +“ unter der Cursorzeile ein. Die App schreibt sonst nie in die Vorlage.
@@ -414,7 +414,7 @@ Blatt „Eingebautes Xor“, Stufe mittel: der Baustein groß in der Mitte, Eing
 | Tippen auf Testzeile | Blatt Test | In der Grafik ansehen |
 | Wischen auf der Tastaturzeile | über der Tastatur | weitere Zeichen und Namen |
 
-Wischen nach links und rechts zwischen Text und Grafik gibt es nicht: Es kollidiert mit dem waagrechten Scrollen im Editor und dem Verschieben in der Grafik. Das Segment ist der einzige Umschalter.
+Wischen nach links und rechts zwischen Text und Grafik gibt es nicht: Es kollidiert mit dem Markieren im Editor und dem Verschieben in der Grafik. Das Segment ist der einzige Umschalter.
 
 ---
 

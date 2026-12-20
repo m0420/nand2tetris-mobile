@@ -9,7 +9,9 @@
   align-items: center;
   gap: var(--abstand-1);
   min-height: var(--groesse-keyboard-row);
-  padding: 0 var(--abstand-2);
+  /* biome-ignore lint/plugin: S6: Leiste am Bildschirmrand, hält quer selbst Abstand */
+  padding: 0 calc(env(safe-area-inset-right) + var(--abstand-2)) 0
+    calc(env(safe-area-inset-left) + var(--abstand-2));
   border-top: var(--strich-hair) solid var(--farbe-rule);
   background: var(--farbe-sunken);
   color: var(--farbe-ink);

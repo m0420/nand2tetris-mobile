@@ -3,7 +3,7 @@ import { useLingui } from "@lingui/react/macro";
 import type { ReactNode } from "react";
 import { DauerBlatt } from "../ebenen/blatt";
 import type { Stufe } from "../ebenen/blatt_stufen";
-import type { KapitelManifest } from "../kapitel/typen";
+import type { BlattReiterId } from "../kapitel/typen";
 import { Knopf } from "../ui/knopf";
 import { Segment } from "../ui/segment";
 import { Stapel } from "../ui/stapel";
@@ -12,7 +12,7 @@ import { Statuszeile } from "../ui/statuszeile";
 import { Symbol } from "../ui/symbol";
 import type { Befund } from "./befund";
 
-export type Reiter = KapitelManifest["blattReiter"][number];
+export type Reiter = BlattReiterId;
 
 export function WerkbankBlatt({
   id,
@@ -42,7 +42,12 @@ export function WerkbankBlatt({
   children?: ReactNode;
 }) {
   const { t } = useLingui();
-  const titel = { auftrag: t`Task`, test: t`Test`, pins: t`Pins` };
+  const titel = {
+    auftrag: t`Task`,
+    test: t`Test`,
+    pins: t`Pins`,
+    geraete: t`Devices`,
+  };
   const aktion =
     befund.art === "fehler" ? (
       <Knopf onDruck={onZumFehler}>{t`Go to the error`}</Knopf>

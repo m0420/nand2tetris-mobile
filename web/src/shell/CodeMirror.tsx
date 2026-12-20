@@ -14,6 +14,7 @@ import {
 } from "@codemirror/language";
 import {
   Compartment,
+  countColumn,
   EditorSelection,
   EditorState,
   type Range,
@@ -99,6 +100,35 @@ const searchView = [
   }),
   EditorView.contentAttributes.of({ class: "cm-searching" }),
 ];
+
+const trailingBlanks = Decoration.mark({ class: "cm-trailing" });
+
+// A wrapped line continues below its indentation, not at the margin. Blanks at
+// the end of a line, which course files have, would wrap into an empty row: they
+// take no room, except on the line with the cursor, so typing a space shows.
+const tidyWrap = EditorView.decorations.compute(
+  ["doc", "selection"],
+  (state) => {
+    const cursor = state.doc.lineAt(state.selection.main.head).number;
+    const ranges: Range<Decoration>[] = [];
+    for (let number = 1; number <= state.doc.lines; number++) {
+      const { from, to, text } = state.doc.line(number);
+      const space = text.slice(0, text.length - text.trimStart().length);
+      const columns = countColumn(space, state.tabSize);
+      if (columns > 0) {
+        // 6px is CodeMirror's own padding of a line.
+        const style = `text-indent: -${columns}ch; padding-left: calc(6px + ${columns}ch)`;
+        const indented = Decoration.line({ attributes: { style } });
+        ranges.push(indented.range(from));
+      }
+      const end = text.trimEnd().length;
+      if (number !== cursor && end > 0 && end < text.length) {
+        ranges.push(trailingBlanks.range(from + end, to));
+      }
+    }
+    return Decoration.set(ranges, true);
+  },
+);
 
 const setMarks = StateEffect.define<Marks>();
 
@@ -287,6 +317,9 @@ export default function CodeMirror({
         bracketMatching(),
         codeFolding(headerPlaceholder),
         indentUnit.of("    "),
+        // A wrapped line keeps its one line number.
+        EditorView.lineWrapping,
+        tidyWrap,
         syntaxHighlighting(classHighlighter),
         marks,
         EditorView.scrollMargins.of((view) =>
@@ -473,8 +506,6 @@ export default function CodeMirror({
       effects: EditorView.scrollIntoView(match, {
         y: "start",
         yMargin: view.defaultLineHeight,
-        // Lines do not wrap: a match far to the right scrolls sideways.
-        xMargin: 24,
       }),
     });
   };

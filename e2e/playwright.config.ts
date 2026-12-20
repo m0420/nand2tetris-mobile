@@ -59,7 +59,8 @@ export default defineConfig({
         {
           name: "iphone15",
           use: { ...devices["iPhone 15"] },
-          testMatch: MOBILE_TESTS,
+          // Nur die Specs: Daneben liegen ihre Helfer.
+          testMatch: `${MOBILE_TESTS}/*.spec.ts`,
           testIgnore: KATALOG_TEST,
         },
       ],

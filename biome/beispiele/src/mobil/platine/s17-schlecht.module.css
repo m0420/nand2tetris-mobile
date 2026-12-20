@@ -1,0 +1,21 @@
+.knopf:hover { /* FUND */
+  color: var(--farbe-ink);
+}
+
+.karte {
+  & :hover { /* FUND */
+    color: var(--farbe-ink);
+  }
+}
+
+@media (hover: none) {
+  .knopf:hover { /* FUND */
+    color: var(--farbe-ink);
+  }
+}
+
+@media not (hover: hover) {
+  .knopf:hover { /* FUND */
+    color: var(--farbe-ink);
+  }
+}

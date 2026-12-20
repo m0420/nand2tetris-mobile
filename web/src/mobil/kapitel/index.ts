@@ -1,5 +1,8 @@
 import { msg } from "@lingui/core/macro";
 import { kapitel01 } from "./01";
+import { kapitel02 } from "./02";
+import { kapitel03 } from "./03";
+import { kapitel05 } from "./05";
 import type { KapitelManifest, WerkzeugId } from "./typen";
 
 /** Gerüst für ein Kapitel ohne Gestaltung: Werkzeug und leere Gruppen. */
@@ -13,7 +16,7 @@ function geruest(
     titel,
     werkzeug,
     gruppen: [],
-    blattReiter: [],
+    blattReiter: {},
     auftrag: {},
     wiederIn: {},
   };
@@ -22,10 +25,10 @@ function geruest(
 /** Alle Kapitel in Kursreihenfolge. */
 export const KAPITEL_MANIFESTE: readonly KapitelManifest[] = [
   kapitel01,
-  geruest(2, "hdl", msg`Boolean arithmetic`),
-  geruest(3, "hdl", msg`Sequential logic`),
+  kapitel02,
+  kapitel03,
   geruest(4, "hdl", msg`Machine language`),
-  geruest(5, "hdl", msg`Computer architecture`),
+  kapitel05,
   geruest(6, "asm", msg`Assembler`),
   geruest(7, "vm", msg`Virtual machine I: stack arithmetic`),
   geruest(8, "vm", msg`Virtual machine II: program control`),

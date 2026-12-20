@@ -41,6 +41,7 @@ export function Text({
         color: farbe && `var(--farbe-${farbe})`,
         WebkitLineClamp: zeilen,
       }}
+      // biome-ignore lint/plugin: S17: offener Befund, docs/mobil/uebergabe/h0-befunde.md
       title={zeilen ? (children as string) : undefined}
     >
       {children}

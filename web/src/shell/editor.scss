@@ -54,6 +54,19 @@
     height: auto;
   }
 
+  // Without the line height the empty box would still make the row taller.
+  .cm-trailing {
+    font-size: 0;
+    line-height: 0;
+  }
+
+  // Room above the first line for the tap area of the folded header comment.
+  // `min-width`: the clipped header row must not widen the wrapping text.
+  .cm-content {
+    min-width: 0;
+    padding-top: 10px;
+  }
+
   // Lets the last lines scroll clear of the keyboard row.
   &:not(.dynamic-height) .cm-focused .cm-content {
     padding-bottom: 64px;
@@ -138,23 +151,36 @@
     letter-spacing: normal;
   }
 
-  // The folded row takes one code line (24 pt), so the line number of line 1
-  // and the row share a baseline. The 44 pt tap area comes from padding that a
-  // negative margin takes back out of the line box.
+  // The folded row takes one code line (24 pt), next to the number of line 1,
+  // and is cut off with "…" where it does not fit. The 44 pt tap area comes from
+  // padding that a negative margin takes back out of the line box; it lies above
+  // the neighbouring lines.
   .cm-header-comment {
-    display: inline-block;
+    position: relative;
+    display: inline-flex;
+    align-items: baseline;
     box-sizing: content-box;
     height: 24px;
     min-height: 0;
+    max-width: calc(100% - 8px);
     margin: -10px 0;
     padding: 10px 4px;
-    vertical-align: baseline;
+    vertical-align: top;
     background: transparent;
     color: var(--farbe-ink-2);
     font: italic 15px / 24px var(--schrift-display);
   }
 
+  // The title gives way; `pre` keeps the space behind the range.
+  .cm-header-comment > span:last-child {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: pre;
+  }
+
   .cm-header-range {
+    flex: none;
     font: 400 13px / 1 var(--schrift-mono);
     font-style: normal;
     color: var(--farbe-ink-3);

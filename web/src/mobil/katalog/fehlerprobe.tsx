@@ -1,6 +1,7 @@
 // Je Prüfung des Katalog-Laufs ein absichtlich falscher Zustand, sichtbar nur
 // mit ?fehlerprobe=1. Meldet der Lauf einen davon nicht, ist die Prüfung blind.
-// Der Name vor dem „-“ ist die Prüfung, die ihn finden muss.
+// Der Name vor dem „-“ ist die Prüfung, die ihn finden muss. Die „UI-…“ gehören
+// dem UI-Wächter (e2e/tests/mobile/ui_waechter.spec.ts), je Fehlerklasse einer.
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import { Blatt } from "../ebenen/blatt";
 import { dauer } from "../theme/bewegung";
@@ -37,6 +38,16 @@ function Sprung() {
   );
 }
 
+function Konsole() {
+  useEffect(() => console.error("Konsolenprobe"), []);
+  return <span>{TEXT}</span>;
+}
+
+/** Ein Kasten am Bildschirmrand, an der Safe Area vorbei. */
+function AmRand({ kante, text }: { kante: "top" | "bottom"; text: string }) {
+  return <div style={{ position: "fixed", [kante]: 0, left: 0 }}>{text}</div>;
+}
+
 function ImBlatt({ id, children }: { id: string; children: ReactNode }) {
   return (
     <Blatt id={id} titel={TEXT} offen onSchliessen={() => undefined}>
@@ -70,6 +81,47 @@ const proben: Record<string, ReactNode> = {
   Z7: <Sprung />,
   Z8: <span style={{ color: "#999999", background: "#ffffff" }}>{TEXT}</span>,
   B2: <Fest />,
+  "UI-ueberlauf": <div style={{ width: 1200 }}>Überlaufprobe</div>,
+  "UI-klein": (
+    <button
+      type="button"
+      aria-label="Kleinprobe"
+      style={{ width: 30, height: 30, minWidth: 0, minHeight: 0, padding: 0 }}
+    />
+  ),
+  "UI-verdeckt": (
+    <>
+      <div style={{ position: "relative" }}>
+        <button
+          type="button"
+          aria-label="Verdecktprobe"
+          style={{ width: 44, height: 44 }}
+        />
+        <div style={{ position: "absolute", inset: 0 }} />
+      </div>
+      {/* Ganz weggeschnitten: Nur `scrollIntoView` holte ihn hervor. */}
+      <div style={{ height: 40, overflow: "hidden" }}>
+        <div style={{ height: 60 }} />
+        <button
+          type="button"
+          aria-label="Wegschnittprobe"
+          style={{ width: 44, height: 44 }}
+        />
+      </div>
+    </>
+  ),
+  "UI-rand": (
+    <>
+      <AmRand kante="top" text="Inselprobe" />
+      <AmRand kante="bottom" text="Indikatorprobe" />
+    </>
+  ),
+  "UI-abgeschnitten": (
+    <div style={{ width: 80, overflow: "hidden", whiteSpace: "nowrap" }}>
+      Schnittprobe mit mehr Text, als hier Platz hat
+    </div>
+  ),
+  "UI-konsole": <Konsole />,
   // Die Fälle, für die die Prüfungen schon einmal blind waren.
   "Z1-Blatt": (
     <ImBlatt id="fehlerprobe-z1">

@@ -1,0 +1,10 @@
+language css
+
+// Was es nicht gibt, wird nicht gerendert: `visibility: hidden` lässt Lücken,
+// in denen ein Bedienelement fehlt. Ein Plugin kann nur eine Sprache, darum
+// steht die JS-Form in s16-sichtbarkeit-js.grit.
+CssGenericProperty(name = $name) as $found where {
+  $name <: r"(?i)visibility",
+  $found <: r"(?is)visibility\s*:\s*hidden.*",
+  register_diagnostic(span=$found, message="S16: visibility: hidden ist verboten, Fehlendes nicht rendern")
+}

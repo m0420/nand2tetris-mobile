@@ -26,6 +26,7 @@ export function starteSchrift(nativ = isNative): () => void {
   const mass = document.createElement("div");
   mass.setAttribute("aria-hidden", "true");
   mass.style.cssText =
+    // biome-ignore lint/plugin: S16: unsichtbares Maß für rem, kein Bedienelement
     "position:absolute;visibility:hidden;pointer-events:none;width:1rem;height:0";
   document.body.append(mass);
   const beobachter = new ResizeObserver(() => pruefeSchrift(wurzel));

@@ -1,0 +1,14 @@
+language js
+
+// Keine Information nur beim Überfahren: kein `title`, kein `data-tooltip`.
+// Was zu sagen ist, steht sichtbar da oder kommt per Tipp.
+or {
+  JsxAttribute(name = $found) where { $found <: r"title|data-tooltip(?:-.*)?" },
+  JsPropertyObjectMember(name = $found) where { $found <: r"[\"']data-tooltip(?:-.*)?[\"']" },
+  JsCallExpression(callee = $callee, arguments = $found) where {
+    $callee <: r"(?s).*\.setAttribute",
+    $found <: r"(?s)\(\s*[\"'`](?:title|data-tooltip[^\"'`]*)[\"'`].*"
+  }
+} where {
+  register_diagnostic(span=$found, message="S17: Kein Hover-Tooltip (title, data-tooltip)")
+}

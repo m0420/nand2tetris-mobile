@@ -76,6 +76,7 @@ function Zustand({
         onLoesen={tu}
       />
     ),
+    geraete: null,
   };
   return (
     <WerkbankAnsicht

@@ -1,0 +1,5 @@
+.karte {
+  content-visibility: hidden;
+  visibility: visible;
+  backface-visibility: hidden;
+}

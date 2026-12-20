@@ -159,7 +159,11 @@
         "./biome/regeln/s12-taste.grit",
         "./biome/regeln/s13-alte-huelle.grit",
         "./biome/regeln/s14-textliteral.grit",
-        "./biome/regeln/s15-langdruck.grit"
+        "./biome/regeln/s15-langdruck.grit",
+        "./biome/regeln/s16-sichtbarkeit.grit",
+        "./biome/regeln/s16-sichtbarkeit-js.grit",
+        "./biome/regeln/s17-hover.grit",
+        "./biome/regeln/s17-hover-js.grit"
       ]
     },
     {

@@ -30,6 +30,11 @@ Die App folgt der Systemeinstellung. Hell ist „Tagesausgabe“ (Papier), dunke
 | `--on-blue` | `#FFFDF8` | `#0F1116` | Text auf Blau |
 | `--signal-1` | = `--blue` | = `--blue` | Draht/Pin führt 1 (3 pt) |
 | `--signal-0` | `#7D838F` | `#6E7483` | Draht/Pin führt 0 (1,5 pt) |
+| `--wire-1` | `#955FE2` | `#8054C8` | Kennfarbe 1 im Schaltplan (Violett) |
+| `--wire-2` | `#079587` | `#25EDF8` | Kennfarbe 2 (Türkis) |
+| `--wire-3` | `#730B4C` | `#F26F98` | Kennfarbe 3 (Beere/Pink) |
+| `--wire-4` | `#91910E` | `#CEDB50` | Kennfarbe 4 (helles Oliv) |
+| `--wire-5` | `#4A4B0F` | `#6F7125` | Kennfarbe 5 (dunkles Oliv) |
 | `--green` | `#1A6F40` | `#5BCB8A` | Test bestanden, Haken |
 | `--green-wash` | `#E2F2E7` | `#16301F` | Hintergrund grüner Testzeilen |
 | `--coral` | `#B23F2C` | `#FF8C76` | „Korrekturstift“: Abweichung, Randnotiz, Wellenlinie |
@@ -42,6 +47,8 @@ Regeln:
 - Grün nur für „Test bestanden“. Ein gebauter Chip auf der Platine ist blau (Tinte), weil „gebaut“ und „gerade grün getestet“ zweierlei sind: Wer einen grünen Chip ändert und rot testet, sieht auf der Platine den Korrekturpunkt, nicht ein umgefärbtes Gehäuse.
 - Koralle statt Signalrot: Abweichungen sollen auffallen, nicht erschrecken.
 - Bedeutung nie nur über Farbe: 1 ist zusätzlich dicker, Abweichungen tragen „soll“, Status trägt Haken oder Punkt.
+
+Kennfarben (`--wire-1` bis `--wire-5`): Nur Leitungen, die sich kreuzen, bekommen eine; sie tragen dazu an beiden Enden ihren Netznamen. Alle anderen Leitungen bleiben ungefärbt. Keine ist Blau, Grün, Koralle oder Gold. In der Simulation behält eine gefärbte Leitung ihre Kennfarbe, den Wert zeigt die Stärke (1 = 3 pt, volle Farbe; 0 = 1,5 pt, Farbe auf 45 %). `kontrast.mjs` verlangt je zwei Kennfarben mit CIEDE2000 mindestens 15, auch unter Deuteranopie- und Protanopie-Simulation.
 
 Kontrast (alle Werte aus `kontrast.mjs`): Text mindestens 4,5:1 auf den Flächen, auf denen er vorkommt (kleinster Wert: `--coral` auf `--coral-wash` hell, 4,84:1). Grüner, korallfarbener und goldener Text steht nur auf `--paper`, `--sheet` oder seiner eigenen Wash-Fläche, nie auf `--sunken`. Drähte mindestens 3:1 auf `--paper` und `--sheet` (kleinster Wert: `--signal-0` hell auf `--paper`, 3,47:1). `--rule` trägt nie Information.
 

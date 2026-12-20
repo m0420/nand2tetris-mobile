@@ -1,0 +1,7 @@
+.karte {
+  visibility: hidden; /* FUND */
+}
+
+.karte[data-leer] {
+  VISIBILITY : hidden; /* FUND */
+}

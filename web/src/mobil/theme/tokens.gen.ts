@@ -18,7 +18,12 @@ export type Farbe =
   | "coral"
   | "coral-wash"
   | "gold"
-  | "marker";
+  | "marker"
+  | "wire-1"
+  | "wire-2"
+  | "wire-3"
+  | "wire-4"
+  | "wire-5";
 export type Abstand = "1" | "2" | "3" | "4" | "5" | "6" | "7" | "8" | "9";
 export type Radius = "control" | "card" | "sheet" | "pill";
 export type Schriftart = "display" | "text" | "rounded" | "mono";

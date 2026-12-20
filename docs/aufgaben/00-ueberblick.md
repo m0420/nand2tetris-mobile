@@ -60,6 +60,10 @@ Regeln für die Hülle:
 | Hülle | Capacitor (Empfehlung, oben begründet) | A1 |
 | Touch-Editor | CodeMirror 6 auf Touch-Geräten, Monaco bleibt auf dem Desktop | A3 |
 
+## Nur Mobil (entschieden 2026-12-20)
+
+Desktop ist egal. Keine Desktop-Tests (kein `--project=chromium`), keine Desktop-Kriterien in Aufgaben oder Prüfungen, Desktop-Fehlschläge werden nicht behoben. Desktop-Kriterien in den Aufgabendateien (z. B. A2 Kriterium 7, A3 Kriterium 7) entfallen. Es zählen `npm run check`, `npm test` und `--project=iphone15`.
+
 ## Aufgaben und Reihenfolge
 
 | Datei | Aufgabe | Hängt ab von | Modell |

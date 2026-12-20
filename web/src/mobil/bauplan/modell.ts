@@ -26,5 +26,6 @@ export function bauplanSchichten(progress: ProgressData): Schicht[] {
   ];
 }
 
-/** Der Grundstein, den die Schicht 00 nennt. */
-export const GRUNDSTEIN = KAPITEL_MANIFESTE[0].grundstein;
+/** Das Kapitel, das den Grundstein der Schicht 00 nennt. */
+export const GRUNDSTEIN_KAPITEL = KAPITEL_MANIFESTE[0];
+export const GRUNDSTEIN = GRUNDSTEIN_KAPITEL.grundstein;

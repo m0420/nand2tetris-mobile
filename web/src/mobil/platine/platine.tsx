@@ -24,6 +24,7 @@ import { Symbol } from "../ui/symbol";
 import { Text } from "../ui/text";
 import { WeiterKarte } from "../ui/weiter_karte";
 import { useFortschritt } from "../zustand/use_fortschritt";
+import { GrundsteinBlatt } from "./grundstein_blatt";
 import { gemerkt, merke } from "./merker";
 import {
   chipsVon,
@@ -35,7 +36,6 @@ import {
   weiter,
   willkommen,
 } from "./modell";
-import { NandBlatt } from "./nand_blatt";
 import { Vorschau } from "./vorschau";
 
 export interface PlatineAnsichtProps {
@@ -127,8 +127,8 @@ export function PlatineAnsicht({
             <Stapel>
               <Text als="p">
                 <Trans>
-                  Everything in this course is made from a single part: Nand.
-                  Your first chip of your own is {erster}.
+                  Everything in this course is made from a single part:{" "}
+                  {grundstein}. Your first chip of your own is {erster}.
                 </Trans>
               </Text>
               <Knopf onDruck={onBegruesst}>
@@ -281,7 +281,8 @@ export function Platine({
         onWerkzeug={onWerkzeug}
         onZurueck={onZurueck}
       />
-      <NandBlatt
+      <GrundsteinBlatt
+        manifest={manifest}
         id={`platine/${kapitel}/nand`}
         offen={blatt === "nand"}
         onSchliessen={zu}

@@ -4,8 +4,8 @@ import type { ProgressData } from "@nand2tetris/components/stores/progress.store
 import { useEffect, useRef, useState } from "react";
 import { SEITEN_TITEL, WERKZEUGKASTEN } from "../kapitel/werkzeuge";
 import { kapitelVon } from "../nav/rueckkehr";
+import { GrundsteinBlatt } from "../platine/grundstein_blatt";
 import { chipsVon, manifestVon, projektVon, weiter } from "../platine/modell";
-import { NandBlatt } from "../platine/nand_blatt";
 import { Abschnitt } from "../ui/abschnitt";
 import { Bildschirm } from "../ui/bildschirm";
 import { Liste, Zeile } from "../ui/liste";
@@ -15,7 +15,7 @@ import { Stapel } from "../ui/stapel";
 import { Text } from "../ui/text";
 import { WeiterKarte } from "../ui/weiter_karte";
 import { useFortschritt } from "../zustand/use_fortschritt";
-import { bauplanSchichten, GRUNDSTEIN } from "./modell";
+import { bauplanSchichten, GRUNDSTEIN, GRUNDSTEIN_KAPITEL } from "./modell";
 
 export interface BauplanAnsichtProps {
   fortschritt: ProgressData;
@@ -66,7 +66,7 @@ export function BauplanAnsicht({
       <Stapel abstand="4">
         <Text als="p" farbe="ink-2">
           <Trans>
-            From a Nand gate to an operating system, layer by layer.
+            From a {GRUNDSTEIN} gate to an operating system, layer by layer.
           </Trans>
         </Text>
         {chip && (
@@ -162,7 +162,8 @@ export function Bauplan(
         fortschritt={fortschritt}
         onGrundstein={() => setNand(true)}
       />
-      <NandBlatt
+      <GrundsteinBlatt
+        manifest={GRUNDSTEIN_KAPITEL}
         id="bauplan/nand"
         offen={nand}
         onSchliessen={() => setNand(false)}

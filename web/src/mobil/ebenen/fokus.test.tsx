@@ -239,8 +239,11 @@ describe("Fokus", () => {
       );
     }
     zeige(<Zwei />);
+    // Die Ansageregionen stehen, bevor der erste Text kommt.
+    const regionen = document.querySelectorAll('[aria-live="polite"]');
+    expect(regionen).toHaveLength(2);
     klick("One");
-    expect(screen.getByText("eins")).toBeInTheDocument();
+    expect(regionen[0]).toContainElement(screen.getByText("eins"));
     klick("Two");
     expect(screen.queryByText("eins")).not.toBeInTheDocument();
     expect(screen.getByText("zwei")).toBeInTheDocument();

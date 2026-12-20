@@ -27,6 +27,12 @@ export function ToastEbene({
     ebenen.abonniere,
     () => ebenen.zustand().toast?.id === id,
   );
-  if (!offen || !da || !schicht) return null;
-  return createPortal(<div className={styles.toast}>{children}</div>, schicht);
+  if (!schicht) return null;
+  // Der Behälter steht schon vor dem Text, sonst sagt VoiceOver ihn nicht an.
+  return createPortal(
+    <div className={styles.toast} aria-live="polite">
+      {offen && da ? children : null}
+    </div>,
+    schicht,
+  );
 }

@@ -147,5 +147,14 @@ test("Pico gilt nur für die alten Oberflächen", async ({ page }) => {
   await tab(page, "Me").tap();
   await page.getByRole("button", { name: "Settings" }).tap();
   await expect(pico).toHaveAttribute("media", "all");
+  // Es muss auch geladen sein, samt dem importierten Pico.
+  await expect
+    .poll(() =>
+      pico.evaluate((link: HTMLLinkElement) => {
+        const regel = link.sheet?.cssRules[0] as CSSImportRule | undefined;
+        return regel?.styleSheet?.cssRules.length ?? 0;
+      }),
+    )
+    .toBeGreaterThan(0);
   await page.getByRole("button", { name: "About" }).waitFor();
 });

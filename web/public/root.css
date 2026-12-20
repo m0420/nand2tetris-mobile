@@ -1,4 +1,4 @@
-/* Die Reihenfolge der Ebenen. Pico steht in pico.css und gilt nur für die alten
+/* Die Reihenfolge der Ebenen. Pico steht in pico_ebene.css und gilt nur für die alten
    Oberflächen (src/shell/pico_blatt.ts). */
 @layer grund, pico;
 @font-face {

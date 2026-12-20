@@ -24,7 +24,7 @@ Ebene 4         Blätter: Bauteil +, Video, Drahtname, Abschluss-Moment
 
 Regeln:
 - **Drei Tabs**, alle Bereiche, keine Aktionen. „Bauen“ ist der Ort des Lernens; „Lernen“ ist das Material ohne Werkbank; „Ich“ ist alles Persönliche und die Einstellungen.
-- **Navigation nach Projekten.** Kapitel n = Projekt n. Der Bauplan zeigt die Kapitel als Schichten eines Computers, Nand unten, Tetris oben. Ein Kapitel ist eine Platine.
+- **Navigation nach Projekten.** Kapitel n = Projekt n. Der Bauplan zeigt die Kapitel in der Reihenfolge des Kurses: Nand als Grundstein oben, darunter Kapitel 1 bis 12. Ein Kapitel ist eine Platine.
 - **Die Werkbank ist ein Vollbild-Ziel.** Sie wird auf den Stapel von „Bauen“ geschoben, die Tab-Leiste blendet aus. Zurück geht über „‹ Kapitel 1“ oder Wischen vom linken Rand.
 - **Werkzeuge ohne Kapitelbezug** (Hardware-Simulator frei, CPU-Emulator, Assembler, VM-Emulator, Compiler, Umrechner, Bitmap-Editor) stehen im Bauplan unter „Werkzeugkasten“, unterhalb der Kapitel. Für Kapitel 1 braucht man keins davon.
 - **Zuständigkeit:** Eine Information hat genau einen Ort. Der Status eines Chips lebt auf der Platine (und gespiegelt im Bauplan als Zahl), die Spezifikation im Blatt „Auftrag“, Abzeichen unter „Ich“.
@@ -78,25 +78,25 @@ Tippzahl vom Öffnen bis zum ersten Test, ohne das Schreiben: 3 (Karte, Blatt ho
 
 ## Bauplan (Bauen, Ebene 1)
 
-Senkrechte Schichten von unten nach oben, wie ein Computer gestapelt wird:
+Die Kapitel stehen in der Reihenfolge des Kurses von oben nach unten, wie ein Inhaltsverzeichnis. Nand steht als Grundstein darüber, weil alles auf ihm aufbaut:
 
 ```
-12 Betriebssystem
-11 Compiler II
+00 Nand              eingebaut
+01 Boolesche Logik   ← 3/15, „Weiter: Xor“
+02 Arithmetik
+03 Speicher
+04 Maschinensprache
+05 Computer
+06 Assembler
+07 VM I
+08 VM II
+09 Jack-Programm
 10 Compiler I
- 9 Jack-Programm
- 8 VM II
- 7 VM I
- 6 Assembler
- 5 Computer
- 4 Maschinensprache
- 3 Speicher
- 2 Arithmetik
- 1 Boolesche Logik   ← 3/15, „Weiter: Xor“
-   Nand
+11 Compiler II
+12 Betriebssystem
 ```
 
-Eine Schicht füllt sich mit Blau (Tinte), wie viele Dateien grün sind. Volle Schichten tragen das Abzeichen des Kapitels. Die Liste beginnt unten gescrollt, damit Kapitel 1 im Daumenbereich liegt. Darunter: „Werkzeugkasten“.
+Eine Schicht füllt sich mit Blau (Tinte), wie viele Dateien grün sind. Volle Schichten tragen das Abzeichen des Kapitels. Die Liste beginnt oben. Liegt das aktuelle Kapitel außerhalb des sichtbaren Bereichs, rollt der Bauplan es beim Öffnen in die obere Hälfte. Darunter: „Werkzeugkasten“. Dieselbe Reihenfolge gilt überall, wo Kapitel aufgezählt werden (Lernen, Abzeichen unter „Ich“).
 
 ## Lernen (Tab)
 

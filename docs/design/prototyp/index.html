@@ -142,7 +142,7 @@ svg.i { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-widt
 .reduce .chip.current .pkg::before { animation: none; }
 @keyframes pulse { 0%, 100% { opacity: 1; transform: scale(1); } 50% { opacity: .35; transform: scale(.7); } }
 .chip.builtin .pkg { background: repeating-linear-gradient(135deg, var(--sheet) 0 5px, var(--sunken) 5px 6px); border-style: dashed; }
-.builtin-row { display: flex; align-items: center; gap: 12px; margin-top: 26px; padding: 8px 0; color: var(--ink-2); font: 400 13px/18px var(--font-text); }
+.builtin-row { display: flex; align-items: center; gap: 12px; margin-top: 18px; padding: 8px 0; color: var(--ink-2); font: 400 13px/18px var(--font-text); }
 .builtin-row .chip { width: 76px; }
 .stamp-in { animation: stamp 500ms var(--ease-out); }
 @keyframes stamp { 0% { transform: scale(1.12); opacity: 0; } 60% { opacity: 1; } 100% { transform: scale(1); } }
@@ -245,18 +245,28 @@ svg.i { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-widt
 .graph .part.sel rect.body { stroke: var(--blue); stroke-width: 2.5; }
 .graph .part text.pn { font: 600 13px var(--font-text); fill: var(--ink); text-anchor: middle; }
 .graph .part text.pl { font: 400 11px var(--font-mono); fill: var(--ink-2); }
-.graph .pin { fill: var(--sheet); stroke: var(--ink); stroke-width: 1.5; }
+.graph .pin { fill: var(--sheet); stroke: var(--ink); stroke-width: 1.5; r: 5px; transition: r 120ms var(--ease-out), fill 120ms; }
 .graph .pin.empty { stroke: var(--ink-3); stroke-dasharray: 2 2; }
-.graph .pin.armed { fill: var(--blue); stroke: var(--blue); }
+.graph .pin.armed { fill: var(--blue); stroke: var(--blue); stroke-dasharray: none; r: 8px; }
+.graph .pin.snap { fill: var(--blue-wash); stroke: var(--blue); stroke-width: 2; stroke-dasharray: none; r: 8px; }
 .graph .io circle { stroke-width: 2; }
-.graph .io text { font: 600 15px var(--font-mono); fill: var(--ink); }
-.graph .io .val { font: 600 11px var(--font-mono); fill: var(--on-blue); text-anchor: middle; dominant-baseline: central; pointer-events: none; }
+.graph .io text.nm { font: 600 15px var(--font-mono); fill: var(--ink); }
+.graph .io .rim, .graph .io .lock { display: none; }
+.graph .io.fest .rim { display: inline; fill: none; stroke: var(--signal-1); stroke-width: 2; }
+.graph .io.fest .lock { display: inline; }
+.graph .io .lock circle { fill: var(--sheet); stroke: var(--signal-1); stroke-width: 1.5; }
+.graph .io .lock rect, .graph .io .lock path { fill: none; stroke: var(--signal-1); stroke-width: 3.5; stroke-linecap: round; stroke-linejoin: round; }
+.graph .io .val { font: 600 15px var(--font-mono); fill: var(--on-blue); text-anchor: middle; dominant-baseline: central; pointer-events: none; }
 .graph .io .val0 { fill: var(--ink-2); }
 .graph path.wire { fill: none; stroke: var(--ink); stroke-width: 1.5; transition: stroke 160ms var(--ease-in-out), stroke-width 160ms var(--ease-in-out); }
 .graph path.wire.v0 { stroke: var(--signal-0); stroke-width: 1.5; }
 .graph path.wire.v1 { stroke: var(--signal-1); stroke-width: 3; }
 .graph path.wire.sel { stroke: var(--coral); stroke-dasharray: 5 4; }
-.graph path.hit { fill: none; stroke: transparent; stroke-width: 22; }
+.graph path.hit { fill: none; stroke: transparent; stroke-width: var(--hit, 24px); }
+.graph path.tmpwire { fill: none; stroke: var(--ink); stroke-width: 2; stroke-dasharray: 6 5; pointer-events: none; }
+.graph .loupe { position: absolute; left: 0; top: 0; width: 96px; height: 96px; border-radius: 50%; overflow: hidden; z-index: 5; pointer-events: none; background-color: var(--paper); border: 1.5px solid var(--ink-2); box-shadow: 0 6px 18px rgba(0,0,0,.18); }
+.graph .loupe svg { position: absolute; inset: 0; width: 96px; height: 96px; }
+.graph .loupe .cross { fill: none; stroke: var(--ink-3); stroke-width: 1; }
 .graph text.wname { font: 500 11px var(--font-mono); fill: var(--gold); paint-order: stroke; stroke: var(--paper); stroke-width: 4px; }
 .graph.stale svg { opacity: .35; filter: grayscale(1); }
 .graph .hint { position: absolute; left: 16px; right: 16px; bottom: 14px; text-align: center; font: italic 400 15px/20px var(--font-display); color: var(--ink-3); pointer-events: none; }
@@ -337,6 +347,15 @@ table.tt tr[data-row] { cursor: pointer; }
 .pinrow .pv { margin-left: auto; font: 600 17px/1 var(--font-mono); }
 .lamp { width: 30px; height: 30px; border-radius: 50%; border: 2px solid var(--ink); display: grid; place-items: center; font: 600 13px/1 var(--font-mono); transition: background var(--t-ui); }
 .lamp.on { background: var(--blue); border-color: var(--blue); color: var(--on-blue); }
+.key { position: relative; width: 44px; height: 44px; border-radius: 50%; border: 2px solid var(--signal-0); background: var(--sheet); color: var(--ink-2); font: 600 15px/1 var(--font-mono); display: grid; place-items: center; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; transition: background var(--t-ui), border-color var(--t-ui), box-shadow var(--t-ui); }
+.key[data-st="1"], .key[data-st="fest"] { background: var(--signal-1); border-color: var(--signal-1); color: var(--on-blue); }
+.key[data-st="fest"] { box-shadow: 0 0 0 3px var(--sheet), 0 0 0 5px var(--signal-1); }
+.key .lock { position: absolute; top: -7px; right: -7px; width: 20px; height: 20px; border-radius: 50%; background: var(--sheet); border: 1.5px solid var(--signal-1); color: var(--signal-1); display: none; place-items: center; }
+.key[data-st="fest"] .lock { display: grid; }
+.key .lock svg.i { width: 12px; height: 12px; stroke-width: 2.25; }
+.pinhead { display: flex; justify-content: flex-end; min-height: 44px; align-items: center; }
+.btn.sm { min-height: 44px; padding: 0 8px; font-size: 15px; gap: 6px; }
+.btn.sm svg.i { width: 18px; height: 18px; }
 
 /* Tastaturzeile und Tastatur */
 #keyboard { position: absolute; left: 0; right: 0; bottom: 0; z-index: 30; background: var(--kbd); padding-bottom: 34px; transform: translateY(0); transition: transform var(--t-sheet) var(--ease-out); }
@@ -389,7 +408,7 @@ table.tt tr[data-row] { cursor: pointer; }
 .menu button svg.i { margin-left: auto; width: 20px; height: 20px; color: var(--ink-2); }
 .menu button.danger svg.i { color: var(--coral); }
 .menu button:active { background: var(--sunken); }
-.toast { position: absolute; left: 50%; top: 66px; transform: translateX(-50%); z-index: 70; padding: 10px 16px; border-radius: 22px; background: var(--ink); color: var(--paper); font: 500 15px/20px var(--font-text); max-width: 340px; text-align: center; animation: drop 260ms var(--ease-out); pointer-events: none; }
+.toast { position: absolute; left: 50%; top: 66px; transform: translateX(-50%); z-index: 70; padding: 10px 16px; border-radius: 22px; background: var(--ink); color: var(--paper); font: 500 15px/20px var(--font-text); width: max-content; max-width: 340px; text-align: center; animation: drop 260ms var(--ease-out); pointer-events: none; }
 @keyframes drop { from { transform: translate(-50%, -12px); opacity: 0; } }
 .capsule { position: absolute; right: 16px; bottom: 44px; z-index: 12; display: flex; gap: 4px; padding: 4px; border-radius: 26px; background: var(--sheet); box-shadow: var(--shadow-float); }
 .capsule button { width: 44px; height: 44px; border-radius: 22px; display: grid; place-items: center; color: var(--blue); }
@@ -460,6 +479,8 @@ table.tt tr[data-row] { cursor: pointer; }
     chevL: '<path d="M15 5l-7 7 7 7"/>',
     chevR: '<path d="M9 5l7 7-7 7"/>',
     expand: '<path d="M14 4h6v6M10 20H4v-6M20 4l-7 7M4 20l7-7"/>',
+    fit: '<path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/><rect x="9" y="9" width="6" height="6" rx="1"/>',
+    lock: '<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>',
     collapse: '<path d="M20 10h-6V4M4 14h6v6M14 10l6-6M10 14l-6 6"/>',
     more: '<circle cx="5" cy="12" r="1.4" fill="currentColor"/><circle cx="12" cy="12" r="1.4" fill="currentColor"/><circle cx="19" cy="12" r="1.4" fill="currentColor"/>',
     play: '<path d="M7 4.5v15l13-7.5z"/>',
@@ -563,7 +584,8 @@ table.tt tr[data-row] { cursor: pointer; }
     sheetTab: "auftrag",
     kbd: false,
     focusMode: false,
-    pins: { a: 0, b: 0 },
+    inp: makeInputs(() => inputsChanged()),
+    inHint: false,
     test: { state: "idle", rows: [null, null, null, null] },
     diag: null,
     fakeGreen: false,
@@ -812,9 +834,109 @@ table.tt tr[data-row] { cursor: pointer; }
     cache = r;
     return r;
   }
+  /* Eingänge sind Taster mit Feststellen (kapitel-1.md 2.5): Wert = festgestellt ODER gehalten ODER Impuls. */
+  function makeInputs(onChange) {
+    const fest = new Set();
+    const held = new Set();
+    const pulse = new Map();
+    const down = {};
+    let last = { n: null, t: 0 };
+    const val = (n) => (fest.has(n) || held.has(n) || pulse.has(n) ? 1 : 0);
+    const stopPulse = (n) => {
+      clearTimeout(pulse.get(n));
+      pulse.delete(n);
+    };
+    return {
+      fest,
+      val,
+      vals: (names) => Object.fromEntries(names.map((n) => [n, val(n)])),
+      state: (n) => (fest.has(n) ? "fest" : val(n) ? "1" : "0"),
+      press(n) {
+        held.add(n);
+        down[n] = performance.now();
+        onChange();
+      },
+      release(n) {
+        if (!held.has(n)) return;
+        held.delete(n);
+        const now = performance.now();
+        if (now - down[n] < 300) {
+          // kurz getippt; zweiter Tipp im Fenster touch.double-tap stellt fest oder löst
+          stopPulse(n);
+          if (last.n === n && now - last.t < 300) {
+            if (fest.has(n)) fest.delete(n);
+            else fest.add(n);
+            last = { n: null, t: 0 };
+            haptic("selection");
+          } else {
+            last = { n, t: now };
+            pulse.set(
+              n,
+              setTimeout(() => {
+                pulse.delete(n);
+                onChange();
+              }, 600), // touch.pulse
+            );
+          }
+        }
+        onChange();
+      },
+      set(names) {
+        fest.clear();
+        for (const n of names) fest.add(n);
+        onChange();
+      },
+      clear(quiet) {
+        fest.clear();
+        held.clear();
+        for (const n of [...pulse.keys()]) stopPulse(n);
+        if (!quiet) onChange();
+      },
+    };
+  }
+  const keyLabel = (n, st) => `${n}: ${st === "fest" ? "1, festgestellt" : st}`;
+  const keyHTML = (n, st) =>
+    `<button class="key" data-in="${n}" data-st="${st}" role="switch" aria-checked="${st !== "0"}" aria-label="${keyLabel(n, st)}"><span class="v">${st === "0" ? 0 : 1}</span><span class="lock">${ic("lock")}</span></button>`;
+  function paintKey(k, st) {
+    k.dataset.st = st;
+    k.setAttribute("aria-checked", String(st !== "0"));
+    k.setAttribute("aria-label", keyLabel(k.dataset.in, st));
+    $(".v", k).textContent = st === "0" ? 0 : 1;
+  }
+  function paintLamp(l, out) {
+    if (!l) return;
+    l.className = `lamp ${out ? "on" : ""}`;
+    l.textContent = out ?? "–";
+    l.setAttribute("aria-label", `out ist ${out ?? "unbekannt"}`);
+  }
+  function paintPins() {
+    const w = W();
+    if (!w || S.sheetTab !== "pins") return;
+    const body = $(".sheetbody", w);
+    $$("[data-in]", body).forEach((k) => paintKey(k, S.inp.state(k.dataset.in)));
+    const v = values();
+    paintLamp($("[data-lamp]", body), v ? v.out : null);
+    const r = $("[data-act=releaseInputs]", body);
+    if (r) {
+      r.hidden = !S.inp.fest.size;
+      $(".n", r).textContent = S.inp.fest.size;
+    }
+  }
+  function inputsChanged() {
+    if (!W()) return;
+    if (S.view === "graph") updateValues();
+    else paintPins();
+    renderGtools();
+  }
+  function inputHint() {
+    if (S.inHint) return;
+    S.inHint = true;
+    setTimeout(() => toast("Eingänge: Halten = 1 · Doppeltippen = feststellen"), 400);
+  }
+
   const values = () => {
     const a = analyze();
-    return a.ok ? evaluate(a.chip, a.topo, S.pins) : null;
+    return a.ok ? evaluate(a.chip, a.topo, S.inp.vals(a.chip.ins.map((p) => p.name))) : null;
   };
 
   /* ===================== Haptik, Toast ===================== */
@@ -946,19 +1068,18 @@ table.tt tr[data-row] { cursor: pointer; }
   const SCREENS = {
     bauplan() {
       const done = doneCount();
-      const layers = CHAPTERS.map((t, i) => [i + 1, t])
-        .reverse()
-        .map(([n, t]) => {
-          const isOne = n === 1;
-          const fill = isOne ? (done / 15) * 100 : 0;
-          return `<button class="layer ${isOne ? "now" : ""}" data-act="chapter" data-n="${n}"><span class="fill" style="width:${fill}%"></span><span class="n" style="position:relative">${String(n).padStart(2, "0")}</span><span class="t">${t}</span><span class="end">${isOne ? `${done}/15` : "offen"}</span></button>`;
-        })
-        .join("");
+      const layers = CHAPTERS.map((t, i) => {
+        const n = i + 1;
+        const isOne = n === 1;
+        const fill = isOne ? (done / 15) * 100 : 0;
+        return `<button class="layer ${isOne ? "now" : ""}" data-act="chapter" data-n="${n}"${isOne ? ' aria-current="step"' : ""}><span class="fill" style="width:${fill}%"></span><span class="n" style="position:relative">${String(n).padStart(2, "0")}</span><span class="t">${t}</span><span class="end">${isOne ? `${done}/15` : "offen"}</span></button>`;
+      }).join("");
       return `<div class="scroll" style="top:59px">
         <h1 class="largetitle" style="margin-top:8px">Bauplan</h1>
         <p class="overline">Vom Nand-Gatter bis zum Betriebssystem, Schicht für Schicht.</p>
-        <div style="margin-top:20px">${layers}
+        <div style="margin-top:20px">
           <div class="layer" style="background:repeating-linear-gradient(135deg,var(--sheet) 0 5px,var(--sunken) 5px 6px)"><span class="n">00</span><span class="t">Nand</span><span class="end">eingebaut</span></div>
+          ${layers}
         </div>
         <h2 class="sec-h">Werkzeugkasten</h2>
         <div class="list">
@@ -981,8 +1102,8 @@ table.tt tr[data-row] { cursor: pointer; }
           <p class="meta">${doneCount()} von 15 gebaut · ${streak}</p>
           ${noteHTML()}
           ${cont}
+          <div class="builtin-row"><span class="chip builtin" role="button" tabindex="0" data-act="tryNand" aria-label="Nand, eingebaut"><span class="pkg"><span class="pins"><i class="l" style="top:33%"></i><i class="l" style="top:67%"></i><i class="r" style="top:50%"></i></span></span><span class="nm">Nand</span></span><span>Grundstein, eingebaut. Darauf baut alles auf. Antippen zum Ausprobieren.</span></div>
           ${groups}
-          <div class="builtin-row"><span class="chip builtin" role="button" tabindex="0" data-act="tryNand" aria-label="Nand, eingebaut"><span class="pkg"><span class="pins"><i class="l" style="top:33%"></i><i class="l" style="top:67%"></i><i class="r" style="top:50%"></i></span></span><span class="nm">Nand</span></span><span>Eingebaut. Darauf baut alles auf. Antippen zum Ausprobieren.</span></div>
         </div>`;
     },
     werkbank() {
@@ -995,7 +1116,7 @@ table.tt tr[data-row] { cursor: pointer; }
             <div class="foldbody" hidden>${esc(HEADER)}</div>
             <div class="code"><div class="gutter" aria-hidden="true"></div><div class="codebox"><pre aria-hidden="true"></pre><textarea id="ta" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off" inputmode="none" enterkeyhint="enter" aria-label="HDL-Text von Xor"></textarea></div></div>
           </div>
-          <div class="graph" hidden><svg role="img" aria-label="Schaltplan von Xor"><g id="vp"></g></svg><div class="banner" hidden></div><div class="hint" hidden></div></div>
+          <div class="graph" hidden><svg role="img" aria-label="Schaltplan von Xor"><g id="vp"></g></svg><div class="loupe" hidden aria-hidden="true"><svg><g class="lz"></g><circle class="cross" cx="48" cy="48" r="3"/></svg></div><div class="banner" hidden></div><div class="hint" hidden></div></div>
         </div>
         <div class="gtools"></div>
         <div class="sheet" role="region" aria-label="Auftrag und Test">
@@ -1089,6 +1210,7 @@ table.tt tr[data-row] { cursor: pointer; }
     if (S.view === "graph") {
       renderGraph();
       if (!S.vp) fitGraph();
+      inputHint();
     }
     renderGtools();
   }
@@ -1500,9 +1622,11 @@ table.tt tr[data-row] { cursor: pointer; }
         <div class="ctl"><button class="btn primary" data-act="test">${ic("play")}Alles testen</button><button class="btn tinted" data-act="stepTest">${ic("step")}Schritt</button><button class="btn plain" data-act="resetTest">Von vorn</button></div>`;
     } else {
       const v = values();
-      const sw = (p) => `<div class="pinrow"><span class="pn">${p}</span><span class="sub" style="color:var(--ink-2);font-size:13px">Eingang</span><span class="pv"><button class="switch" role="switch" aria-checked="${!!S.pins[p]}" aria-label="${p}" data-act="pin" data-pin="${p}"></button></span></div>`;
+      const sw = (p) => `<div class="pinrow"><span class="pn">${p}</span><span class="sub" style="color:var(--ink-2);font-size:13px">Eingang</span><span class="pv">${keyHTML(p, S.inp.state(p))}</span></div>`;
       const out = v ? v.out : null;
-      body.innerHTML = `${sw("a")}${sw("b")}<div class="pinrow"><span class="pn">out</span><span class="sub" style="color:var(--ink-2);font-size:13px">Ausgang</span><span class="pv"><span class="lamp ${out ? "on" : ""}" aria-label="out ist ${out ?? "unbekannt"}">${out ?? "–"}</span></span></div>
+      const n = S.inp.fest.size;
+      inputHint();
+      body.innerHTML = `<div class="pinhead"><button class="btn plain sm" data-act="releaseInputs" ${n ? "" : "hidden"}>${ic("restart")}Eingänge lösen <span class="n">${n}</span></button></div>${sw("a")}${sw("b")}<div class="pinrow"><span class="pn">out</span><span class="sub" style="color:var(--ink-2);font-size:13px">Ausgang</span><span class="pv"><span class="lamp ${out ? "on" : ""}" data-lamp aria-label="out ist ${out ?? "unbekannt"}">${out ?? "–"}</span></span></div>
         <p class="fineprint">So verhält sich dein eigener Chip gerade. Im Schaltplan siehst du, wie das Signal läuft.</p>`;
     }
   }
@@ -1609,7 +1733,6 @@ table.tt tr[data-row] { cursor: pointer; }
     const r = rowResult(i);
     S.test.rows[i] = r;
     S.test.at = i + 1;
-    S.pins = { a: ROWS[i][0], b: ROWS[i][1] };
     if (!r.ok) {
       S.test.at = i;
       S.test.state = "bad";
@@ -1670,12 +1793,22 @@ table.tt tr[data-row] { cursor: pointer; }
   }
 
   /* ---------- Grafik-Editor ---------- */
-  const PW = 104;
-  const ROW = 22;
+  // Maße aus tokens.json, Gruppe touch (theme.md, Griffigkeit)
+  const PW = 112; // part-width
+  const ROW = 48; // pin-pitch
+  const GAP = 64; // part-gap
+  const STUB = 48; // io-stub
+  const IO_R = 22; // io-size / 2
+  const HIT_R = 22; // pin-hit / 2, am Bildschirm
+  const SNAP = 32; // snap-radius, am Bildschirm
+  const SLOP = 8; // drag-slop
+  const ZMIN = 0.5;
+  const ZMAX = 2;
+  const ZEDIT = 0.75; // zoom-edit-min
   const box = (name) => {
     const def = PARTS[name] || { ins: [], outs: [] };
     const rows = Math.max(def.ins.length, def.outs.length, 1);
-    return { w: PW, h: rows * ROW + 16, def, rows };
+    return { w: PW, h: rows * ROW, def, rows };
   };
   const keysOf = (parts) => {
     const occ = {};
@@ -1694,22 +1827,22 @@ table.tt tr[data-row] { cursor: pointer; }
       const b = box(p.name);
       let q = S.pos[keys[i]];
       if (!q) {
-        q = { x: 110 + (d - 1) * 150, y: colY[d] ?? 34 };
+        q = { x: 150 + (d - 1) * (PW + GAP), y: colY[d] ?? 44 };
         S.pos[keys[i]] = q;
       }
-      colY[d] = Math.max(colY[d] ?? 34, q.y + b.h + 30);
+      colY[d] = Math.max(colY[d] ?? 44, q.y + b.h + GAP);
       const offIn = ((b.rows - b.def.ins.length) * ROW) / 2;
       const offOut = ((b.rows - b.def.outs.length) * ROW) / 2;
-      const pin = (j, off) => q.y + 8 + ROW / 2 + j * ROW + off;
+      const pin = (j, off) => q.y + ROW / 2 + j * ROW + off;
       return { i, name: p.name, x: q.x, y: q.y, ...b, key: keys[i], depth: d, inY: (j) => pin(j, offIn), outY: (j) => pin(j, offOut) };
     });
     const right = Math.max(250, ...parts.map((p) => p.x + PW));
-    const bottom = Math.max(...parts.map((p) => p.y + p.h), 34 + chip.ins.length * 86);
-    const OX = right + 76;
-    const ins = chip.ins.map((p, k) => ({ name: p.name, x: 30, y: 60 + k * 86 }));
+    const ins = chip.ins.map((p, k) => ({ name: p.name, x: 38, y: 84 + k * 2 * ROW }));
+    const bottom = Math.max(...parts.map((p) => p.y + p.h), ...ins.map((p) => p.y + IO_R));
+    const OX = right + GAP + STUB;
     const midY = ins.length ? (ins[0].y + ins[ins.length - 1].y) / 2 : 100;
-    const outs = chip.outs.map((p, k) => ({ name: p.name, x: OX, y: midY + (k - (chip.outs.length - 1) / 2) * 86 }));
-    return { parts, ins, outs, W: OX + 34, H: bottom + 30 };
+    const outs = chip.outs.map((p, k) => ({ name: p.name, x: OX, y: midY + (k - (chip.outs.length - 1) / 2) * 2 * ROW }));
+    return { parts, ins, outs, W: OX + IO_R + 16, H: bottom + 30 };
   }
   function route(x1, y1, x2, y2) {
     if (Math.abs(y1 - y2) < 0.5) return `M${x1} ${y1}H${x2}`;
@@ -1724,6 +1857,7 @@ table.tt tr[data-row] { cursor: pointer; }
   }
 
   let lastGeo = null;
+  let lastPorts = {};
   function renderGraph() {
     const w = W();
     if (!w) return;
@@ -1757,8 +1891,9 @@ table.tt tr[data-row] { cursor: pointer; }
     const ins = new Set(chip.ins.map((p) => p.name));
     const outs = new Set(chip.outs.map((p) => p.name));
     const portXY = {};
-    g.ins.forEach((p) => (portXY[`ci:${p.name}`] = [p.x + 24, p.y]));
-    g.outs.forEach((p) => (portXY[`co:${p.name}`] = [p.x - 24, p.y]));
+    g.ins.forEach((p) => (portXY[`ci:${p.name}`] = [p.x + STUB, p.y]));
+    g.outs.forEach((p) => (portXY[`co:${p.name}`] = [p.x - STUB, p.y]));
+    lastPorts = portXY;
     g.parts.forEach((p) => {
       p.def.ins.forEach((n, j) => (portXY[`pi:${p.i}:${n}`] = [p.x, p.inY(j)]));
       p.def.outs.forEach((n, j) => (portXY[`po:${p.i}:${n}`] = [p.x + PW, p.outY(j)]));
@@ -1799,8 +1934,8 @@ table.tt tr[data-row] { cursor: pointer; }
     consts.forEach((c) => c.at && svgW.push(`<text class="wname" x="${c.at[0] - 32}" y="${c.at[1] + 4}">${c.v ? "true" : "false"}</text>`));
     const pinEl = (id, x, y, label, side) => {
       const cls = S.armed === id ? "armed" : connected.has(id) ? "" : "empty";
-      const tx = side === "l" ? x + 7 : x - 7;
-      return `<g data-port="${id}"><circle cx="${x}" cy="${y}" r="15" fill="transparent"/><circle class="pin ${cls}" cx="${x}" cy="${y}" r="4.5"/><text class="pl" x="${tx}" y="${y + 3.5}" text-anchor="${side === "l" ? "start" : "end"}">${label}</text></g>`;
+      const tx = side === "l" ? x + 10 : x - 10;
+      return `<g data-port="${id}"><circle class="pin ${cls}" cx="${x}" cy="${y}" r="5"/><text class="pl" x="${tx}" y="${y + 3.5}" text-anchor="${side === "l" ? "start" : "end"}">${label}</text></g>`;
     };
     for (const p of g.parts) {
       const known = !!PARTS[p.name];
@@ -1812,17 +1947,17 @@ table.tt tr[data-row] { cursor: pointer; }
     const io = [];
     for (const p of g.ins) {
       const id = `ci:${p.name}`;
-      io.push(`<g class="io" data-io="${p.name}" role="switch" aria-label="Eingang ${p.name}"><circle cx="${p.x}" cy="${p.y}" r="22" fill="transparent"/><circle class="bub" cx="${p.x}" cy="${p.y}" r="12"/><text class="val" x="${p.x}" y="${p.y}"></text><text x="${p.x - 5}" y="${p.y - 20}">${p.name}</text></g>
-        <g data-port="${id}"><circle cx="${p.x + 24}" cy="${p.y}" r="15" fill="transparent"/><path d="M${p.x + 12} ${p.y}H${p.x + 24}" style="stroke:var(--ink);stroke-width:1.5"/><circle class="pin ${S.armed === id ? "armed" : connected.has(id) ? "" : "empty"}" cx="${p.x + 24}" cy="${p.y}" r="4.5"/></g>`);
+      io.push(`<g class="io" data-io="${p.name}" role="switch" aria-label="Eingang ${p.name}"><circle class="rim" cx="${p.x}" cy="${p.y}" r="${IO_R + 5}"/><circle class="bub" cx="${p.x}" cy="${p.y}" r="${IO_R}"/><text class="val" x="${p.x}" y="${p.y}"></text><g class="lock" transform="translate(${p.x + 18} ${p.y - 18})"><circle r="9"/><g transform="translate(-6 -6) scale(.5)">${ICONS.lock}</g></g><text class="nm" x="${p.x - 5}" y="${p.y - 32}">${p.name}</text></g>
+        <g data-port="${id}"><path d="M${p.x + IO_R} ${p.y}H${p.x + STUB}" style="stroke:var(--ink);stroke-width:1.5"/><circle class="pin ${S.armed === id ? "armed" : connected.has(id) ? "" : "empty"}" cx="${p.x + STUB}" cy="${p.y}" r="5"/></g>`);
     }
     for (const p of g.outs) {
       const id = `co:${p.name}`;
-      io.push(`<g data-port="${id}"><circle cx="${p.x - 24}" cy="${p.y}" r="15" fill="transparent"/><path d="M${p.x - 24} ${p.y}H${p.x - 12}" style="stroke:var(--ink);stroke-width:1.5"/><circle class="pin ${S.armed === id ? "armed" : connected.has(id) ? "" : "empty"}" cx="${p.x - 24}" cy="${p.y}" r="4.5"/></g>
-        <g class="io out" data-out="${p.name}"><circle class="bub" cx="${p.x}" cy="${p.y}" r="12"/><text class="val" x="${p.x}" y="${p.y}"></text><text x="${p.x - 12}" y="${p.y - 20}">${p.name}</text></g>`);
+      io.push(`<g data-port="${id}"><path d="M${p.x - STUB} ${p.y}H${p.x - IO_R}" style="stroke:var(--ink);stroke-width:1.5"/><circle class="pin ${S.armed === id ? "armed" : connected.has(id) ? "" : "empty"}" cx="${p.x - STUB}" cy="${p.y}" r="5"/></g>
+        <g class="io out" data-out="${p.name}"><circle class="bub" cx="${p.x}" cy="${p.y}" r="${IO_R}"/><text class="val" x="${p.x}" y="${p.y}"></text><text class="nm" x="${p.x - 14}" y="${p.y - 32}">${p.name}</text></g>`);
     }
     vp.innerHTML = `<rect class="frame" x="6" y="6" width="${g.W}" height="${g.H}" rx="16"/><text class="framelbl" x="${6 + g.W / 2}" y="26" text-anchor="middle">${esc(chip.name)}</text>${svgW.join("")}${[...labels.values()].join("")}${parts.join("")}${io.join("")}`;
     hint.hidden = chip.parts.length > 0;
-    hint.textContent = "Leg mit „Bauteil“ das erste Bauteil auf die Platine. Dann tippst du eine Quelle und ein Ziel an.";
+    hint.textContent = "Leg mit „Bauteil“ das erste Bauteil auf die Platine. Dann ziehst du von einer Quelle zu einem Ziel.";
     applyVp();
     updateValues(true);
     renderGtools();
@@ -1840,7 +1975,13 @@ table.tt tr[data-row] { cursor: pointer; }
     });
     $$("#vp .io", w).forEach((g) => {
       const name = g.dataset.io || g.dataset.out;
-      const val = g.dataset.io ? S.pins[name] : v ? v[name] : null;
+      const val = g.dataset.io ? S.inp.val(name) : v ? v[name] : null;
+      if (g.dataset.io) {
+        const st = S.inp.state(name);
+        g.classList.toggle("fest", st === "fest");
+        g.setAttribute("aria-checked", String(st !== "0"));
+        g.setAttribute("aria-label", `Eingang ${keyLabel(name, st)}`);
+      }
       const bub = $(".bub", g);
       const txt = $(".val", g);
       let delay = 0;
@@ -1855,13 +1996,14 @@ table.tt tr[data-row] { cursor: pointer; }
       if (instant || S.reduce || !delay) apply();
       else setTimeout(apply, delay);
     });
-    if (S.sheetTab === "pins") renderSheet();
+    paintPins();
   }
 
   function applyVp() {
     const vp = $("#vp");
     if (!vp || !S.vp) return;
     vp.setAttribute("transform", `translate(${S.vp.tx} ${S.vp.ty}) scale(${S.vp.s})`);
+    vp.style.setProperty("--hit", `${24 / S.vp.s}px`); // touch.wire-hit
   }
   function fitGraph() {
     const host = $(".graph");
@@ -1870,9 +2012,25 @@ table.tt tr[data-row] { cursor: pointer; }
     const Hd = host.clientHeight;
     const bw = lastGeo.W + 12;
     const bh = lastGeo.H + 12;
-    const s = clamp(Math.min((Wd - 20) / bw, (Hd - 20) / bh), 0.4, 1.3);
+    const s = clamp(Math.min((Wd - 20) / bw, (Hd - 20) / bh), ZMIN, 1.3);
     S.vp = { s, tx: (Wd - bw * s) / 2, ty: Math.max(8, (Hd - bh * s) / 2) };
     applyVp();
+  }
+  function animateVp(to) {
+    if (S.reduce) {
+      S.vp = to;
+      return applyVp();
+    }
+    const from = { ...S.vp };
+    const t0 = performance.now();
+    const step = (now) => {
+      const k = Math.min(1, (now - t0) / 220);
+      const e = 1 - (1 - k) ** 3;
+      S.vp = { s: from.s + (to.s - from.s) * e, tx: from.tx + (to.tx - from.tx) * e, ty: from.ty + (to.ty - from.ty) * e };
+      applyVp();
+      if (k < 1) requestAnimationFrame(step);
+    };
+    requestAnimationFrame(step);
   }
 
   function renderGtools() {
@@ -1880,11 +2038,16 @@ table.tt tr[data-row] { cursor: pointer; }
     if (!w) return;
     const gt = $(".gtools", w);
     const locked = !analyze().chip || S.fakeGreen;
-    let ctx = "";
-    if (S.selWire) ctx = `<button class="tb danger" data-act="rmWire">${ic("trash")}Leitung lösen</button>`;
-    else if (S.selPart != null) ctx = `<button class="tb" data-act="dupPart" aria-label="Duplizieren">${ic("copy")}</button><button class="tb danger" data-act="rmPart">${ic("trash")}Entfernen</button>`;
-    else if (S.armed) ctx = `<span class="msg">${S.armed.startsWith("ci") || S.armed.startsWith("po") ? "Jetzt das Ziel antippen" : "Jetzt die Quelle antippen"}</span>`;
-    gt.innerHTML = `<button class="tb primary" data-act="partSheet" ${locked ? "disabled" : ""}>${ic("plus")}Bauteil</button><button class="tb" data-act="undo" aria-label="Rückgängig">${ic("undo")}</button><button class="tb" data-act="redo" aria-label="Wiederholen">${ic("redo")}</button><span class="sp"></span>${ctx}`;
+    if (S.armed) {
+      gt.innerHTML = `<span class="msg">${S.armed.startsWith("ci") || S.armed.startsWith("po") ? "Ziel antippen" : "Quelle antippen"}</span><span class="sp"></span><button class="tb" data-act="cancelArm">Abbrechen</button>`;
+      return;
+    }
+    const n = S.inp.fest.size;
+    let tail = `<button class="tb" data-act="fitGraph" aria-label="Einpassen">${ic("fit")}</button>`;
+    if (n) tail += `<button class="tb" data-act="releaseInputs" aria-label="Eingänge lösen, ${n} festgestellt">${ic("restart")}${n}</button>`;
+    if (S.selWire) tail = `<button class="tb danger" data-act="rmWire">${ic("trash")}Leitung lösen</button>`;
+    else if (S.selPart != null) tail = `<button class="tb" data-act="dupPart" aria-label="Duplizieren">${ic("copy")}</button><button class="tb danger" data-act="rmPart">${ic("trash")}Entfernen</button>`;
+    gt.innerHTML = `<button class="tb primary" data-act="partSheet" ${locked ? "disabled" : ""}>${ic("plus")}Bauteil</button><button class="tb" data-act="undo" aria-label="Rückgängig">${ic("undo")}</button><button class="tb" data-act="redo" aria-label="Wiederholen">${ic("redo")}</button><span class="sp"></span>${tail}`;
   }
 
   function model() {
@@ -1982,9 +2145,12 @@ table.tt tr[data-row] { cursor: pointer; }
     };
     if (dst.startsWith("co")) {
       const out = dst.slice(3);
-      if (a.topo.writers.has(out)) {
-        toast(`\`${out}\` hat schon eine Quelle. Tippe die Leitung an, um sie zu lösen.`);
-        return renderGraph();
+      const old = a.topo.writers.get(out);
+      if (old) {
+        const cs = m[old.part].conns;
+        const k = cs.findIndex((c) => c.pin === old.pin && c.rhs === out);
+        if (k >= 0 && cs.filter((c) => c.pin === old.pin).length > 1) cs.splice(k, 1);
+        else if (k >= 0) cs[k].rhs = null;
       }
       fill(out);
       return done(m);
@@ -2066,34 +2232,184 @@ table.tt tr[data-row] { cursor: pointer; }
   }
 
   function graphEvents(svg) {
+    const host = svg.parentElement;
+    const loupe = $(".loupe", host);
     const ptrs = new Map();
+    const ioPtrs = new Map();
     let g = null;
     let lastBg = 0;
+    const isSrc = (x) => x.startsWith("ci") || x.startsWith("po");
+    const pinOf = (id) => $(`#vp [data-port="${id}"] .pin`);
+    const at = (e) => {
+      const r = svg.getBoundingClientRect();
+      const hx = (e.clientX - r.left) / S.scale;
+      const hy = (e.clientY - r.top) / S.scale;
+      return { hx, hy, x: (hx - S.vp.tx) / S.vp.s, y: (hy - S.vp.ty) / S.vp.s };
+    };
+    // Trefferflächen überlappen bei kleinem Zoom: der nächste Mittelpunkt gewinnt
+    const nearest = (list, m, rScreen, skip) => {
+      let best = null;
+      let bd = rScreen / S.vp.s;
+      for (const [id, x, y] of list) {
+        if (id === skip) continue;
+        const d = Math.hypot(x - m.x, y - m.y);
+        if (d <= bd) {
+          bd = d;
+          best = id;
+        }
+      }
+      return best;
+    };
+    const portList = () => Object.entries(lastPorts).map(([id, [x, y]]) => [id, x, y]);
+    const ioList = () => (lastGeo ? lastGeo.ins.map((p) => [`io:${p.name}`, p.x, p.y]) : []);
+    // 44 pt am Bildschirm bei jedem Zoom; über 100 % wächst die Fläche mit
+    const hitR = () => Math.max(HIT_R * S.vp.s, HIT_R);
+
+    /* Draht ziehen: gestrichelter Draht, Lupe, Einrasten, Rand rollt mit */
+    const placeLoupe = (m) => {
+      const L = 96; // touch.loupe-size
+      const OFF = 72; // touch.loupe-offset
+      let lx = m.hx - L / 2;
+      let ly = m.hy - OFF - L / 2;
+      if (ly < 4) {
+        ly = m.hy - L / 2;
+        lx = m.hx < host.clientWidth / 2 ? m.hx + OFF - L / 2 : m.hx - OFF - L / 2;
+      }
+      loupe.style.transform = `translate(${lx}px, ${ly}px)`;
+      const copy = $("#vp").cloneNode(true); // die Lupe zeigt eine Kopie des Schaltplans samt Draht und Einrasten
+      copy.removeAttribute("id");
+      $(".lz", loupe).replaceChildren(copy);
+      $(".lz", loupe).setAttribute("transform", `translate(${L / 2} ${L / 2}) scale(1.75) translate(${-m.hx} ${-m.hy})`);
+    };
+    const drawWire = (G, ex, ey) => {
+      const [sx, sy] = lastPorts[G.port];
+      G.end = [ex, ey];
+      G.tmp.setAttribute("d", isSrc(G.port) ? route(sx, sy, ex, ey) : route(ex, ey, sx, sy));
+    };
+    const moveWire = (G, e) => {
+      G.last = e;
+      const m = at(e);
+      const tgt = nearest(portList(), m, SNAP, G.port);
+      if (tgt !== G.target) {
+        if (G.target) pinOf(G.target)?.classList.remove("snap");
+        if (tgt) {
+          pinOf(tgt)?.classList.add("snap");
+          haptic("selection");
+        }
+        G.target = tgt;
+      }
+      const [ex, ey] = tgt ? lastPorts[tgt] : [m.x, m.y];
+      drawWire(G, ex, ey);
+      placeLoupe(m);
+      edgePan(G, m);
+    };
+    const edgePan = (G, m) => {
+      const E = 40; // touch.edge-pan
+      const f = (d) => (d < E ? (E - Math.max(d, 0)) / E : 0);
+      G.pv = { x: f(m.hx) - f(host.clientWidth - m.hx), y: f(m.hy) - f(host.clientHeight - m.hy) };
+      if (!(G.pv.x || G.pv.y) || G.raf) return;
+      let t0 = performance.now();
+      const tick = (now) => {
+        if (g !== G || !(G.pv.x || G.pv.y)) {
+          G.raf = 0;
+          return;
+        }
+        const dt = Math.min(0.05, (now - t0) / 1000);
+        t0 = now;
+        S.vp.tx += G.pv.x * 600 * dt; // touch.edge-pan-speed
+        S.vp.ty += G.pv.y * 600 * dt;
+        applyVp();
+        moveWire(G, G.last);
+        G.raf = requestAnimationFrame(tick);
+      };
+      G.raf = requestAnimationFrame(tick);
+    };
+    const startWire = (G) => {
+      G.kind = "wire";
+      G.target = null;
+      if (S.armed || S.selWire || S.selPart != null) {
+        S.armed = S.selWire = null;
+        S.selPart = null;
+        renderGraph();
+      }
+      G.tmp = document.createElementNS("http://www.w3.org/2000/svg", "path");
+      G.tmp.setAttribute("class", "tmpwire");
+      $("#vp").append(G.tmp);
+      pinOf(G.port)?.classList.add("armed");
+      loupe.hidden = false;
+    };
+    const dropWire = (G) => {
+      cancelAnimationFrame(G.raf);
+      G.raf = 0;
+      loupe.hidden = true;
+      const tgt = G.target;
+      if (tgt && isSrc(tgt) !== isSrc(G.port)) {
+        G.tmp.remove();
+        const [src, dst] = isSrc(G.port) ? [G.port, tgt] : [tgt, G.port];
+        return connect(src, dst);
+      }
+      if (tgt) toast("Eine Leitung führt von einer Quelle zu einem Ziel.");
+      // daneben losgelassen: der Draht schnurrt zum Pin zurück
+      if (S.reduce) return renderGraph();
+      const [sx, sy] = lastPorts[G.port];
+      const [ex, ey] = G.end || [sx, sy];
+      const t0 = performance.now();
+      const step = (now) => {
+        const k = Math.min(1, (now - t0) / 180);
+        const q = 1 - (1 - k) ** 3;
+        drawWire(G, ex + (sx - ex) * q, ey + (sy - ey) * q);
+        if (k < 1) requestAnimationFrame(step);
+        else renderGraph();
+      };
+      requestAnimationFrame(step);
+    };
+    const abortWire = (G) => {
+      cancelAnimationFrame(G.raf);
+      loupe.hidden = true;
+      renderGraph();
+    };
+
     svg.addEventListener("pointerdown", (e) => {
-      if (S.fakeGreen || !analyze().chip) return;
+      if (S.fakeGreen || !analyze().chip || !S.vp) return;
+      const m = at(e);
+      const edit = S.vp.s >= ZEDIT - 1e-6;
+      // Eingänge nehmen bei jedem Zoom Druck an; zwei Daumen halten zwei Eingänge
+      const hit = ptrs.size ? null : nearest(ioList().concat(edit ? portList() : []), m, hitR());
       svg.setPointerCapture(e.pointerId);
+      if (hit?.startsWith("io:")) {
+        ioPtrs.set(e.pointerId, hit.slice(3));
+        S.inp.press(hit.slice(3));
+        return;
+      }
       ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY });
       if (ptrs.size === 2) {
         clearTimeout(g?.lp);
+        if (g?.kind === "wire") abortWire(g);
         const [p1, p2] = [...ptrs.values()];
         g = { kind: "pinch", d0: Math.hypot(p1.x - p2.x, p1.y - p2.y), s0: S.vp.s, tx0: S.vp.tx, ty0: S.vp.ty, c: { x: (p1.x + p2.x) / 2, y: (p1.y + p2.y) / 2 } };
         return;
       }
       const t = e.target;
-      const port = t.closest("[data-port]");
-      const part = !port && t.closest("[data-part]");
-      g = { kind: "tap", x0: e.clientX, y0: e.clientY, port, wire: t.closest("[data-wire]"), part, io: t.closest("[data-io]"), moved: false };
+      const part = !hit && t.closest("[data-part]");
+      g = { kind: "tap", x0: e.clientX, y0: e.clientY, m, port: hit, part, wire: !hit && !part && t.closest("[data-wire]"), moved: false };
+      // unter zoom-edit-min: Pins und Bausteine nehmen keine Taps an, ein Tipp zoomt dort auf 100 %
+      if (!edit && (part || nearest(portList(), m, hitR()))) {
+        g.zoomIn = true;
+        g.part = null;
+        return;
+      }
       if (part) {
         const i = +part.dataset.part;
         const key = keysOf(analyze().chip.parts)[i];
         g.drag = { i, key, px: S.pos[key].x, py: S.pos[key].y };
-        g.lp = setTimeout(() => {
-          if (g && !g.moved) {
-            g.kind = "done";
+        const G = g;
+        G.lp = setTimeout(() => {
+          if (g === G && !G.moved) {
+            G.kind = "done";
             haptic("medium");
             partMenu(i);
           }
-        }, 520);
+        }, 500); // touch.long-press
       }
     });
     svg.addEventListener("pointermove", (e) => {
@@ -2103,24 +2419,29 @@ table.tt tr[data-row] { cursor: pointer; }
       if (g.kind === "pinch") {
         if (ptrs.size < 2) return;
         const [p1, p2] = [...ptrs.values()];
-        const s = clamp((g.s0 * Math.hypot(p1.x - p2.x, p1.y - p2.y)) / g.d0, 0.4, 2.5);
+        const s = clamp((g.s0 * Math.hypot(p1.x - p2.x, p1.y - p2.y)) / g.d0, ZMIN, ZMAX);
         const r = svg.getBoundingClientRect();
         const cx = (g.c.x - r.left) / sc;
         const cy = (g.c.y - r.top) / sc;
         S.vp = { s, tx: cx - ((cx - g.tx0) * s) / g.s0, ty: cy - ((cy - g.ty0) * s) / g.s0 };
         return applyVp();
       }
+      if (g.kind === "wire") return moveWire(g, e);
       if (g.kind !== "tap") return;
       const dx = (e.clientX - g.x0) / sc;
       const dy = (e.clientY - g.y0) / sc;
-      if (!g.moved && Math.hypot(dx, dy) < 6) return;
+      if (!g.moved && Math.hypot(dx, dy) < SLOP) return;
       if (!g.moved) {
         g.moved = true;
         clearTimeout(g.lp);
+        if (g.port) {
+          startWire(g);
+          return moveWire(g, e);
+        }
         if (g.drag) {
           pushHist();
           S.selPart = g.drag.i;
-        } else if (!g.port) g.pan = { tx: S.vp.tx, ty: S.vp.ty };
+        } else g.pan = { tx: S.vp.tx, ty: S.vp.ty };
       }
       if (g.drag) {
         S.pos[g.drag.key] = { x: Math.round(g.drag.px + dx / S.vp.s), y: Math.round(g.drag.py + dy / S.vp.s) };
@@ -2132,6 +2453,12 @@ table.tt tr[data-row] { cursor: pointer; }
       }
     });
     const end = (e) => {
+      if (ioPtrs.has(e.pointerId)) {
+        const n = ioPtrs.get(e.pointerId);
+        ioPtrs.delete(e.pointerId);
+        S.inp.release(n);
+        return;
+      }
       ptrs.delete(e.pointerId);
       if (!g) return;
       if (g.kind === "pinch") {
@@ -2141,14 +2468,10 @@ table.tt tr[data-row] { cursor: pointer; }
       clearTimeout(g.lp);
       const gg = g;
       g = null;
+      if (gg.kind === "wire") return e.type === "pointerup" ? dropWire(gg) : abortWire(gg);
       if (gg.kind !== "tap" || gg.moved || e.type !== "pointerup") return;
-      if (gg.port) return onPort(gg.port.dataset.port);
-      if (gg.io) {
-        const n = gg.io.dataset.io;
-        S.pins[n] = S.pins[n] ? 0 : 1;
-        haptic("light");
-        return updateValues();
-      }
+      if (gg.zoomIn) return animateVp({ s: 1, tx: gg.m.hx - gg.m.x, ty: gg.m.hy - gg.m.y });
+      if (gg.port) return onPort(gg.port);
       if (gg.wire) {
         S.selWire = S.selWire === gg.wire.dataset.wire ? null : gg.wire.dataset.wire;
         S.selPart = null;
@@ -2164,7 +2487,7 @@ table.tt tr[data-row] { cursor: pointer; }
         return renderGraph();
       }
       const now = Date.now();
-      if (now - lastBg < 320) fitGraph();
+      if (now - lastBg < 300) fitGraph(); // touch.double-tap
       lastBg = now;
       if (S.armed || S.selWire || S.selPart != null) {
         S.armed = S.selWire = null;
@@ -2182,7 +2505,7 @@ table.tt tr[data-row] { cursor: pointer; }
         const r = svg.getBoundingClientRect();
         const cx = (e.clientX - r.left) / S.scale;
         const cy = (e.clientY - r.top) / S.scale;
-        const s = clamp(S.vp.s * Math.exp(-e.deltaY * 0.002), 0.4, 2.5);
+        const s = clamp(S.vp.s * Math.exp(-e.deltaY * 0.002), ZMIN, ZMAX);
         S.vp = { s, tx: cx - ((cx - S.vp.tx) * s) / S.vp.s, ty: cy - ((cy - S.vp.ty) * s) / S.vp.s };
         applyVp();
       },
@@ -2277,25 +2600,46 @@ table.tt tr[data-row] { cursor: pointer; }
       <button role="menuitem" class="danger" data-act="rmPart" data-i="${i}">Entfernen${ic("trash")}</button></div>`);
   }
 
+  let tpInp = null;
   function tryOut(name) {
     const fn = name === "Nand" ? PARTS.Nand.fn : (v) => ({ out: v.a ^ v.b });
-    const st = { a: 0, b: 0 };
-    const body = () => {
-      const out = fn(st).out;
-      return `<p class="spec" style="margin-top:0">${name === "Nand" ? "Nand ist eingebaut. Aus ihm baust du alle anderen Chips." : "Das eingebaute Xor zum Vergleichen. Es zeigt nur das Verhalten, nicht den Aufbau."}</p>
-        <div class="pinrow"><span class="pn">a</span><span class="pv"><button class="switch" role="switch" aria-checked="${!!st.a}" aria-label="a" data-tp="a"></button></span></div>
-        <div class="pinrow"><span class="pn">b</span><span class="pv"><button class="switch" role="switch" aria-checked="${!!st.b}" aria-label="b" data-tp="b"></button></span></div>
-        <div class="pinrow"><span class="pn">out</span><span class="pv"><span class="lamp ${out ? "on" : ""}">${out}</span></span></div>`;
+    const paint = () => {
+      const tp = $("#tp");
+      if (!tp) return;
+      $$("[data-in]", tp).forEach((k) => paintKey(k, tpInp.state(k.dataset.in)));
+      paintLamp($("[data-lamp]", tp), fn(tpInp.vals(["a", "b"])).out);
     };
-    openOverlay(modal(`${name} ausprobieren`, `<div id="tp">${body()}</div>`));
-    $("#tp").addEventListener("click", (e) => {
-      const b = e.target.closest("[data-tp]");
-      if (!b) return;
-      st[b.dataset.tp] ^= 1;
-      haptic("light");
-      $("#tp").innerHTML = body();
-    });
+    tpInp = makeInputs(paint);
+    const row = (p) => `<div class="pinrow"><span class="pn">${p}</span><span class="pv">${keyHTML(p, "0")}</span></div>`;
+    openOverlay(
+      modal(
+        `${name} ausprobieren`,
+        `<div id="tp" data-inputs="tp"><p class="spec" style="margin-top:0">${name === "Nand" ? "Nand ist eingebaut. Aus ihm baust du alle anderen Chips." : "Das eingebaute Xor zum Vergleichen. Es zeigt nur das Verhalten, nicht den Aufbau."}</p>
+        ${row("a")}${row("b")}<div class="pinrow"><span class="pn">out</span><span class="pv"><span class="lamp" data-lamp></span></span></div>
+        <p class="fineprint">Halten = 1 · kurz tippen = kurzer Impuls · Doppeltippen = feststellen</p></div>`,
+      ),
+    );
+    paint();
   }
+
+  /* Tasten der Eingänge (Reiter Pins, Ausprobieren): Halten, Tippen, Doppeltippen; mehrere Finger gleichzeitig */
+  const keyPtrs = new Map();
+  document.addEventListener("pointerdown", (e) => {
+    const k = e.target.closest("[data-in]");
+    if (!k) return;
+    e.preventDefault();
+    const inp = k.closest("[data-inputs=tp]") ? tpInp : S.inp;
+    keyPtrs.set(e.pointerId, { inp, n: k.dataset.in });
+    inp.press(k.dataset.in);
+  });
+  const keyUp = (e) => {
+    const k = keyPtrs.get(e.pointerId);
+    if (!k) return;
+    keyPtrs.delete(e.pointerId);
+    k.inp.release(k.n);
+  };
+  window.addEventListener("pointerup", keyUp);
+  window.addEventListener("pointercancel", keyUp);
 
   function cheat() {
     openOverlay(
@@ -2375,7 +2719,7 @@ table.tt tr[data-row] { cursor: pointer; }
       S.test = { state: "idle", rows: [null, null, null, null] };
       S.pos = {};
       S.vp = null;
-      S.pins = { a: 0, b: 0 };
+      S.inp.clear(true);
     };
     switch (k) {
       case "vorlage":
@@ -2528,20 +2872,23 @@ table.tt tr[data-row] { cursor: pointer; }
     },
     row: (b) => {
       const i = +b.dataset.row;
-      S.pins = { a: ROWS[i][0], b: ROWS[i][1] };
+      S.inp.set(["a", "b"].filter((_, k) => ROWS[i][k]));
+      toast(`Eingänge aus Zeile ${i + 1} festgestellt`);
       S.view = "graph";
       S.detent = "small";
       applyView();
       updateValues();
       haptic("selection");
     },
-    pin: (b) => {
-      const p = b.dataset.pin;
-      S.pins[p] = S.pins[p] ? 0 : 1;
+    releaseInputs: () => {
+      S.inp.clear();
       haptic("light");
-      renderSheet();
-      if (S.view === "graph") updateValues();
     },
+    cancelArm: () => {
+      S.armed = null;
+      renderGraph();
+    },
+    fitGraph: () => fitGraph(),
     toError: () => {
       const a = analyze();
       S.diag = S.diag || a.error || a.syntax;
@@ -2579,6 +2926,7 @@ table.tt tr[data-row] { cursor: pointer; }
     doReset: () => {
       closeOverlay();
       S.pos = {};
+      S.inp.clear(true);
       setCode(TEMPLATE);
       haptic("warning");
     },

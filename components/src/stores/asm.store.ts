@@ -285,8 +285,9 @@ export function makeAsmStore(
         return;
       }
 
+      // Line 0 is a valid index: test for presence, not truthiness.
       const { line } = comparison as CompareResultLine;
-      if (line) {
+      if (line !== undefined) {
         setStatus({
           message: `Comparison failure: Line ${line}`,
           severity: "ERROR",

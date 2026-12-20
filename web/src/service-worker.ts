@@ -47,7 +47,7 @@ registerRoute(
   }),
 );
 
-// Build output: hashed JS and CSS (Monaco included), fonts, icons, the manifest
+// Build output: hashed JS and CSS, fonts, icons, the manifest
 // and the user guide PDFs.
 precacheAndRoute(self.__WB_MANIFEST);
 cleanupOutdatedCaches();

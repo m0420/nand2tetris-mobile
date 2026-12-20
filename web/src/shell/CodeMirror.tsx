@@ -1,12 +1,17 @@
-// The editor for touch devices. Deliberately without autocompletion: the app
-// saves typing, never thinking.
+// The editor. Deliberately without autocompletion and without shortcuts beyond
+// Enter and Backspace: the app saves typing, never thinking.
+import { closeBrackets } from "@codemirror/autocomplete";
 import {
-  defaultKeymap,
+  deleteCharBackward,
   history,
-  historyKeymap,
-  indentWithTab,
+  insertNewlineAndIndent,
 } from "@codemirror/commands";
-import { indentUnit, syntaxHighlighting } from "@codemirror/language";
+import {
+  bracketMatching,
+  codeFolding,
+  indentUnit,
+  syntaxHighlighting,
+} from "@codemirror/language";
 import {
   Compartment,
   EditorState,
@@ -17,6 +22,7 @@ import {
   Transaction,
 } from "@codemirror/state";
 import {
+  type Command,
   Decoration,
   type DecorationSet,
   EditorView,
@@ -30,11 +36,30 @@ import {
 } from "@nand2tetris/simulator/languages/base.js";
 import { Action } from "@nand2tetris/simulator/types";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { createPortal, flushSync } from "react-dom";
 import { CODEMIRROR_LANGUAGES } from "../languages/codemirror";
+import { useGeste } from "../mobil/ebenen/use_geste";
+import { BauteilBlatt } from "../mobil/werkbank/bauteil_blatt";
+import {
+  bauteilEinsetzen,
+  namen,
+  WerkbankTastaturzeile,
+} from "../mobil/werkbank/tastaturzeile";
+import { ZeilenMenue } from "../mobil/werkbank/zeilen_menue";
+import "../mobil/theme/tokens.gen.css";
 import { HighlightType } from "./editor";
 import { signal } from "./feedback";
-import { allowedParts, PartPicker } from "./part_picker";
+import {
+  foldHeader,
+  headerComment,
+  headerPlaceholder,
+  MarginNote,
+  marginNote,
+} from "./hdl_editor";
+import { allowedParts } from "./part_picker";
 import { SYMBOL_BAR_CLEARANCE, SymbolBar } from "./symbolbar";
+
+const NO_PARTS: string[] = [];
 
 const setMarks = StateEffect.define<DecorationSet>();
 
@@ -68,6 +93,8 @@ function decorate(
   highlight: Span | number | undefined,
   highlightType: HighlightType,
   error: CompilationError | undefined,
+  /** The chip of an HDL file, which gets a margin note at its error. */
+  chip: string | undefined,
 ): DecorationSet {
   const ranges: Range<Decoration>[] = [];
   const mark = (from: number, to: number, cssClass: string) => {
@@ -92,6 +119,17 @@ function decorate(
     const from = clamp(doc, error.span.start);
     line(from, "cm-errorLine");
     mark(from, clamp(doc, error.span.end), "cm-errorSpan");
+    if (chip !== undefined) {
+      const widget = new MarginNote(
+        marginNote(error.message, chip),
+        error.message,
+      );
+      ranges.push(
+        Decoration.widget({ widget, block: true, side: 1 }).range(
+          doc.lineAt(from).to,
+        ),
+      );
+    }
   }
   return Decoration.set(ranges, true);
 }
@@ -112,6 +150,15 @@ function reveal(view: EditorView, position: number, alwaysRecenter: boolean) {
     },
   });
 }
+
+/** The line whose number is at the height `y` of the window. */
+const lineAtHeight = (view: EditorView, y: number) =>
+  view.state.doc.lineAt(view.lineBlockAtHeight(y - view.documentTop).from);
+
+const selectLine = (view: EditorView, number: number) => {
+  const line = view.state.doc.line(number);
+  view.dispatch({ selection: { anchor: line.from, head: line.to } });
+};
 
 export default function CodeMirror({
   value,
@@ -142,6 +189,15 @@ export default function CodeMirror({
   const [view, setView] = useState<EditorView>();
   const [focused, setFocused] = useState(false);
   const [parts, setParts] = useState<string[]>();
+  const [menuLine, setMenuLine] = useState<number>();
+  // The names in the keyboard row follow the text, not the `value` prop.
+  const [text, setText] = useState(value);
+  const hdl = language === "hdl";
+  // HDL paths are `<project>/<chip>.hdl`.
+  const [chip = "", project = ""] = path
+    .replace(/\.hdl$/, "")
+    .split("/")
+    .reverse();
 
   const callbacks = useRef({ onChange, onCursorPositionChange });
   callbacks.current = { onChange, onCursorPositionChange };
@@ -166,7 +222,14 @@ export default function CodeMirror({
       extensions: [
         config.of(configure()),
         history(),
-        keymap.of([...defaultKeymap, ...historyKeymap, indentWithTab]),
+        // Everything else is typed, or tapped in the keyboard row.
+        keymap.of([
+          { key: "Enter", run: insertNewlineAndIndent },
+          { key: "Backspace", run: deleteCharBackward },
+        ]),
+        closeBrackets(),
+        bracketMatching(),
+        codeFolding(headerPlaceholder),
         indentUnit.of("    "),
         syntaxHighlighting(classHighlighter),
         marks,
@@ -175,6 +238,7 @@ export default function CodeMirror({
         ),
         EditorView.updateListener.of((update) => {
           if (update.focusChanged) setFocused(update.view.hasFocus);
+          if (update.docChanged) setText(update.state.doc.toString());
           // Changes coming in through `value` are not the user's.
           const external = update.transactions.some(
             (tr) => tr.annotation(Transaction.addToHistory) === false,
@@ -197,6 +261,7 @@ export default function CodeMirror({
       parent: host.current as HTMLDivElement,
       state: createState(),
     });
+    if (hdl) foldHeader(view);
     setView(view);
     return () => view.destroy();
   }, []);
@@ -204,14 +269,22 @@ export default function CodeMirror({
   const shownPath = useRef(path);
   useEffect(() => {
     if (!view) return;
-    if (shownPath.current !== path) {
-      // Another file: start over, so undo cannot bring in the previous one.
-      shownPath.current = path;
-      view.setState(createState());
-      return;
-    }
     const before = view.state.doc.toString();
     const after = value.replace(/\r\n?/g, "\n");
+    // Another file: start over, so undo cannot bring in the previous one. Its
+    // text may arrive after its path, which the header comment gives away.
+    const otherHeader = (doc: string) =>
+      doc.slice(0, headerComment(doc)?.to ?? 0);
+    if (
+      shownPath.current !== path ||
+      (hdl && otherHeader(before) !== otherHeader(after))
+    ) {
+      shownPath.current = path;
+      view.setState(createState());
+      setText(view.state.doc.toString());
+      if (hdl) foldHeader(view);
+      return;
+    }
     if (before === after) return;
     // Replace only what differs, which leaves the cursor where it was.
     let from = 0;
@@ -240,7 +313,13 @@ export default function CodeMirror({
   useEffect(() => {
     view?.dispatch({
       effects: setMarks.of(
-        decorate(view.state.doc, highlight, highlightType, error),
+        decorate(
+          view.state.doc,
+          highlight,
+          highlightType,
+          error,
+          hdl ? chip : undefined,
+        ),
       ),
     });
   }, [view, value, path, highlight, highlightType, error]);
@@ -260,7 +339,7 @@ export default function CodeMirror({
   // The text is translated on every keystroke, so a mistake counts only once
   // the learner stops editing: when the focus leaves, or at once for text that
   // is not being edited.
-  const editing = focused || parts !== undefined;
+  const editing = focused || parts !== undefined || menuLine !== undefined;
   const reported = useRef<string>(undefined);
   useEffect(() => {
     if (!view || !error || editing || reported.current === value) return;
@@ -279,51 +358,120 @@ export default function CodeMirror({
     });
   }, [view]);
 
-  const insertPart = (signature: string) => {
-    if (!view) return;
-    const { from, to } = view.state.selection.main;
-    // The cursor goes to the first empty connection; nothing is filled in.
-    const connection = signature.indexOf("= ");
-    view.dispatch({
-      changes: { from, to, insert: signature },
-      selection: {
-        anchor: from + (connection < 0 ? signature.length : connection + 2),
-      },
-      userEvent: "input.paste",
-      scrollIntoView: true,
-    });
-    view.focus();
+  // The keyboard takes room from the editor; the cursor stays on screen. The
+  // old symbol bar asks for this itself.
+  useEffect(() => {
+    if (!hdl || !focused) return;
+    const viewport = window.visualViewport;
+    viewport?.addEventListener("resize", revealCursor);
+    return () => viewport?.removeEventListener("resize", revealCursor);
+  }, [hdl, focused, revealCursor]);
+
+  const run = (command: Command) => {
+    if (view) command(view);
   };
 
-  const openPartPicker = () => {
-    // HDL paths are `<project>/<chip>.hdl`.
-    const [chip = "", project = ""] = path
-      .replace(/\.hdl$/, "")
-      .split("/")
-      .reverse();
-    setParts(allowedParts(project, chip));
+  const openParts = () => setParts(allowedParts(project, chip));
+
+  // A sheet locks the page behind it: it closes first, then the editor takes
+  // the focus back, still within the tap, or iOS keeps the keyboard shut.
+  const closeParts = () => {
+    flushSync(() => setParts(undefined));
+    view?.focus();
+  };
+
+  const insertPart = (signature: string) => {
+    if (!view) return;
+    closeParts();
+    view.dispatch(bauteilEinsetzen(view.state, signature));
+    signal({ type: "press" });
+  };
+
+  // Line numbers: a tap selects the line, a long press opens its menu.
+  const press = useRef(0);
+  const hadFocus = useRef(false);
+  const gesture = useGeste(
+    (target) => hdl && !disabled && target.closest(".cm-lineNumbers") !== null,
+    (outcome) => {
+      if (!view) return;
+      if (outcome.art !== "tippen" && outcome.art !== "langerDruck") return;
+      const line = lineAtHeight(view, press.current).number;
+      selectLine(view, line);
+      if (outcome.art === "tippen") {
+        view.focus();
+        return;
+      }
+      hadFocus.current = view.hasFocus;
+      signal({ type: "press" });
+      setMenuLine(line);
+    },
+  );
+
+  const closeMenu = () => {
+    flushSync(() => setMenuLine(undefined));
+    if (hadFocus.current) view?.focus();
+  };
+
+  const editLine = (command: Command) => {
+    if (!view || menuLine === undefined) return;
+    closeMenu();
+    selectLine(view, menuLine);
+    command(view);
   };
 
   return (
     <>
-      <div className="CodeMirror" ref={host} />
-      {view && focused && !disabled && (
-        <SymbolBar
-          view={view}
-          language={language}
-          onPickPart={openPartPicker}
-          onViewportResize={revealCursor}
-        />
-      )}
-      {parts && (
-        <PartPicker
-          parts={parts}
-          onPick={insertPart}
-          onClose={() => {
-            setParts(undefined);
-            view?.focus();
-          }}
-        />
+      {/* Not all of `gesture`: it would take away selecting text and the iOS
+          edit menu. The line numbers turn both off in editor.scss. */}
+      <div
+        className="CodeMirror"
+        ref={host}
+        onPointerDown={(event) => {
+          press.current = event.clientY;
+          gesture.onPointerDown(event);
+        }}
+        onPointerMove={gesture.onPointerMove}
+        onPointerUp={gesture.onPointerUp}
+        onPointerCancel={gesture.onPointerCancel}
+        onContextMenu={(event) => {
+          if ((event.target as Element).closest(".cm-gutters")) {
+            event.preventDefault();
+          }
+        }}
+      />
+      {view &&
+        focused &&
+        !disabled &&
+        (hdl ? (
+          createPortal(
+            <WerkbankTastaturzeile
+              namen={namen(text)}
+              ausfuehren={run}
+              onBauteil={openParts}
+            />,
+            document.body,
+          )
+        ) : (
+          <SymbolBar
+            view={view}
+            language={language}
+            onViewportResize={revealCursor}
+          />
+        ))}
+      {hdl && (
+        <>
+          <BauteilBlatt
+            offen={parts !== undefined}
+            teile={parts ?? NO_PARTS}
+            onWahl={insertPart}
+            onSchliessen={closeParts}
+          />
+          <ZeilenMenue
+            zeile={menuLine}
+            onWahl={editLine}
+            onSchliessen={closeMenu}
+          />
+        </>
       )}
     </>
   );

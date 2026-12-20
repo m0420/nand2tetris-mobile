@@ -1,6 +1,5 @@
-// CodeMirror highlighting for touch devices, ported from the Monarch
-// definitions beside this file. Those stay the source: keyword and chip lists
-// are read from them, including custom chips registered at runtime.
+// CodeMirror highlighting. The keyword and chip lists are read from the files
+// beside this one, including custom chips registered at runtime.
 import {
   StreamLanguage,
   type StreamParser,
@@ -40,6 +39,8 @@ function trivia(stream: StringStream, state: State): string | null | undefined {
 
 function language(tokenize: Tokenize) {
   const parser: StreamParser<State> = {
+    // For commenting lines in and out.
+    languageData: { commentTokens: { line: "//" } },
     startState: () => ({ comment: 0 }),
     token(stream, state) {
       const skipped = trivia(stream, state);
@@ -66,13 +67,13 @@ const unknown = (stream: StringStream) => {
 };
 
 const hdl = language((stream) => {
-  const name = word(
-    stream,
-    /^[a-zA-Z][a-zA-Z0-9]*/,
-    HdlLanguage.keywords,
-    HdlLanguage.chips,
-  );
-  if (name !== undefined) return name;
+  const match = stream.match(/^[a-zA-Z][a-zA-Z0-9]*/) as RegExpMatchArray;
+  if (match) {
+    const [name] = match;
+    if (HdlLanguage.keywords.includes(name)) return "keyword";
+    if (HdlLanguage.chips.includes(name)) return "typeName";
+    return name === "true" || name === "false" ? "atom" : null;
+  }
   if (stream.match(/^[{}()[\]<>;:,.]/)) return null;
   if (stream.match(/^=+/)) return "operator";
   if (stream.match(/^@\s*[a-zA-Z_$][\w$]*/)) return "meta";

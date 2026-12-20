@@ -1,18 +1,13 @@
 import { Trans } from "@lingui/react/macro";
-import { useStateInitializer } from "@nand2tetris/components/react";
 import {
   CompilationError,
   Span,
 } from "@nand2tetris/simulator/languages/base.js";
-import { type Grammar } from "ohm-js";
-import { CSSProperties, lazy, Suspense, useContext } from "react";
-import { AppContext } from "../App.context";
-import { isTouchDevice } from "./touch";
+import { CSSProperties, lazy, Suspense } from "react";
 
 import "./editor.scss";
 import { Action } from "@nand2tetris/simulator/types";
 
-const Monaco = lazy(() => import("./Monaco"));
 const CodeMirror = lazy(() => import("./CodeMirror"));
 
 export const ErrorPanel = ({ error }: { error?: CompilationError }) => {
@@ -30,32 +25,6 @@ export const ErrorPanel = ({ error }: { error?: CompilationError }) => {
   );
 };
 
-const Textarea = ({
-  value,
-  onChange,
-  language,
-  disabled = false,
-}: {
-  value: string;
-  onChange: Action<string>;
-  language: string;
-  disabled?: boolean;
-}) => {
-  const [text, setText] = useStateInitializer(value);
-  return (
-    <textarea
-      data-testid={`editor-${language}`}
-      disabled={disabled}
-      value={text}
-      onChange={(e) => {
-        const value = e.target?.value;
-        setText(value);
-        onChange(value);
-      }}
-    />
-  );
-};
-
 export type HighlightType = "highlight" | "error";
 
 export const Editor = ({
@@ -66,7 +35,6 @@ export const Editor = ({
   error,
   onChange,
   onCursorPositionChange,
-  grammar,
   language,
   path,
   highlight,
@@ -83,7 +51,6 @@ export const Editor = ({
   error?: CompilationError;
   onChange: Action<string>;
   onCursorPositionChange?: (index: number) => void;
-  grammar?: Grammar;
   language: string;
   highlight?: Span | number;
   highlightType?: HighlightType;
@@ -91,51 +58,28 @@ export const Editor = ({
   alwaysRecenter?: boolean;
   lineNumberTransform?: (n: number) => string;
 }) => {
-  const { monaco } = useContext(AppContext);
-  const touch = isTouchDevice();
-  const props = {
-    value,
-    onChange,
-    onCursorPositionChange,
-    path,
-    language,
-    error,
-    disabled,
-    highlight,
-    highlightType,
-    dynamicHeight,
-    alwaysRecenter,
-    lineNumberTransform,
-  };
-
   return (
     <div
-      className={`Editor ${touch ? "touch" : ""} ${
-        dynamicHeight ? "dynamic-height" : ""
-      } ${className}`}
+      className={`Editor ${dynamicHeight ? "dynamic-height" : ""} ${className}`}
       style={style}
     >
-      {touch ? (
-        <Suspense fallback="Loading...">
-          <CodeMirror {...props} />
-          {/* Without hover, the message has to be on screen. */}
-          <ErrorPanel error={error} />
-        </Suspense>
-      ) : monaco.canUse && monaco.wants ? (
-        <Suspense fallback="Loading...">
-          <Monaco {...props} />
-        </Suspense>
-      ) : (
-        <>
-          <Textarea
-            value={value}
-            onChange={onChange}
-            language={language}
-            disabled={disabled}
-          />
-          <ErrorPanel error={error} />
-        </>
-      )}
+      <Suspense fallback="Loading...">
+        <CodeMirror
+          value={value}
+          onChange={onChange}
+          onCursorPositionChange={onCursorPositionChange}
+          path={path}
+          language={language}
+          error={error}
+          disabled={disabled}
+          highlight={highlight}
+          highlightType={highlightType}
+          alwaysRecenter={alwaysRecenter}
+          lineNumberTransform={lineNumberTransform}
+        />
+        {/* HDL shows the message as a note at its line. */}
+        {(language !== "hdl" || !error?.span) && <ErrorPanel error={error} />}
+      </Suspense>
     </div>
   );
 };

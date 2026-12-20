@@ -27,7 +27,6 @@ import { HDL } from "@nand2tetris/simulator/languages/hdl.js";
 import { Timer } from "@nand2tetris/simulator/timer.js";
 import { AppContext } from "../App.context";
 import { registerCustomChip, resetCustomChips } from "../languages/hdl";
-import { reloadHdlLanguage } from "../languages/loader";
 import { PageContext } from "../Page.context";
 import { Editor } from "../shell/editor";
 import { Accordian, Panel } from "../shell/panel";
@@ -64,12 +63,9 @@ export const Chip = () => {
 
   useEffect(() => {
     if (!tstDir) return;
-    // Guard against race conditions when changing project
-    let active = true;
-
     const scanAndRegister = async () => {
       const files = await actions.getProjectFiles();
-      let changed = resetCustomChips();
+      resetCustomChips();
 
       for (const file of files) {
         const chipNameFromPath = file.name
@@ -100,22 +96,11 @@ export const Chip = () => {
         const pins = [...ins, ...outs];
         const signature = `${chipName}(${pins.map((p) => `${p}= `).join(", ")});`;
 
-        if (registerCustomChip(chipName, signature)) {
-          changed = true;
-        }
-      }
-
-      if (changed && active) {
-        reloadHdlLanguage();
+        registerCustomChip(chipName, signature);
       }
     };
 
     scanAndRegister();
-
-    // Cleanup function
-    return () => {
-      active = false;
-    };
   }, [tstDir, actions]);
 
   useEffect(() => {
@@ -321,7 +306,6 @@ export const Chip = () => {
           }
           compile.current(state.controls.usingBuiltin ? {} : { hdl: source });
         }}
-        grammar={HDL.parser}
         language={"hdl"}
         path={`${state.controls.project}/${state.controls.chipName}.hdl`}
         disabled={state.controls.usingBuiltin || state.controls.chipName == ""}

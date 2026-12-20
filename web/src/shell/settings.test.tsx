@@ -56,7 +56,6 @@ function setup(
           value={
             {
               settings: { isOpen: true },
-              monaco: {},
               theme: "light",
             } as never
           }

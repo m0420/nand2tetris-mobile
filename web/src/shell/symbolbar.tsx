@@ -1,13 +1,13 @@
-import { indentMore, redo, undo } from "@codemirror/commands";
 import { type EditorView } from "@codemirror/view";
 import { t } from "@lingui/core/macro";
-import { Trans } from "@lingui/react/macro";
 import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 
-/** Inserted as written; the trailing space belongs to words taking an operand. */
+/**
+ * Symbols for the languages without a keyboard row of their own. Inserted as
+ * written; the trailing space belongs to words taking an operand.
+ */
 const SYMBOLS: Record<string, string[] | undefined> = {
-  hdl: ["(", ")", "{", "}", ";", "=", ",", "[", "]", ".."],
   tst: [";", ",", "%B", "%D", "set ", "eval", "output"],
   asm: ["@", "=", ";", "(", ")", "D", "A", "M", "JMP"],
   vm: ["push ", "pop ", "constant ", "local ", "argument "],
@@ -49,12 +49,10 @@ function useKeyboardTop(onChange: () => void) {
 export const SymbolBar = ({
   view,
   language,
-  onPickPart,
   onViewportResize,
 }: {
   view: EditorView;
   language: string;
-  onPickPart: () => void;
   onViewportResize: () => void;
 }) => {
   const { bottom, atScreenEdge } = useKeyboardTop(onViewportResize);
@@ -65,20 +63,6 @@ export const SymbolBar = ({
       scrollIntoView: true,
     });
   };
-
-  const keys: { label: string; name?: string; run: () => void }[] = [
-    ...(SYMBOLS[language] ?? []).map((text) => ({
-      label: text.trim(),
-      run: () => insert(text),
-    })),
-    ...(language === "hdl"
-      ? [
-          { label: "→|", name: t`Indent`, run: () => indentMore(view) },
-          { label: "↶", name: t`Undo`, run: () => undo(view) },
-          { label: "↷", name: t`Redo`, run: () => redo(view) },
-        ]
-      : []),
-  ];
 
   return createPortal(
     <div
@@ -93,17 +77,12 @@ export const SymbolBar = ({
       onMouseDown={(e) => e.preventDefault()}
     >
       <div className="keys">
-        {keys.map(({ label, name, run }) => (
-          <button key={label} type="button" aria-label={name} onClick={run}>
-            {label}
+        {(SYMBOLS[language] ?? []).map((text) => (
+          <button key={text} type="button" onClick={() => insert(text)}>
+            {text.trim()}
           </button>
         ))}
       </div>
-      {language === "hdl" && (
-        <button type="button" className="part" onClick={onPickPart}>
-          <Trans>Part +</Trans>
-        </button>
-      )}
     </div>,
     document.body,
   );

@@ -1,7 +1,4 @@
-import type * as monaco from "monaco-editor";
-import { base } from "./base";
-
-export const VmLanguage: monaco.languages.IMonarchLanguage = {
+export const VmLanguage = {
   keywords: [
     "push",
     "pop",
@@ -29,26 +26,4 @@ export const VmLanguage: monaco.languages.IMonarchLanguage = {
     "pointer",
     "temp",
   ],
-
-  tokenizer: {
-    root: [
-      [/if-goto/, "keyword"], // next rule doesn't catch this because of the hyphen
-      [
-        /[_a-zA-Z][_a-zA-Z0-9.$]*/,
-        {
-          cases: {
-            "@keywords": "keyword",
-            "@default": "identifier",
-          },
-        },
-      ],
-
-      [/\d+/, "number"],
-
-      // whitespace
-      { include: "@whitespace" },
-    ],
-
-    ...base.tokenizer,
-  },
 };

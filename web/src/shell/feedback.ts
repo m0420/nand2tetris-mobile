@@ -11,7 +11,9 @@ export type FeedbackEvent =
   // HDL, ASM, VM or Jack code that cannot be translated.
   | { type: "compileError" }
   // The learner operates a button, segment or switch.
-  | { type: "press" };
+  | { type: "press" }
+  // A key of the keyboard row.
+  | { type: "key" };
 
 export interface Feedback {
   haptic?: HapticKind;
@@ -36,6 +38,8 @@ export function feedbackFor(event: FeedbackEvent): Feedback {
       return { haptic: "error", animation: "jump" };
     case "press":
       return { haptic: "light" };
+    case "key":
+      return { haptic: "selection" };
   }
 }
 

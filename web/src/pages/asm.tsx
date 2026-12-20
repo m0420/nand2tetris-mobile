@@ -5,7 +5,6 @@ import { Runbar } from "@nand2tetris/components/runbar";
 import { BaseContext } from "@nand2tetris/components/stores/base.context";
 import { Table } from "@nand2tetris/components/table";
 import { ROM } from "@nand2tetris/simulator/cpu/memory";
-import { ASM } from "@nand2tetris/simulator/languages/asm.js";
 import { loadHack } from "@nand2tetris/simulator/loader.js";
 import { Timer } from "@nand2tetris/simulator/timer";
 import { useContext, useEffect, useRef, useState } from "react";
@@ -212,7 +211,6 @@ export const Asm = () => {
             actions.updateHighlight(index, true);
           }, 100);
         }}
-        grammar={ASM.parser}
         language={"asm"}
         highlight={state.translating ? state.sourceHighlight : undefined}
         lineNumberTransform={(n) => {
@@ -281,7 +279,6 @@ export const Asm = () => {
             resultCursorPos.current = index;
             actions.updateHighlight(index, false);
           }}
-          grammar={undefined}
           language={""}
           alwaysRecenter={false}
           lineNumberTransform={(n) => (n - 1).toString()}

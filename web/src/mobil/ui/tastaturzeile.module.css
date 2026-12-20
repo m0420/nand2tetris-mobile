@@ -3,6 +3,7 @@
   right: 0;
   bottom: var(--tastatur-unten);
   left: 0;
+  z-index: var(--ebene-sheet);
   display: flex;
   box-sizing: border-box;
   align-items: center;
@@ -18,7 +19,6 @@
   display: flex;
   flex: 1;
   align-items: center;
-  gap: var(--abstand-1);
   min-width: 0;
   overflow-x: auto;
   overscroll-behavior: contain;

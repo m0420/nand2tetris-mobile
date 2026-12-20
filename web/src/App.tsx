@@ -10,8 +10,8 @@ import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import { Route, BrowserRouter as Router, Routes } from "react-router-dom";
 import { AppContext, useAppContext } from "./App.context";
 import { ErrorBoundary, RenderError } from "./ErrorBoundary";
-import { registerLanguages } from "./languages/loader";
 import { messages } from "./locales";
+import { EbenenWurzel } from "./mobil/ebenen/ebenen_wurzel";
 import { PageContextProvider } from "./Page.context";
 import { Redirect } from "./pages/redirect";
 import { Celebration } from "./shell/celebration";
@@ -66,10 +66,6 @@ function Anwendung({ mirror }: { mirror?: MirrorFileSystemAdapter }) {
   const fs = baseContext.fs;
 
   useEffect(() => {
-    registerLanguages();
-  }, []);
-
-  useEffect(() => {
     if (state.current != "none") return;
     state.current = "initializing";
     Promise.resolve().then(async () => {
@@ -90,49 +86,52 @@ function Anwendung({ mirror }: { mirror?: MirrorFileSystemAdapter }) {
 
   return (
     <I18nProvider i18n={i18n}>
-      <BaseContext.Provider value={baseContext}>
-        <AppContext.Provider value={appContext}>
-          {initialized ? (
-            <PageContextProvider>
-              <Settings />
-              <FilePicker />
-              <Router basename={import.meta.env.BASE_URL}>
-                <DockContext.Provider value={dock}>
-                  <Header />
-                  <main className="flex flex-1">
-                    <ErrorBoundary fallback={RenderError}>
-                      <Suspense
-                        fallback={
-                          <div>
-                            <Trans>Loading...</Trans>
-                          </div>
-                        }
-                      >
-                        <Routes>
-                          <Route path="/" element={<Redirect />} />
-                          {Object.values(urls).map(({ href, target }) => (
-                            <Route key={href} path={href} element={target} />
-                          ))}
-                        </Routes>
-                      </Suspense>
-                    </ErrorBoundary>
-                  </main>
-                  <div className="dock" ref={setDock} />
-                  <Footer />
-                  <TrackingBanner />
-                  <TabBar />
-                </DockContext.Provider>
-              </Router>
-              <Tooltip />
-              <Celebration />
-            </PageContextProvider>
-          ) : (
-            <div>
-              <Trans>Initializing...</Trans>
-            </div>
-          )}
-        </AppContext.Provider>
-      </BaseContext.Provider>
+      {/* The sheets of the mobile editor open into this layer. */}
+      <EbenenWurzel>
+        <BaseContext.Provider value={baseContext}>
+          <AppContext.Provider value={appContext}>
+            {initialized ? (
+              <PageContextProvider>
+                <Settings />
+                <FilePicker />
+                <Router basename={import.meta.env.BASE_URL}>
+                  <DockContext.Provider value={dock}>
+                    <Header />
+                    <main className="flex flex-1">
+                      <ErrorBoundary fallback={RenderError}>
+                        <Suspense
+                          fallback={
+                            <div>
+                              <Trans>Loading...</Trans>
+                            </div>
+                          }
+                        >
+                          <Routes>
+                            <Route path="/" element={<Redirect />} />
+                            {Object.values(urls).map(({ href, target }) => (
+                              <Route key={href} path={href} element={target} />
+                            ))}
+                          </Routes>
+                        </Suspense>
+                      </ErrorBoundary>
+                    </main>
+                    <div className="dock" ref={setDock} />
+                    <Footer />
+                    <TrackingBanner />
+                    <TabBar />
+                  </DockContext.Provider>
+                </Router>
+                <Tooltip />
+                <Celebration />
+              </PageContextProvider>
+            ) : (
+              <div>
+                <Trans>Initializing...</Trans>
+              </div>
+            )}
+          </AppContext.Provider>
+        </BaseContext.Provider>
+      </EbenenWurzel>
     </I18nProvider>
   );
 }

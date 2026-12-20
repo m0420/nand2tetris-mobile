@@ -16,7 +16,12 @@ import {
 
 export const isNative = Capacitor.isNativePlatform();
 
-export type HapticKind = "light" | "success" | "warning" | "error";
+export type HapticKind =
+  | "light"
+  | "selection"
+  | "success"
+  | "warning"
+  | "error";
 
 const NOTIFICATIONS = {
   success: NotificationType.Success,
@@ -30,6 +35,11 @@ export async function haptic(kind: HapticKind): Promise<void> {
   try {
     if (kind === "light") {
       await Haptics.impact({ style: ImpactStyle.Light });
+    } else if (kind === "selection") {
+      // The plugin only plays a change between start and end.
+      await Haptics.selectionStart();
+      await Haptics.selectionChanged();
+      await Haptics.selectionEnd();
     } else {
       await Haptics.notification({ type: NOTIFICATIONS[kind] });
     }

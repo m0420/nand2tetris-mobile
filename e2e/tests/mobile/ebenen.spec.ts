@@ -34,6 +34,10 @@ test.beforeEach(async ({ page }) => {
 });
 test.describe.configure({ mode: "parallel" });
 
+// Der Knopf im Kopf; ein Blatt mit Liste hat darunter noch mehr Knöpfe.
+const schliessKnopf = (page: Page) =>
+  page.getByRole("dialog").getByRole("button", { name: /^(Done|Cancel)$/ });
+
 /** Zeigt den Zustand mit geschlossener Ebene und liefert ihren Auslöser. */
 async function zeigeGeschlossen(page: Page, id: string) {
   await page.evaluate(
@@ -53,7 +57,7 @@ async function zeigeGeschlossen(page: Page, id: string) {
   // Manche Zustände sind von Anfang an offen; dann gab es keinen Auslöser.
   if (!id.endsWith("/geschlossen")) {
     await steht(page);
-    await page.getByRole("dialog").getByRole("button").tap();
+    await schliessKnopf(page).tap();
   }
   await expect(page.getByRole("dialog")).toHaveCount(0);
   return ausloeser;
@@ -73,9 +77,43 @@ const SCHLIESSWEGE: Record<
     await page.mouse.click(hinten.x, hinten.y);
   },
   async Knopf(page) {
-    await page.getByRole("dialog").getByRole("button").tap();
+    await schliessKnopf(page).tap();
   },
 };
+
+/** Öffnen sperrt die Seite, der Schließweg gibt sie frei. */
+async function pruefeF2(
+  page: Page,
+  id: string,
+  schliesse: (typeof SCHLIESSWEGE)[string],
+) {
+  const ausloeser = await zeigeGeschlossen(page, id);
+  const hinten = await mitte(ausloeser);
+  await ausloeser.tap();
+  const ebene = page.getByRole("dialog");
+  await expect(ebene).toHaveCount(1);
+  await expect(ebene.locator(":focus")).toHaveCount(1);
+  await steht(page);
+
+  // Die Seite dahinter ist gesperrt.
+  const gesperrt = await ausloeser.evaluate((element: HTMLElement) => {
+    element.addEventListener("click", () => {
+      element.dataset.geklickt = "";
+    });
+    element.focus();
+    return {
+      inert: element.closest("[inert]") !== null,
+      fokus: document.activeElement === element,
+    };
+  });
+  expect(gesperrt).toEqual({ inert: true, fokus: false });
+
+  await schliesse(page, hinten);
+  await expect(ebene).toHaveCount(0);
+  await expect(ausloeser).toBeFocused();
+  await expect(ausloeser).not.toHaveAttribute("data-geklickt");
+  await expect(page.locator("[inert], body > [aria-hidden]")).toHaveCount(0);
+}
 
 for (const [weg, schliesse] of Object.entries(SCHLIESSWEGE)) {
   test(`Ebenen F2: öffnen sperrt die Seite, ${weg} gibt sie frei`, async ({
@@ -87,36 +125,20 @@ for (const [weg, schliesse] of Object.entries(SCHLIESSWEGE)) {
     expect(ids.length).toBeGreaterThanOrEqual(6);
 
     for (const id of ids) {
-      await test.step(id, async () => {
-        const ausloeser = await zeigeGeschlossen(page, id);
-        const hinten = await mitte(ausloeser);
-        await ausloeser.tap();
-        const ebene = page.getByRole("dialog");
-        await expect(ebene).toHaveCount(1);
-        await expect(ebene.locator(":focus")).toHaveCount(1);
-        await steht(page);
+      await test.step(id, () => pruefeF2(page, id, schliesse));
+    }
+  });
+}
 
-        // Die Seite dahinter ist gesperrt.
-        const gesperrt = await ausloeser.evaluate((element: HTMLElement) => {
-          element.addEventListener("click", () => {
-            element.dataset.geklickt = "";
-          });
-          element.focus();
-          return {
-            inert: element.closest("[inert]") !== null,
-            fokus: document.activeElement === element,
-          };
-        });
-        expect(gesperrt).toEqual({ inert: true, fokus: false });
-
-        await schliesse(page, hinten);
-        await expect(ebene).toHaveCount(0);
-        await expect(ausloeser).toBeFocused();
-        await expect(ausloeser).not.toHaveAttribute("data-geklickt");
-        await expect(page.locator("[inert], body > [aria-hidden]")).toHaveCount(
-          0,
-        );
-      });
+for (const [name, id] of [
+  ["Bauteil-Blatt", "werkbank/bauteil_blatt/geschlossen"],
+  ["Zeilenmenü", "werkbank/zeilen_menue/geschlossen"],
+]) {
+  test(`Ebenen F2: ${name}, jeder Schließweg gibt die Seite frei`, async ({
+    page,
+  }) => {
+    for (const [weg, schliesse] of Object.entries(SCHLIESSWEGE)) {
+      await test.step(weg, () => pruefeF2(page, id, schliesse));
     }
   });
 }

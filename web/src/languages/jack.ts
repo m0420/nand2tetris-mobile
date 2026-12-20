@@ -1,7 +1,4 @@
-import type * as monaco from "monaco-editor";
-import { base } from "./base";
-
-export const JackLanguage: monaco.languages.IMonarchLanguage = {
+export const JackLanguage = {
   keywords: [
     "class",
     "int",
@@ -25,21 +22,4 @@ export const JackLanguage: monaco.languages.IMonarchLanguage = {
     "field",
     "static",
   ],
-  tokenizer: {
-    root: [
-      [
-        /[a-zA-Z_][a-zA-Z0-9_]*/,
-        {
-          cases: {
-            "@keywords": "keyword",
-            "@default": "identifier",
-          },
-        },
-      ],
-      [/\d+/, "number"],
-      [/"[^"\n]*"/, "string"],
-      { include: "@whitespace" },
-    ],
-    ...base.tokenizer,
-  },
 };

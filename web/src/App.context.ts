@@ -20,30 +20,6 @@ function writeStoredTheme(theme: Theme): void {
   localStorage.setItem(THEME_KEY, theme);
 }
 
-export function useMonaco() {
-  const canUseMonaco = true;
-  const monacoParam = new URLSearchParams(window.location.search).get("monaco");
-  const [wantsMonaco, setWantsMonaco] = useState(
-    canUseMonaco && monacoParam !== "0",
-  );
-  const toggleMonaco = useCallback(
-    (pleaseUseMonaco: boolean) => {
-      if (canUseMonaco && pleaseUseMonaco) {
-        setWantsMonaco(true);
-      } else {
-        setWantsMonaco(false);
-      }
-    },
-    [canUseMonaco],
-  );
-
-  return {
-    canUse: canUseMonaco,
-    wants: wantsMonaco,
-    toggle: toggleMonaco,
-  };
-}
-
 export function useAppContext(_fs: FileSystem = new FileSystem()) {
   const [theme, setTheme] = useState<Theme>(readStoredTheme);
 
@@ -52,7 +28,6 @@ export function useAppContext(_fs: FileSystem = new FileSystem()) {
   }, [theme]);
 
   return {
-    monaco: useMonaco(),
     settings: useDialog(),
     filePicker: useFilePicker(),
     tracking: useTracking(),
@@ -62,13 +37,6 @@ export function useAppContext(_fs: FileSystem = new FileSystem()) {
 }
 
 export const AppContext = createContext<ReturnType<typeof useAppContext>>({
-  monaco: {
-    canUse: true,
-    wants: true,
-    toggle() {
-      return undefined;
-    },
-  },
   filePicker: {
     close() {
       return undefined;

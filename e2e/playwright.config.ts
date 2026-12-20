@@ -8,7 +8,15 @@ const MOBILE_TESTS = "**/mobile/**";
 // that no other run includes the measurements.
 const LEISTUNG = Boolean(process.env.N2T_LEISTUNG);
 const LEISTUNG_TESTS = "**/leistung/**";
-const BASE_URL = `http://localhost:${LEISTUNG ? 4173 : 5173}/web-ide/`;
+
+// `npm run katalog` sets N2T_KATALOG. It runs only the catalog spec, against a
+// fresh production build served by `vite preview`, so that no other run
+// includes it.
+const KATALOG = Boolean(process.env.N2T_KATALOG);
+const KATALOG_TEST = "**/mobile/katalog.spec.ts";
+
+const PREVIEW_PORT = LEISTUNG ? 4173 : KATALOG ? 4174 : undefined;
+const BASE_URL = `http://localhost:${PREVIEW_PORT ?? 5173}/web-ide/`;
 
 export default defineConfig({
   testDir: "tests",
@@ -33,7 +41,16 @@ export default defineConfig({
           testMatch: LEISTUNG_TESTS,
         },
       ]
-    : [
+    : KATALOG
+      ? [
+          {
+            name: "iphone15",
+            // The service worker's precaching would compete with the checks.
+            use: { ...devices["iPhone 15"], serviceWorkers: "block" },
+            testMatch: KATALOG_TEST,
+          },
+        ]
+      : [
         {
           name: "chromium",
           use: { ...devices["Desktop Chrome"] },
@@ -43,16 +60,17 @@ export default defineConfig({
           name: "iphone15",
           use: { ...devices["iPhone 15"] },
           testMatch: MOBILE_TESTS,
+          testIgnore: KATALOG_TEST,
         },
       ],
   webServer: {
-    command: LEISTUNG
-      ? "npm run build -w web && npm exec -w web -- vite preview --port 4173 --strictPort"
+    command: PREVIEW_PORT
+      ? `npm run build -w web && npm exec -w web -- vite preview --port ${PREVIEW_PORT} --strictPort`
       : "npm run start -w web",
     cwd: "..",
     url: BASE_URL,
     // Never measure a server that is already running.
-    reuseExistingServer: !process.env.CI && !LEISTUNG,
+    reuseExistingServer: !process.env.CI && !PREVIEW_PORT,
     timeout: 120_000,
   },
 });

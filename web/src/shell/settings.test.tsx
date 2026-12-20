@@ -28,7 +28,17 @@ vi.mock("../platform", async (importOriginal) => ({
 
 const AND = "/projects/01/And.hdl";
 
-function setup(files: Record<string, string>) {
+const stores = {
+  cpu: { actions: { clear: vi.fn() } },
+  asm: { actions: { clear: vi.fn() } },
+  vm: { actions: { initialize: vi.fn() } },
+  compiler: { actions: { reset: vi.fn() } },
+};
+
+function setup(
+  files: Record<string, string>,
+  backupFiles = vi.fn(async () => undefined),
+) {
   const fs = new FileSystem(new RecordFileSystemAdapter(files));
   render(
     <I18nProvider i18n={i18n}>
@@ -37,6 +47,7 @@ function setup(files: Record<string, string>) {
           {
             fs,
             setStatus: vi.fn(),
+            backupFiles,
             permissionPrompt: { isOpen: false },
           } as never
         }
@@ -50,7 +61,7 @@ function setup(files: Record<string, string>) {
             } as never
           }
         >
-          <PageContext.Provider value={{ stores: {} } as never}>
+          <PageContext.Provider value={{ stores } as never}>
             <Settings />
           </PageContext.Provider>
         </AppContext.Provider>
@@ -176,7 +187,22 @@ describe("settings: project files", () => {
       [AND]: "and",
       "/projects/01/And.tst": "tst",
       "/projects/07/SimpleAdd/SimpleAdd.vm": "vm",
+      "/progress.json": "{}",
     });
+    expect(plan.ignored).toBe(0);
+  });
+
+  it("does not replace existing learning progress on import", async () => {
+    const files = { "/progress.json": "current" };
+    const fs = new FileSystem(new RecordFileSystemAdapter(files));
+    const zip = new JSZip();
+    zip.file("progress.json", "older");
+
+    const plan = await planImport(fs, [
+      new File([await zip.generateAsync({ type: "blob" })], "a.zip"),
+    ]);
+
+    expect(plan.items).toEqual([]);
   });
 
   it("skips hidden, foreign, and escaping ZIP entries", async () => {
@@ -209,5 +235,45 @@ describe("settings: project files", () => {
     await expect(zipProjects(new FileSystem(adapter))).resolves.toBeInstanceOf(
       Blob,
     );
+  });
+});
+
+describe("settings: reset", () => {
+  const reset = () => {
+    fireEvent.click(
+      screen.getByRole("button", { name: "Reset browser storage files" }),
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Reset" }));
+  };
+
+  it("backs up the files before replacing them", async () => {
+    const files = { [AND]: "mine" };
+    let backedUp: string | undefined;
+    setup(
+      files,
+      vi.fn(async () => {
+        backedUp = files[AND];
+      }),
+    );
+    reset();
+
+    // The reset loads all templates first, which takes a while under load.
+    await waitFor(() => expect(files[AND]).not.toBe("mine"), {
+      timeout: 4000,
+    });
+    expect(backedUp).toBe("mine");
+  });
+
+  it("resets nothing if the backup fails", async () => {
+    const files = { [AND]: "mine" };
+    vi.spyOn(console, "error").mockImplementation(() => undefined);
+    setup(files, vi.fn().mockRejectedValue(new Error("disk full")));
+    reset();
+
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "nothing was reset",
+    );
+    expect(files[AND]).toBe("mine");
+    vi.restoreAllMocks();
   });
 });

@@ -31,6 +31,8 @@ export interface BaseContext {
   canUpgradeFs: boolean;
   upgradeFs: (force?: boolean, createFiles?: boolean) => Promise<void>;
   closeFs: () => void;
+  /** Copies the files aside before they are replaced; see the file mirror. */
+  backupFiles: () => Promise<void>;
   status: { message: string; severity: StatusSeverity };
   setStatus: Action<string | { message: string; severity?: StatusSeverity }>;
   storage: Record<string, string>;
@@ -141,6 +143,9 @@ export function useBaseContext(mirror?: MirrorFileSystemAdapter): BaseContext {
     setFs(new FileSystem(localAdapter));
   }, [root]);
 
+  // Without a mirror there is nowhere to copy them to.
+  const backupFiles = useCallback(async () => mirror?.backup(), [mirror]);
+
   const [status, setStatusInternal] = useState<{
     message: string;
     severity: StatusSeverity;
@@ -194,6 +199,7 @@ export function useBaseContext(mirror?: MirrorFileSystemAdapter): BaseContext {
     requestPermission,
     closeFs,
     loadFs,
+    backupFiles,
   };
 }
 
@@ -213,4 +219,6 @@ export const BaseContext = createContext<BaseContext>({
   async requestPermission() {},
   // biome-ignore lint/suspicious/noEmptyBlockStatements: abstract base
   loadFs() {},
+  // biome-ignore lint/suspicious/noEmptyBlockStatements: abstract base
+  async backupFiles() {},
 });

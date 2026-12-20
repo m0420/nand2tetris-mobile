@@ -1,4 +1,5 @@
 import { FileSystem } from "@davidsouther/jiffies/fs.ts";
+import { BACKUPS, timestamp } from "@nand2tetris/components/stores/mirror.js";
 import { resetFiles, resetTests } from "@nand2tetris/projects/loader.js";
 
 const VERSION_KEY = "version";
@@ -12,23 +13,58 @@ export function setVersion(version: number) {
   localStorage.setItem(VERSION_KEY, version.toString());
 }
 
+// Loading and migrating files replaces them without asking. Whatever changes or
+// disappears is copied to BACKUPS first; if that fails, the file stays.
+function keepingReplaced(fs: FileSystem): FileSystem {
+  const folder = `${BACKUPS}/${timestamp()}`;
+  // Only the first copy of a file is the user's.
+  const kept = new Set<string>();
+  const keep = async (path: string, replacement?: string) => {
+    if (kept.has(path)) return;
+    const content = await fs.readFile(path).catch(() => undefined);
+    if (content === undefined || content === replacement) return;
+    await fs.writeFile(`${folder}${path}`, content);
+    kept.add(path);
+  };
+  return new FileSystem({
+    stat: (path) => fs.stat(path),
+    scandir: (path) => fs.scandir(path),
+    readdir: (path) => fs.readdir(path),
+    mkdir: (path) => fs.mkdir(path),
+    readFile: (path) => fs.readFile(path),
+    async writeFile(path, contents) {
+      await keep(path, contents);
+      await fs.writeFile(path, contents);
+    },
+    async copyFile(from, to) {
+      await keep(to);
+      await fs.copyFile(from, to);
+    },
+    async rm(path) {
+      await keep(path);
+      await fs.rm(path);
+    },
+  });
+}
+
 let version: number | undefined = undefined;
 
 export async function updateVersion(fs: FileSystem) {
   if (version !== undefined) return version == CURRENT_VERSION;
   version = getVersion();
+  const files = keepingReplaced(fs);
 
   try {
     await fs.stat("/projects/01/Not.hdl");
     for (; version < CURRENT_VERSION; version++) {
       try {
-        await versionUpdates[version](fs);
+        await versionUpdates[version](files);
       } catch (e) {
         console.warn(`Error loading files at version ${version}`, e);
       }
     }
   } catch (_e) {
-    await resetFiles(fs);
+    await resetFiles(files);
     // New files need no migration. Migrating them on the next start would
     // overwrite what the user has written by then.
     version = CURRENT_VERSION;

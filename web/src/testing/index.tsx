@@ -55,6 +55,9 @@ export const useTestingAppContext = () => ({
     loadFs() {
       // no-op
     },
+    async backupFiles() {
+      // no-op
+    },
   } satisfies BaseContext,
   app: useAppContext(),
 });

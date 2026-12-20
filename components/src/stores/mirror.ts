@@ -1,10 +1,12 @@
-// Keeps a copy of every file below /projects in a second file system, because
-// iOS may evict the WebView's localStorage.
+// Keeps a copy of the user's files (everything below /projects, and the
+// learning progress) in a second file system, because iOS may evict the
+// WebView's localStorage.
 import {
   FileSystem,
   RecordFileSystemAdapter,
   Stats,
 } from "@davidsouther/jiffies/fs.ts";
+import { PROGRESS_PATH } from "./progress.store.js";
 
 // The mirror's `stat` should report when a file was last modified, in
 // milliseconds since the epoch. Without it, a change the app has not mirrored
@@ -19,6 +21,8 @@ const VERSION_FILE = `${ROOT}/.version`;
 // Versions that lost against another one are kept here: outside of ROOT, so
 // they are never restored, and not hidden, so the Files app shows them.
 const CONFLICTS = "/konflikte";
+// Copies made before the app replaces its files on purpose.
+export const BACKUPS = "/sicherungen";
 // Storage key prefix holding when a file changed that the mirror doesn't have yet.
 const CHANGED = "mirror:";
 const DEBOUNCE_MS = 500;
@@ -36,8 +40,14 @@ export async function listFiles(
   return files;
 }
 
+/** The current time as a folder name. */
+export function timestamp() {
+  return new Date().toISOString().replace(/[:.]/g, "-");
+}
+
 /**
- * The localStorage file system, with every change copied to `target`. Nothing
+ * The localStorage file system, with every change to the user's files copied to
+ * `target`, and every new file below BACKUPS. Nothing
  * is ever removed from `target`, and a version that would be replaced without
  * having been part of the app's history is copied to CONFLICTS first. So a
  * wrong guess about which side is newer never loses work.
@@ -74,7 +84,7 @@ export class MirrorFileSystemAdapter extends RecordFileSystemAdapter {
   ): Promise<MirrorFileSystemAdapter> {
     const mirror = new MirrorFileSystemAdapter(target, storage);
     await mirror.restore().catch((e) => {
-      mirror.blocked.push(ROOT);
+      mirror.blocked.push(ROOT, PROGRESS_PATH);
       mirror.report("Could not read the file mirror", e);
     });
     return mirror;
@@ -115,6 +125,20 @@ export class MirrorFileSystemAdapter extends RecordFileSystemAdapter {
     delete this.storage[CHANGED + path];
   }
 
+  /**
+   * Copies the app's files aside in `target`, before they are replaced on
+   * purpose. Rejects if that fails.
+   */
+  async backup(): Promise<void> {
+    const folder = `${BACKUPS}/${timestamp()}`;
+    const paths = await listFiles(this, ROOT);
+    if (this.storage[PROGRESS_PATH] !== undefined) paths.push(PROGRESS_PATH);
+    for (const path of paths) {
+      if (path.includes("/.")) continue;
+      await this.target.writeFile(`${folder}${path}`, this.storage[path]);
+    }
+  }
+
   private async restore(): Promise<void> {
     const local = await listFiles(this, ROOT);
     this.localAtStart = new Set(local);
@@ -125,13 +149,7 @@ export class MirrorFileSystemAdapter extends RecordFileSystemAdapter {
     for (const path of new Set([...local, ...mirrored])) {
       // Hidden files are ours (the version) or the system's.
       if (path.includes("/.")) continue;
-      try {
-        if (mirrored.has(path)) await this.reconcile(path);
-        else this.schedule(path);
-      } catch (e) {
-        this.blocked.push(path);
-        this.report(`Could not restore ${path}`, e);
-      }
+      await this.sync(path, mirrored.has(path));
     }
 
     const version = this.storage[VERSION_KEY];
@@ -147,6 +165,30 @@ export class MirrorFileSystemAdapter extends RecordFileSystemAdapter {
     // A restore into empty storage that is incomplete may be followed by the
     // app writing fresh project files. None of those may reach the mirror.
     if (this.blocked.length > 0 && local.length === 0) this.blocked.push(ROOT);
+
+    const progress = await this.target.stat(PROGRESS_PATH).then(
+      () => true,
+      () => false,
+    );
+    const inStorage = this.storage[PROGRESS_PATH] !== undefined;
+    if (inStorage) this.localAtStart.add(PROGRESS_PATH);
+    if (inStorage || progress) await this.sync(PROGRESS_PATH, progress);
+
+    // Backups the app ended before writing.
+    for (const path of await listFiles(this, BACKUPS)) {
+      if (this.storage[CHANGED + path] !== undefined) this.schedule(path);
+    }
+  }
+
+  // Brings one file in line. A failure leaves both sides as they are.
+  private async sync(path: string, isMirrored: boolean): Promise<void> {
+    try {
+      if (isMirrored) await this.reconcile(path);
+      else this.schedule(path);
+    } catch (e) {
+      this.blocked.push(path);
+      this.report(`Could not restore ${path}`, e);
+    }
   }
 
   // The newer side wins. A file without a pending change is as it was last
@@ -170,8 +212,7 @@ export class MirrorFileSystemAdapter extends RecordFileSystemAdapter {
   }
 
   private async keep(path: string, content: string): Promise<void> {
-    const time = new Date().toISOString().replace(/[:.]/g, "-");
-    await this.target.writeFile(`${CONFLICTS}/${time}${path}`, content);
+    await this.target.writeFile(`${CONFLICTS}/${timestamp()}${path}`, content);
   }
 
   private isBlocked(path: string): boolean {
@@ -179,7 +220,13 @@ export class MirrorFileSystemAdapter extends RecordFileSystemAdapter {
   }
 
   private changed(path: string): void {
-    if (!path.startsWith(`${ROOT}/`)) return;
+    if (
+      path !== PROGRESS_PATH &&
+      !path.startsWith(`${ROOT}/`) &&
+      !path.startsWith(`${BACKUPS}/`)
+    ) {
+      return;
+    }
     // A file that could not be restored must not count as newer than its
     // mirrored copy.
     if (!this.isBlocked(path) || this.localAtStart.has(path)) {

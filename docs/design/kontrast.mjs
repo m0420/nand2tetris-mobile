@@ -20,8 +20,14 @@ const ratio = (a, b) => {
   return (hi + 0.05) / (lo + 0.05);
 };
 
+// Jede Variante: Hell und Dunkel, dazu beide mit „Kontrast erhöhen“ (color-more).
+const variants = Object.entries(tokens.color).flatMap(([mode, colors]) => [
+  [mode, colors],
+  [`${mode}+`, { ...colors, ...tokens["color-more"][mode] }],
+]);
+
 let failures = 0;
-for (const [mode, colors] of Object.entries(tokens.color)) {
+for (const [mode, colors] of variants) {
   for (const [kind, min] of [
     ["text", 4.5],
     ["graphic", 3],
@@ -31,7 +37,7 @@ for (const [mode, colors] of Object.entries(tokens.color)) {
       const ok = r >= min;
       if (!ok) failures++;
       console.log(
-        `${ok ? "ok  " : "FAIL"} ${mode.padEnd(5)} ${kind.padEnd(7)} ${fg} auf ${bg}: ${r.toFixed(2)} (min ${min})`,
+        `${ok ? "ok  " : "FAIL"} ${mode.padEnd(6)} ${kind.padEnd(7)} ${fg} auf ${bg}: ${r.toFixed(2)} (min ${min})`,
       );
     }
   }

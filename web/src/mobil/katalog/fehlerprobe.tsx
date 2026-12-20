@@ -1,6 +1,8 @@
 // Je Prüfung des Katalog-Laufs ein absichtlich falscher Zustand, sichtbar nur
 // mit ?fehlerprobe=1. Meldet der Lauf einen davon nicht, ist die Prüfung blind.
+// Der Name vor dem „-“ ist die Prüfung, die ihn finden muss.
 import { type ReactNode, useEffect, useRef, useState } from "react";
+import { Blatt } from "../ebenen/blatt";
 import { dauer } from "../theme/bewegung";
 
 const TEXT = "Ein langer Text ohne Umbruch";
@@ -35,6 +37,14 @@ function Sprung() {
   );
 }
 
+function ImBlatt({ id, children }: { id: string; children: ReactNode }) {
+  return (
+    <Blatt id={id} titel={TEXT} offen onSchliessen={() => undefined}>
+      {children}
+    </Blatt>
+  );
+}
+
 const proben: Record<string, ReactNode> = {
   Z1: (
     <div style={{ width: 40, whiteSpace: "nowrap" }}>
@@ -60,6 +70,18 @@ const proben: Record<string, ReactNode> = {
   Z7: <Sprung />,
   Z8: <span style={{ color: "#999999", background: "#ffffff" }}>{TEXT}</span>,
   B2: <Fest />,
+  // Die Fälle, für die die Prüfungen schon einmal blind waren.
+  "Z1-Blatt": (
+    <ImBlatt id="fehlerprobe-z1">
+      <div style={{ width: 600 }}>{TEXT}</div>
+    </ImBlatt>
+  ),
+  "Z3-Rand": <div style={{ margin: "0 13px" }}>{TEXT}</div>,
+  "Z7-Blatt": (
+    <ImBlatt id="fehlerprobe-z7">
+      <Sprung />
+    </ImBlatt>
+  ),
 };
 
 export const fehlerproben = Object.entries(proben).map(

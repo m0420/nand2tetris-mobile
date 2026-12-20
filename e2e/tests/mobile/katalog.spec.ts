@@ -111,7 +111,8 @@ function werte(
     (probe) =>
       !funde.some(
         ([id, fund]) =>
-          id === `__fehlerprobe/${probe}` && fund.pruefung === probe,
+          id === `__fehlerprobe/${probe}` &&
+          fund.pruefung === probe.split("-")[0],
       ),
   );
   expect(blind, "Prüfungen, die ihren Fehler nicht finden").toEqual([]);
@@ -147,6 +148,9 @@ for (const [name, variante] of VARIANTEN) {
       "Z7",
       "Z8",
       "B2",
+      "Z1-Blatt",
+      "Z3-Rand",
+      "Z7-Blatt",
     ]);
   });
 }

@@ -83,8 +83,29 @@ export async function pruefe({
     for (let p = e.parentElement; p; p = p.parentElement) kette.push(p);
     return kette;
   };
+  // Quer scrollen darf nur, was es erklärt: `overflow: auto` an einer
+  // senkrechten Scrollfläche entschuldigt keinen Überlauf zur Seite.
   const scrollt = (e: Element) =>
+    e.matches("[data-rollt-quer]") &&
     /auto|scroll/.test(getComputedStyle(e).overflowX);
+  // Gerechnete Stile zeigen statt `auto` den Wert. Nur ein `auto`-Rand wächst,
+  // wenn das Element schmaler wird.
+  const randIstAuto = (element: HTMLElement) => {
+    const links = () => Number.parseFloat(getComputedStyle(element).marginLeft);
+    const vorher = links();
+    const stil = element.getAttribute("style");
+    for (const [name, wert] of [
+      ["width", "0px"],
+      ["min-width", "0px"],
+      ["flex", "none"],
+    ]) {
+      element.style.setProperty(name, wert, "important");
+    }
+    const waechst = links() > vorher + 0.5;
+    if (stil === null) element.removeAttribute("style");
+    else element.setAttribute("style", stil);
+    return waechst;
+  };
   const warte = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
   const bewegung = () => {
@@ -101,11 +122,19 @@ export async function pruefe({
     }
   };
 
+  // Eine bewegte Fläche darf sich bewegen, ihr Inhalt darf darin nicht
+  // springen: Er wird von ihrer Ecke aus gemessen.
   const rechtecke = () =>
     new Map(
       alleElemente()
-        .filter((e) => sichtbar(e) && !e.closest("[data-animiert]"))
-        .map((e) => [e, e.getBoundingClientRect()]),
+        .filter((e) => sichtbar(e) && !e.matches("[data-animiert]"))
+        .map((e) => {
+          const r = e.getBoundingClientRect();
+          const von = e.closest("[data-animiert]")?.getBoundingClientRect();
+          const x = r.x - (von?.x ?? 0);
+          const y = r.y - (von?.y ?? 0);
+          return [e, new DOMRect(x, y, r.width, r.height)];
+        }),
     );
 
   window.__katalog?.zeige(id, variante);
@@ -153,12 +182,7 @@ export async function pruefe({
         `Inhalt ${element.scrollWidth} px in ${element.clientWidth} px`,
       );
     }
-    // Die Bühne selbst zählt nicht als Scroller, sonst wäre alles erlaubt.
-    if (
-      eltern(element).some((p) => !p.matches("[data-buehne]") && scrollt(p))
-    ) {
-      continue;
-    }
+    if (eltern(element).some(scrollt)) continue;
     if (rechteck.left < -1 || rechteck.right > window.innerWidth + 1) {
       melde(
         "Z1",
@@ -296,13 +320,14 @@ export async function pruefe({
         pruefeStil(`padding-${seite}`, erlaubt.abstand);
         // `auto` zum Zentrieren liefert den ausgerechneten Wert.
         const zentriert =
+          !pseudo &&
           (seite === "left" || seite === "right") &&
+          Number.parseFloat(wert("margin-left")) > 0 &&
           Math.abs(
             Number.parseFloat(wert("margin-left")) -
               Number.parseFloat(wert("margin-right")),
           ) < 0.05 &&
-          element.getBoundingClientRect().width <
-            (element.parentElement?.clientWidth ?? 0) - 1;
+          randIstAuto(element);
         if (!zentriert) pruefeStil(`margin-${seite}`, erlaubt.abstand);
         if (
           wert(`border-${seite}-style`) !== "none" &&

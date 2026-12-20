@@ -11,7 +11,11 @@ export function Code({
 }) {
   return (
     // Fokussierbar, damit lange Zeilen auch ohne Zeiger scrollen.
-    <code className={`${stile.block} ${stile[art]} ${fokus.ring}`} tabIndex={0}>
+    <code
+      className={`${stile.block} ${stile[art]} ${fokus.ring}`}
+      data-rollt-quer
+      tabIndex={0}
+    >
       {children}
     </code>
   );

@@ -1,4 +1,6 @@
-@import "./pico.min.css" layer(pico);
+/* Die Reihenfolge der Ebenen. Pico steht in pico_ebene.css und gilt nur für die alten
+   Oberflächen (src/shell/pico_blatt.ts). */
+@layer grund, pico;
 @font-face {
   font-family: "JetBrains Mono";
   font-style: normal;
@@ -21,4 +23,3 @@
   src: url(./poppins_700.ttf) format("truetype");
 }
 
-@layer pico component user;

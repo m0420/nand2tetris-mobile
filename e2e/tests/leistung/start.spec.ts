@@ -6,8 +6,8 @@ import { type Browser, expect, type Page, test } from "@playwright/test";
 // Budgets L1, L2 and L6 of docs/architektur/qualitaet.md, section 8. Lines that
 // start with the budget ID are the report of this run.
 
-// The first screen of the app. K5 replaces the project list with the Platine.
-const START = { path: "projects", element: ".menu-page" };
+// The first screen of the app: the Platine of chapter 1.
+const START = { path: "", element: '[data-schicht="platine/01"] h1' };
 const RUNS = 3;
 const BUILD = join(__dirname, "..", "..", "..", "web", "build");
 

@@ -26,7 +26,7 @@ async function newPartLine(page: Page): Promise<void> {
 
 /** Open Not.hdl and put the cursor on a new line for a part. */
 async function openNot(page: Page): Promise<ChipPage> {
-  await page.goto("chip");
+  await page.goto("bauen/werkzeug/chip");
   const chipPage = new ChipPage(page);
   await chipPage.selectProject("01");
   await chipPage.selectChip("Not");
@@ -89,7 +89,7 @@ test("kein Monaco auf dem iPhone", async ({ page }) => {
   const requests: string[] = [];
   page.on("request", (request) => requests.push(request.url()));
 
-  for (const path of ["chip", "asm"]) {
+  for (const path of ["bauen/werkzeug/chip", "bauen/werkzeug/asm"]) {
     await page.goto(path);
     await expect(page.locator(".cm-editor").first()).toBeVisible();
     await page.waitForLoadState("networkidle");

@@ -16,7 +16,7 @@ const lineNumber = (page: Page, number: string) =>
     .filter({ hasText: new RegExp(`^${number}$`) });
 
 async function openXor(page: Page) {
-  await page.goto("chip");
+  await page.goto("bauen/werkzeug/chip");
   const chipPage = new ChipPage(page);
   await chipPage.selectProject("01");
   await chipPage.selectChip("Xor");

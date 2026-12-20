@@ -40,6 +40,32 @@ const green = { project: "01", file: "Not", passed: true };
 const red = { ...green, passed: false };
 
 describe("ProgressStore", () => {
+  it("opened remembers the file without a status, a day or a badge", async () => {
+    const { store, clock, events } = testStore();
+    await store.testRun(red);
+    const before = await store.load();
+    const seen = events.length;
+
+    clock.now = new Date(2026, 2, 3, 12);
+    await store.opened("01", "Xor");
+    const after = await store.load();
+
+    expect(after).toEqual({
+      ...before,
+      last: { project: "01", file: "Xor", at: clock.now.getTime() },
+    });
+    expect(streak(after, store.today())).toEqual(streak(before, store.today()));
+    expect(fileStatus(after, "01", "Xor")).toBe("open");
+    expect(events).toHaveLength(seen);
+  });
+
+  it("opened survives a later test run", async () => {
+    const { store } = testStore();
+    await store.opened("01", "Xor");
+    await store.testRun(green);
+    expect((await store.load()).last?.file).toBe("Xor");
+  });
+
   it("moves a file from open to red to green", async () => {
     const { store } = testStore();
     expect(fileStatus(await store.load(), "01", "Not")).toBe("open");

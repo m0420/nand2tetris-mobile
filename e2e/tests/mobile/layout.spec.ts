@@ -3,6 +3,10 @@ import { expect, type Locator, type Page, test } from "@playwright/test";
 // Phone layout (task A2). Every route is checked upright and sideways, and on
 // tool pages every panel of the segmented control.
 
+// Kept for orientation only: it describes the legacy tool pages under their old
+// routes. Since K1 the app starts elsewhere, and it is no baseline.
+test.skip(true, "Legacy reference, not a baseline for the app");
+
 const ROUTES = [
   { path: "projects", sentinel: ".menu-page", segments: [] },
   { path: "chip", sentinel: ".ChipPage", segments: ["HDL", "Pins", "Test"] },

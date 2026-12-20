@@ -5,6 +5,8 @@
 
 /* Die Seiten sind gleich breit, damit der Titel mittig steht. */
 .leiste {
+  /* Über dem, was folgt: WebKit gäbe ihm sonst die letzte Pixelzeile. */
+  position: relative;
   display: grid;
   grid-template-columns: minmax(max-content, 1fr) minmax(0, auto) minmax(
       max-content,
@@ -19,6 +21,35 @@
 .links {
   grid-column: 1;
   display: flex;
+  min-width: 0;
+}
+
+/* Mit Text am Pfeil teilen sich die Seiten den Platz, der Text wird gekürzt. */
+.mitText {
+  grid-template-columns:
+    minmax(var(--groesse-target), 1fr) minmax(0, auto)
+    minmax(var(--groesse-target), 1fr);
+
+  & .zurueck {
+    gap: var(--abstand-1);
+    width: auto;
+    min-width: var(--groesse-target);
+    max-width: 100%;
+    padding: 0 var(--abstand-2);
+  }
+}
+
+.zurueckText {
+  min-width: 0;
+}
+
+/* Bei AX-Schrift bleibt der Pfeil; den Namen liest VoiceOver weiter vor. */
+:global(:root[data-schrift="ax"]) .zurueckText {
+  position: absolute;
+  width: var(--strich-hair);
+  height: var(--strich-hair);
+  overflow: hidden;
+  clip-path: inset(50%);
 }
 
 .titel {
@@ -59,6 +90,7 @@
 }
 
 .pfeil {
+  flex: none;
   box-sizing: border-box;
   width: var(--abstand-3);
   height: var(--abstand-3);

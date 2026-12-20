@@ -17,6 +17,8 @@ Maße in pt. Oben 59 pt Safe Area (Dynamic Island), unten 34 pt (Home-Balken). N
 │ ┌─────────────────────────────┐ │
 │ │ Weiter            Xor     ▶ │ │  Karte 64, blau umrandet
 │ └─────────────────────────────┘ │
+│ [Nand] Grundstein, eingebaut.   │  Zeile 56, antippbar
+│        Antippen zum Ausprobieren│
 │ GRUNDGATTER ─────────────────── │
 │ ┌────┐ ┌────┐ ┌────┐ ┌────┐     │
 │ │Not │ │And │ │Or  │ │Xor │     │  Bausteine 76 × 76
@@ -31,11 +33,12 @@ Maße in pt. Oben 59 pt Safe Area (Dynamic Island), unten 34 pt (Home-Balken). N
 │ MEHRWEG ──────────────────────── │
 │ [Or8Way] [Mux4Way16] [Mux8Way16]│
 │ [DMux4Way] [DMux8Way]           │
-│ ─ Grundstein: Nand (eingebaut) ─ │
 ├─────────────────────────────────┤
 │   Bauen      Lernen      Ich    │  Tab-Leiste 49 + 34
 └─────────────────────────────────┘
 ```
+
+Alles steht in der Reihenfolge des Kurses: zuerst der Grundstein Nand, dann die Gruppen in der Reihenfolge von `CHIP_PROJECTS["01"]`.
 
 Gruppenüberschriften sind Text in Kapitälchen-Anmutung (SF Pro 13, halbfett, Laufweite +0,06 em), kein farbiges Etikett.
 
@@ -190,7 +193,7 @@ Dieselbe Datei als Schaltplan. Der HDL-Text bleibt die Wahrheit: Die Grafik lies
 ││                                ││
 ││  Nichts verbindet sich selbst. ││  Hinweis nur im Leerzustand
 │└───────────────────────────────┘│
-│ [Bauteil +]   [↶] [↷]   [⊡]     │  Werkzeugleiste 52
+│ [Bauteil +]  [↶] [↷]  [⊡]  [↺ 2]│  Werkzeugleiste 52
 │ ╭─────────── ═══ ─────────────╮ │
 │ │ Noch nicht getestet (▶ Testen)│ │
 └─────────────────────────────────┘
@@ -201,7 +204,14 @@ Dieselbe Datei als Schaltplan. Der HDL-Text bleibt die Wahrheit: Die Grafik lies
 - **Chip-Rahmen**: die eigene Schnittstelle. Eingänge als Pins am linken Rand, Ausgänge am rechten, beschriftet (`a`, `b`, `out`). Busse als dicker Pin mit Breitenangabe.
 - **Bausteine**: Gehäuse wie auf der Platine, Pins mit Namen (`in`, `a`, `sel`, `out`). Alle Bausteine, auch Nand, sind beschriftete Kästen. Gattersymbole (DIN oder ANSI) wären eine zweite Notation, die der Kurs nicht nutzt.
 - **Drähte**: rechtwinklig mit Radius 6 an den Ecken, automatisch geführt. Wert 0: 1,5 pt `--signal-0`. Wert 1: 3 pt `--signal-1`. Ohne Simulation: 1,5 pt Tinte.
-- **Werkzeugleiste unten** (52 pt, über dem Blatt): Bauteil + · ↶ · ↷ · ⊡ Einpassen. Testen bleibt im Blatt.
+- **Werkzeugleiste unten** (52 pt, über dem Blatt): Bauteil + · ↶ · ↷ · ⊡ Einpassen · **↺ Eingänge lösen** (nur sichtbar, wenn mindestens ein Eingang festgestellt ist; die Zahl nennt, wie viele). Testen bleibt im Blatt.
+
+**Griffigkeit (Maße als Tokens `touch.*` in [theme.md](theme.md#griffigkeit))**
+- Jede Trefferfläche ist auf dem Bildschirm mindestens 44 × 44 pt groß, bei jeder Zoomstufe. Pins zeichnen sich mit 10 pt, ihre Trefferfläche bleibt 44 pt im Durchmesser; beim Herauszoomen wächst sie im Modell, damit sie am Bildschirm gleich bleibt (`touch.pin-hit`).
+- Pins einer Bausteinseite stehen 48 pt auseinander (`touch.pin-pitch`, drei Rasterpunkte). Bei 100 % überlappen sich ihre Trefferflächen also nicht. Ein Baustein ist mindestens 112 pt breit (`touch.part-width`). Die Mitte bleibt frei zum Greifen und Verschieben.
+- Überlappen sich Trefferflächen beim Herauszoomen doch, gewinnt der Pin, dessen Mitte dem Finger am nächsten liegt. Unter 75 % (`touch.zoom-edit-min`) nehmen Pins keine Taps mehr an: Ein Tipp zoomt dann um die getippte Stelle auf 100 % (`motion.ui`), danach kann man verbinden. Einpassen darf bis 50 % herauszoomen, für den Überblick.
+- Eingänge und Ausgänge des Rahmens sind Blasen von 44 pt Durchmesser (`touch.io-size`). Ihr Anschlusspunkt liegt 48 pt daneben (`touch.io-stub`), damit Halten der Blase und Ziehen vom Anschluss sich nicht ins Gehege kommen.
+- Drähte haben 24 pt Trefferbreite (`touch.wire-hit`). Automatisch gesetzte Bausteine halten mindestens 64 pt Abstand (`touch.part-gap`).
 
 **Bedienung**
 
@@ -209,17 +219,27 @@ Dieselbe Datei als Schaltplan. Der HDL-Text bleibt die Wahrheit: Die Grafik lies
 |---|---|---|
 | Bauteil + › Mux | Baustein erscheint in der Mitte | `Mux(a= , b= , sel= , out= );` am Ende von `PARTS:` |
 | Baustein ziehen | verschiebt ihn, rastet ein | keine (Lage steht in der Layout-Datei) |
-| Pin antippen | Pin hebt sich ab, Leiste: „Ziel antippen“ | – |
+| Pin antippen | Pin wächst auf 16 pt, Leiste: „Ziel antippen“ · Abbrechen | – |
 | zweiten Pin antippen | Draht entsteht | Anschlüsse werden ausgefüllt, z. B. `in=a` |
+| vom Pin ziehen | gestrichelter Draht folgt dem Finger, Lupe zeigt das Ziel (siehe unten) | – |
+| über einem Pin loslassen | Draht entsteht | wie zweimal tippen |
+| neben jedem Pin loslassen | Draht schnurrt zum Start zurück | – |
 | Ausgang eines Bausteins mit Eingang eines anderen verbinden | Blatt „Drahtname“ fragt nach einem Namen | `out=nb` bzw. `in=nb`; leer gelassen: `w1` |
-| von Pin zu Pin ziehen | wie zweimal tippen | wie oben |
 | Draht antippen | Draht markiert, Leiste: „Draht entfernen“ | Anschluss wird wieder leer (`in= `) |
 | langer Druck auf Baustein | Menü: Duplizieren (leere Pins) · Entfernen · Im Text zeigen | Duplizieren fügt die Signatur mit leeren Pins ein |
 | ein Finger auf leerer Fläche | verschieben | – |
-| zwei Finger | zoomen (50 bis 200 %) | – |
+| zwei Finger | zoomen (50 bis 200 %; Pins antippbar ab 75 %) | – |
+| Tipp auf Baustein unter 75 % | zoomt dort auf 100 % | – |
 | Doppeltipp auf leere Fläche | einpassen | – |
 
 **Was die Grafik nie tut:** einen Draht ziehen, den man nicht gezogen hat; einen Pin als „passend“ hervorheben; Bausteine vorschlagen; Bausteine automatisch vervielfachen und mit Indizes verdrahten (bei Not16 setzt man 16 Not-Bausteine selbst oder schreibt sie im Text). Die einzige Prüfung beim Verbinden ist mechanisch: Passen die Breiten nicht (`a[16]` auf `in[1]`), federt der Draht zurück und eine Randnotiz nennt beide Breiten.
+
+**Draht ziehen mit dem Daumen**
+- Ein Druck auf einen Pin wird zum Ziehen, sobald sich der Finger 8 pt bewegt (`touch.drag-slop`). Vorher ist es ein Tipp.
+- Während des Ziehens zeigt eine runde **Lupe** (96 pt, 1,75-fach, 72 pt über dem Finger; `touch.loupe-*`) die Stelle unter dem Daumen. Am oberen Rand wandert sie neben den Finger.
+- Ein Pin im Umkreis von 32 pt (`touch.snap-radius`) rastet ein: Er wächst auf 16 pt, der Draht springt auf ihn, Haptik `selection`. Rasten bedeutet nur „hier ist ein Pin“, nie „das passt“. Jeder Pin rastet gleich, auch einer, der schon belegt ist (der alte Draht wird beim Loslassen ersetzt, wie beim Überschreiben im Text).
+- Nahe am Rand der Fläche (40 pt, `touch.edge-pan`) rollt die Fläche mit, höchstens 600 pt/s.
+- Tippen, dann Tippen bleibt gleichwertig: für VoiceOver, für Schalter-Bedienung und für alle, die lieber tippen.
 
 **Busse (16-Bit-Chips in Kapitel 1)**
 - Ein Bus-Pin trägt „16“. Antippen eines Bus-Pins öffnet einen kleinen Bitwähler (16 Felder in 2 Reihen, plus „alle“), damit man `a[3]` oder `a[0..7]` verbinden kann. Der Wähler zeigt Zahlen, keine Empfehlung.
@@ -239,7 +259,24 @@ Dieselbe Datei als Schaltplan. Der HDL-Text bleibt die Wahrheit: Die Grafik lies
 
 ### 2.5 Ausprobieren: Signale in der Grafik
 
-- Im Grafik-Modus sind die Eingangspins des Chip-Rahmens Schalter: Antippen wechselt 0 ↔ 1 (Haptik `selection`). Der Chip wird sofort ausgewertet (kein „Eval“-Knopf in Kapitel 1).
+**Eingänge sind Taster mit Feststellen.** So kann man ein Gatter in Ruhe ausprobieren, ohne den Finger liegen zu lassen. Schaltplan und Reiter „Pins“ benutzen dasselbe Modell und denselben Zustand.
+
+| Handlung | Wert | Bild |
+|---|---|---|
+| Halten | 1, solange der Finger liegt | Blase gefüllt, Signal läuft |
+| kurz tippen | Impuls: 1 für 600 ms (`touch.pulse`, so lange wie die Ausbreitung), dann 0 | Blase blitzt, Signal läuft einmal durch |
+| Doppeltippen | festgestellt auf 1 | Blase gefüllt, doppelter Rand, kleines Schloss; Haptik `selection` |
+| Doppeltippen auf festgestellten Eingang | gelöst, 0 | Schloss verschwindet |
+| ↺ Eingänge lösen | alle gelöst, 0 | Haptik `light` |
+
+- Der Wert eines Eingangs ist 1, wenn er festgestellt **oder** gehalten ist. Zwei Daumen können zwei Eingänge zugleich halten.
+- Festgestellte Eingänge bleiben über Ansichtswechsel, Testlauf und Neustart. Sie stehen je Chip in der Layout-Datei (`/layouts/01/Xor.json`, Feld `fest`). „Auf Vorlage zurücksetzen“ löst sie mit.
+- Ein Testlauf ändert die Eingänge nicht. Er rechnet mit eigenen Werten; danach zeigt der Schaltplan wieder den festgestellten Stand.
+- Antippen einer Testzeile („In der Grafik ansehen“) stellt genau die Eingänge dieser Zeile fest, die dort 1 sind, und löst die übrigen. Ein Hinweis in der Leiste sagt es: „Eingänge aus Zeile 2 festgestellt“.
+- Beim ersten Öffnen eines Schaltplans erklärt eine Zeile in der Werkzeugleiste die Bedienung einmal: „Halten = 1 · Doppeltippen = feststellen“. Wegtippbar, erscheint nicht wieder.
+- **Busse** (`a[16]`, `sel[2]`): Halten hat dort keinen Sinn. Antippen öffnet die Bitreihe (16 Felder plus Dezimalzahl, wie im Reiter „Pins“); jedes Feld rastet beim Antippen ein. „↺ Eingänge lösen“ setzt auch Busse auf 0.
+- **Lernschutz:** Ausgänge, innere Drähte und Lampen zeigen nur, was die eigene Schaltung aus den Eingängen berechnet. Sollwerte stehen nur im Reiter „Test“ nach einem Lauf, nie im Schaltplan und nie im Reiter „Pins“.
+- Der Chip wird nach jeder Änderung sofort ausgewertet (kein „Eval“-Knopf in Kapitel 1).
 - Die neuen Werte laufen sichtbar durch die Drähte: Jeder Draht wechselt in Ausbreitungsreihenfolge (Tiefe im Schaltplan) seine Farbe, 70 ms pro Stufe, höchstens 600 ms gesamt. Bei „Bewegung reduzieren“ springen alle Farben gleichzeitig.
 - Innere Drähte zeigen ihren Wert als kleine Ziffer am Draht, wenn man ihn antippt.
 - Im Text-Modus übernimmt das der Reiter „Pins“ im Blatt (2.7).
@@ -256,7 +293,7 @@ Dieselbe Datei als Schaltplan. Der HDL-Text bleibt die Wahrheit: Die Grafik lies
 **Auftrag**
 1. Spezifikation aus dem Kopfkommentar der Vorlage (`projects/src/project_01/04_xor.ts`, nicht aus der Datei der Nutzerin bzw. des Nutzers), in New York 17, ohne die Copyright-Zeilen.
 2. Schnittstelle als zwei Zeilen Bausteinpins: `IN a, b` · `OUT out`.
-3. **Wahrheitstabelle** aus `Xor.cmp`. Beim ersten Öffnen schreibt sie sich Zeile für Zeile (Tinte läuft von links nach rechts, 60 ms je Zeile). Antippen einer Zeile im Grafik-Modus setzt die Eingänge auf diese Zeile.
+3. **Wahrheitstabelle** aus `Xor.cmp`. Beim ersten Öffnen schreibt sie sich Zeile für Zeile (Tinte läuft von links nach rechts, 60 ms je Zeile). Antippen einer Zeile im Grafik-Modus stellt die Eingänge dieser Zeile fest (2.5).
 4. Videokarte(n) der Einheit (siehe 5).
 5. Buchverweis: „Buch, Kapitel 1“ als Text.
 
@@ -265,10 +302,11 @@ Dieselbe Datei als Schaltplan. Der HDL-Text bleibt die Wahrheit: Die Grafik lies
 - Laufende Zeile: Textmarker-Hintergrund (`--marker`).
 - Abweichende Zeile: Korrekturstift-Rahmen, Wert „ist“ in `--coral`, daneben „soll 1“.
 - Steuerung unter der Tabelle: **▶ Alles testen** · **Schritt** (eine Testzeile weiter) · **↺ Von vorn**. Tempo-Regler gibt es in Kapitel 1 nicht (vier bis 512 Zeilen laufen ohnehin in unter einer Sekunde); er kommt mit den Kapiteln, in denen Programme laufen.
-- Antippen einer Zeile: „In der Grafik ansehen“ (wechselt in die Grafik und setzt die Eingänge dieser Zeile).
+- Antippen einer Zeile: „In der Grafik ansehen“ (wechselt in die Grafik und stellt die Eingänge dieser Zeile fest, 2.5).
 
 **Pins**
-- Eingänge als Schalter (1 Bit) bzw. als Bitreihe mit 16 Feldern plus Dezimalzahl (16 Bit). Ausgänge daneben, nur lesend. Darunter einklappbar „Innere Drähte“.
+- Eingänge als **Taster mit Feststellen** wie im Schaltplan (2.5): runde Taste 44 pt mit Name und Wert; Halten = 1, kurz tippen = Impuls, Doppeltippen = feststellen. 16-Bit-Eingänge als Bitreihe mit 16 Feldern plus Dezimalzahl; Felder rasten ein. Ausgänge daneben, nur lesend. Darunter einklappbar „Innere Drähte“.
+- Oben rechts im Reiter **↺ Eingänge lösen**, sobald etwas festgestellt ist. Derselbe Zustand wie im Schaltplan: Was hier festgestellt ist, ist dort festgestellt.
 - Jede Änderung wertet sofort aus.
 
 ---
@@ -347,7 +385,7 @@ Die Randnotiz nennt das Problem, nie die Lösung („Hier fehlt ein `;`“ ist M
 
 ## 6. Eingebauten Chip ausprobieren
 
-Blatt „Eingebautes Xor“, Stufe mittel: der Baustein groß in der Mitte, Eingänge als Schalter links, Ausgang rechts als Lampe in Tinte (0 = Kreis leer, 1 = Kreis gefüllt, mit Ziffer). Darunter: „So verhält sich Xor. Wie es innen aussieht, baust du selbst.“ Kein HDL, kein Schaltplan.
+Blatt „Eingebautes Xor“, Stufe mittel: der Baustein groß in der Mitte, Eingänge als Taster mit Feststellen links (2.5), Ausgang rechts als Lampe in Tinte (0 = Kreis leer, 1 = Kreis gefüllt, mit Ziffer). Darunter: „So verhält sich Xor. Wie es innen aussieht, baust du selbst.“ Kein HDL, kein Schaltplan.
 
 ---
 
@@ -365,12 +403,14 @@ Blatt „Eingebautes Xor“, Stufe mittel: der Baustein groß in der Mitte, Eing
 | Leertaste lange drücken | Text-Editor | Cursor als Trackpad (iOS) |
 | Drei Finger nach links / rechts | Text-Editor | Rückgängig / Wiederholen (iOS) |
 | Tippen Pin, Tippen Pin | Grafik | Draht |
-| Ziehen von Pin zu Pin | Grafik | Draht |
+| Ziehen von Pin zu Pin | Grafik | Draht, mit Lupe und Einrasten |
 | Ziehen auf Baustein | Grafik | verschieben |
 | Ein Finger auf leerer Fläche | Grafik | Ausschnitt verschieben |
 | Zwei Finger | Grafik | zoomen |
 | Doppeltipp auf leere Fläche | Grafik | einpassen |
-| Tippen auf Eingangspin des Rahmens | Grafik | 0 ↔ 1 |
+| Halten auf Eingang | Grafik, Reiter Pins | 1, solange gehalten |
+| Kurz tippen auf Eingang | Grafik, Reiter Pins | Impuls 600 ms |
+| Doppeltippen auf Eingang | Grafik, Reiter Pins | feststellen bzw. lösen |
 | Tippen auf Testzeile | Blatt Test | In der Grafik ansehen |
 | Wischen auf der Tastaturzeile | über der Tastatur | weitere Zeichen und Namen |
 
@@ -382,6 +422,7 @@ Wischen nach links und rechts zwischen Text und Grafik gibt es nicht: Es kollidi
 
 - Jeder Baustein auf der Platine: „Xor, offen“ / „Xor, gebaut am 20. Dezember“ / „Xor, letzter Test mit Abweichung“.
 - Die Grafik hat eine gleichwertige Liste für VoiceOver: „Bauteile und Verbindungen“, je Baustein seine Anschlüsse („Not 1: in verbunden mit a, out verbunden mit Draht nb“). Verbinden geht dort über „Anschluss wählen“ und „Ziel wählen“ als Aktionen im Rotor.
+- Eingänge sind für VoiceOver Schalter mit dem Wert „0“, „1“ oder „1, festgestellt“. Doppeltippen mit VoiceOver stellt fest bzw. löst; die Aktionen „Impuls“ und „Alle Eingänge lösen“ stehen im Rotor. Halten braucht man dafür nie.
 - Werte nie nur über Farbe: 1 ist dicker als 0, Ziffern stehen an Tabellen, Abweichungen tragen zusätzlich „soll“.
 - Dynamic Type: Alle Texte außerhalb des Editors folgen der Systemgröße. Der Editor hat eine eigene Schriftgröße (Einstellungen › Editor, 14 bis 22 pt).
 - Bewegung reduzieren: Überblendungen statt Bewegung, keine Ausbreitungsanimation, kein Stempeln.

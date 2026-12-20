@@ -89,7 +89,7 @@ Grundsatz: Bewegung zeigt Ursache und Wirkung, startet aus einem sichtbaren Zust
 | `ui` | 220 ms | Segmentwechsel, Randnotiz, Menüs |
 | `sheet` | 380 ms | Blattstufen (in der App: Feder, Dämpfung 1) |
 | `row-write` | 60 ms je Zeile | Wahrheitstabelle schreibt sich (Maske von links nach rechts) |
-| `row-stagger` | 120 ms je Zeile bis 8 Zeilen, darüber 30 ms; höchstens 1,5 s | Testzeilen werden nacheinander geprüft und grün |
+| `row-stagger-few`, `row-stagger` | 120 ms je Zeile bis 8 Zeilen, darüber 30 ms; höchstens 1,5 s | Testzeilen werden nacheinander geprüft und grün |
 | `signal-step` | 70 ms je Schaltplan-Stufe, höchstens 600 ms | Signal läuft durch die Drähte |
 | `stamp` | 500 ms | Chip wird gestempelt (1,08 → 1,0, Tinte füllt von unten) |
 | `celebrate` | 900 ms | Tintenlinien des Abschluss-Moments, Busleitung bei Kapitelende |
@@ -102,13 +102,43 @@ Die lehrenden Bewegungen, nach Wichtigkeit:
 
 Bewegung reduzieren (`prefers-reduced-motion: reduce` bzw. iOS „Bewegung reduzieren“) oder Einstellung „Animationen aus“: Alle vier werden zu Überblendungen von 150 ms oder entfallen. Blätter blenden statt zu gleiten.
 
+## Griffigkeit
+
+Maße für Daumenbedienung, als Gruppe `touch` in [tokens.json](tokens.json). Längen in pt bei 100 % Zoom; „am Bildschirm“ heißt: unabhängig vom Zoom.
+
+| Token | Wert | Bedeutung |
+|---|---|---|
+| `target-min` | 44 | kleinste Trefferfläche jedes Bedienelements, am Bildschirm |
+| `pin-dot` | 10 | sichtbarer Pin |
+| `pin-dot-active` | 16 | Pin gewählt oder beim Ziehen eingerastet |
+| `pin-hit` | 44 | Trefferdurchmesser eines Pins, am Bildschirm |
+| `pin-pitch` | 48 | Abstand der Pins einer Bausteinseite (3 Rasterpunkte) |
+| `part-width` | 112 | Mindestbreite eines Bausteins |
+| `part-gap` | 64 | Mindestabstand automatisch gesetzter Bausteine |
+| `io-size` | 44 | Blase für Eingang und Ausgang des Rahmens |
+| `io-stub` | 48 | Abstand von der Blase zu ihrem Anschlusspunkt |
+| `wire-hit` | 24 | Trefferbreite eines Drahts, am Bildschirm |
+| `snap-radius` | 32 | Umkreis, in dem ein Pin beim Ziehen einrastet, am Bildschirm |
+| `drag-slop` | 8 | Bewegung, ab der ein Druck zum Ziehen wird |
+| `loupe-size` | 96 | Durchmesser der Lupe |
+| `loupe-zoom` | 1,75 | Vergrößerung der Lupe |
+| `loupe-offset` | 72 | Abstand der Lupenmitte über dem Finger |
+| `edge-pan` | 40 | Randzone, in der die Fläche beim Ziehen mitrollt |
+| `edge-pan-speed` | 600 pt/s | höchste Rollgeschwindigkeit |
+| `zoom-min` / `zoom-max` | 0,5 / 2,0 | Zoombereich |
+| `zoom-edit-min` | 0,75 | darunter nehmen Pins keine Taps an; ein Tipp zoomt auf 1,0 |
+| `long-press` | 500 ms | langer Druck |
+| `double-tap` | 300 ms | Fenster für Doppeltippen |
+| `pulse` | 600 ms | Impuls eines kurz getippten Eingangs (= `motion.signal-max`) |
+
 ## Haptik
 
 Über `platform.haptic(kind)` (A1), zentral zugeordnet in `web/src/shell/feedback.ts` (B2). Einstellung „Haptik“ schaltet alles ab.
 
 | Ereignis | Haptik |
 |---|---|
-| Taste der Tastaturzeile, Pin umschalten, Segment wechseln | `selection` |
+| Taste der Tastaturzeile, Eingang feststellen oder lösen, Pin rastet beim Ziehen ein, Segment wechseln | `selection` |
+| Eingänge lösen | `light` |
 | Bauteil eingesetzt, Draht verbunden, Blattstufe rastet ein | `light` |
 | Draht federt zurück (Breiten passen nicht) | `warning` |
 | Übersetzungsfehler nach ▶ | `error` |

@@ -44,9 +44,9 @@ K2 und K7 berühren getrennte Dateien. K3 und K5 teilen nur `web/src/mobil/nav/`
 
 ## K0 Token und Theme
 
-**Ziel.** Die Farben, Schriften, Abstände, Radien und Bewegungen aus [tokens.json](tokens.json) stehen als CSS-Variablen bereit, in Hell und Dunkel, und folgen der Einstellung „Darstellung: Auto | Hell | Dunkel“. Die neue Oberfläche nutzt nur diese Variablen.
+**Ziel.** Die Farben, Schriften, Abstände, Radien und Bewegungen aus [tokens.json](tokens.json) stehen als CSS-Variablen bereit, in Hell und Dunkel, und folgen der Einstellung „Darstellung: Auto | Hell | Dunkel“. Die neue Oberfläche nutzt nur diese Variablen. Die Gruppe `touch` (Griffigkeit, [theme.md](theme.md) Abschnitt „Griffigkeit“) braucht der Code auch als Zahlen, für Trefferflächen, Fangradius und Zoomgrenzen im Schaltplan.
 
-**Dateien.** neu `web/src/mobil/theme/tokens.scss`, neu `web/src/mobil/theme/theme.ts` (liest die Einstellung, setzt `data-theme` am Wurzelelement), neu `web/src/mobil/theme/tokens.test.ts`.
+**Dateien.** neu `web/src/mobil/theme/tokens.scss`, neu `web/src/mobil/theme/theme.ts` (liest die Einstellung, setzt `data-theme` am Wurzelelement), neu `web/src/mobil/theme/touch.ts` (die Gruppe `touch` als Konstanten in pt), neu `web/src/mobil/theme/tokens.test.ts`.
 
 **Nicht-Ziele.** Keine Änderung an Pico-CSS oder den alten Seiten. Keine Webfonts: Schriften über `ui-serif` (New York), `system-ui` (SF Pro), `ui-monospace` (SF Mono).
 
@@ -58,7 +58,9 @@ K2 und K7 berühren getrennte Dateien. K3 und K5 teilen nur `web/src/mobil/nav/`
    Prüfung: `node docs/design/kontrast.mjs; echo $?` → `0`.
 3. „Bewegung reduzieren“ des Systems setzt alle Dauern aus `motion` außer `tap` auf 0.
    Prüfung: im selben Unit-Test, Testname beginnt mit `reduziert`; `grep -c "reduziert" "$TMPDIR/k0.log"` → mindestens `1`.
-4. Validierung grün. Prüfung: `npm run check` → exit 0, `npm test` → exit 0.
+4. Jeder Schlüssel der Gruppe `touch` aus `tokens.json` steht mit gleichem Wert in `touch.ts`; `pin-hit` und `target-min` sind mindestens 44.
+   Prüfung: im selben Unit-Test, Testname beginnt mit `touch`; `grep -c "touch" "$TMPDIR/k0.log"` → mindestens `1`.
+5. Validierung grün. Prüfung: `npm run check` → exit 0, `npm test` → exit 0.
 
 **Modell.** Haiku.
 
@@ -107,9 +109,9 @@ K2 und K7 berühren getrennte Dateien. K3 und K5 teilen nur `web/src/mobil/nav/`
 
 ## K3 Werkbank, Blatt und Testlauf
 
-**Ziel.** Die Werkbank aus [kapitel-1.md](kapitel-1.md) Abschnitt 2 und 3 für jede HDL-Datei aus Kapitel 1: Navigationsleiste mit Vollbild und Menü, Segment `Text | Schaltplan` (Schaltplan zeigt bis K4 einen Hinweis), Blatt mit drei Stufen (96 pt, 46 %, groß) und Reitern Auftrag / Test / Pins, Statuszeile, Testlauf mit Zeilen-Staffelung, erste Abweichung mit Soll und Ist, Fehlerzeile mit Randnotiz, Pins mit Auswertung nach jeder Änderung, Fokus-Modus mit Kapsel. Datenquelle ist `chip.store.ts`; der Lauf meldet wie heute `testRun` an den Fortschritts-Store.
+**Ziel.** Die Werkbank aus [kapitel-1.md](kapitel-1.md) Abschnitt 2 und 3 für jede HDL-Datei aus Kapitel 1: Navigationsleiste mit Vollbild und Menü, Segment `Text | Schaltplan` (Schaltplan zeigt bis K4 einen Hinweis), Blatt mit drei Stufen (96 pt, 46 %, groß) und Reitern Auftrag / Test / Pins, Statuszeile, Testlauf mit Zeilen-Staffelung, erste Abweichung mit Soll und Ist, Fehlerzeile mit Randnotiz, Pins mit Auswertung nach jeder Änderung, Fokus-Modus mit Kapsel. Eingänge sind Taster mit Feststellen (kapitel-1.md Abschnitt 2.5): Halten ergibt 1, kurz Tippen einen Impuls von 600 ms (`touch.pulse`), Doppeltippen stellt fest, „↺ Eingänge lösen“ setzt alle auf 0. Ein Tipp auf eine Testzeile stellt deren 1-Eingänge fest; ein Testlauf ändert die Eingänge nicht. Festgestellte Eingänge stehen im Feld `fest` von `/layouts/01/<Chip>.json` und gelten in Pins und Schaltplan gleich. Datenquelle ist `chip.store.ts`; der Lauf meldet wie heute `testRun` an den Fortschritts-Store.
 
-**Dateien.** neu `web/src/mobil/werkbank/` (`werkbank.tsx`, `blatt.tsx`, `auftrag.tsx`, `testansicht.tsx`, `pins.tsx`, `fokus.tsx`), neu `web/src/mobil/werkbank/fehlertexte.ts` (deutsche Fassung der Meldungen aus `simulator/src/chip/builder.ts`, Tabelle in kapitel-1.md Abschnitt 4), neu `e2e/tests/mobile/werkbank.spec.ts`.
+**Dateien.** neu `web/src/mobil/werkbank/` (`werkbank.tsx`, `blatt.tsx`, `auftrag.tsx`, `testansicht.tsx`, `pins.tsx`, `fokus.tsx`), neu `web/src/mobil/werkbank/eingaenge.ts` und `.test.ts` (reines Modell der Eingänge: drücken, loslassen, Impuls, feststellen, lösen; liest und schreibt das Feld `fest`), neu `web/src/mobil/werkbank/fehlertexte.ts` (deutsche Fassung der Meldungen aus `simulator/src/chip/builder.ts`, Tabelle in kapitel-1.md Abschnitt 4), neu `e2e/tests/mobile/werkbank.spec.ts`.
 
 **Nicht-Ziele.** Schaltplan-Editor (K4), Abschluss-Moment (K6). Keine Änderung am Simulator. Kein Eval-Knopf, kein Takt (Kapitel 3).
 
@@ -119,44 +121,50 @@ K2 und K7 berühren getrennte Dateien. K3 und K5 teilen nur `web/src/mobil/nav/`
    Prüfung: `npm test -w e2e -- --project=iphone15 --grep "Werkbank erste Abweichung" > "$TMPDIR/k3.log" 2>&1; echo $?` → `0`.
 2. Ohne `;` am Zeilenende: die Randnotiz steht an Zeile 14, das Gutter markiert 14, der Test läuft nicht.
    Prüfung: `npm test -w e2e -- --project=iphone15 --grep "Werkbank Syntaxfehler"` → exit 0.
-3. Im Reiter „Pins“ ändert ein Schalter `a` den Ausgang ohne weiteren Knopfdruck.
+3. Im Reiter „Pins“ ändert Halten von `a` den Ausgang ohne weiteren Knopfdruck; nach dem Loslassen gilt wieder 0. Doppeltippen auf `a` hält 1 mit doppeltem Rand und Schloss, „↺ Eingänge lösen 1“ erscheint und setzt `a` zurück.
    Prüfung: `npm test -w e2e -- --project=iphone15 --grep "Werkbank Pins"` → exit 0.
-4. Jede Meldung aus `builder.ts`, die Kapitel 1 erreichen kann, hat eine deutsche Fassung; ein unbekannter Text fällt auf das Original zurück.
+4. Eingangsmodell mit festen Zeiten: Loslassen unter 300 ms (`touch.double-tap`) gibt einen Impuls von 600 ms; zwei Tipps innerhalb 300 ms stellen fest oder lösen; Halten ist 1, solange gedrückt; `fest` überlebt Speichern und Laden; ein Testlauf lässt das Modell unverändert; der Tipp auf eine Testzeile stellt genau deren 1-Eingänge fest.
+   Prüfung: `npm test -w web -- eingaenge` → exit 0.
+5. Jede Meldung aus `builder.ts`, die Kapitel 1 erreichen kann, hat eine deutsche Fassung; ein unbekannter Text fällt auf das Original zurück.
    Prüfung: `npm test -w web -- fehlertexte` → exit 0.
-5. Der Auftrag zeigt Spezifikation und Wahrheitstabelle aus `projects/`, nie Inhalte einer Lösung.
+6. Der Auftrag zeigt Spezifikation und Wahrheitstabelle aus `projects/`, nie Inhalte einer Lösung.
    Prüfung: `grep -rn "PARTS" web/src/mobil/werkbank/auftrag.tsx | wc -l` → `0`.
-6. Validierung grün. Prüfung: `npm run check` → exit 0, `npm test` → exit 0.
+7. Validierung grün. Prüfung: `npm run check` → exit 0, `npm test` → exit 0.
 
 **Modell.** Sonnet.
 
 ## K4 Schaltplan-Editor
 
-**Ziel.** Der Schaltplan aus [kapitel-1.md](kapitel-1.md) Abschnitt 2.4: Der Text ist die einzige Quelle; der Schaltplan liest ihn, zeigt Bausteine, Pins, Drähte und laufende Signale (70 ms je Stufe, höchstens 600 ms) und schreibt jede Änderung als Text zurück, mit gemeinsamer Rückgängig-Historie. Verbinden nur durch Antippen von Quelle und Ziel; ein neuer Draht von Bauteil zu Bauteil fragt nach einem Namen (leer ergibt `w1`, `w2`, …). Bei Syntaxfehlern ist der Schaltplan gesperrt und grau, mit „Zum Fehler“.
+**Ziel.** Der Schaltplan aus [kapitel-1.md](kapitel-1.md) Abschnitt 2.4: Der Text ist die einzige Quelle; der Schaltplan liest ihn, zeigt Bausteine, Pins, Drähte und laufende Signale (70 ms je Stufe, höchstens 600 ms) und schreibt jede Änderung als Text zurück, mit gemeinsamer Rückgängig-Historie. Verbinden durch Ziehen von Quelle zu Ziel (mit Lupe, Fangradius 32 pt und Rollen am Rand) oder durch Antippen von Quelle und Ziel; ein neues Ziel für einen schon belegten Ausgang ersetzt dessen alten Draht. Alle Maße kommen aus `touch.ts` (K0): Pins in 48 pt Abstand, Trefferfläche 44 pt auf dem Bildschirm bei jedem Zoom, der nächste Pin gewinnt; unter 75 % (`zoom-edit-min`) zoomt ein Tipp auf einen Baustein auf 100 %, statt einen Pin zu wählen. Die Eingänge des Chips sind dieselben Taster wie im Reiter „Pins“ (`eingaenge.ts` aus K3) und reagieren bei jedem Zoom. Ein neuer Draht von Bauteil zu Bauteil fragt nach einem Namen (leer ergibt `w1`, `w2`, …). Bei Syntaxfehlern ist der Schaltplan gesperrt und grau, mit „Zum Fehler“.
 
-**Dateien.** neu `web/src/mobil/werkbank/schaltplan/` (`modell.ts`, `layout.ts`, `schaltplan.tsx`, `gesten.ts`, Tests), neu `e2e/tests/mobile/schaltplan.spec.ts`.
+**Dateien.** neu `web/src/mobil/werkbank/schaltplan/` (`modell.ts`, `layout.ts`, `schaltplan.tsx`, `gesten.ts`, `lupe.tsx`, Tests), neu `e2e/tests/mobile/schaltplan.spec.ts`.
 
 - **Nachsichtiges Einlesen:** Die Grammatik verlangt rechts von `=` einen Namen (`simulator/src/languages/grammars/hdl.ohm:18`). `modell.ts` ersetzt vor dem Parsen leere rechte Seiten durch einen reservierten Platzhalter, parst mit dem vorhandenen Parser und markiert diese Pins als leer. Der Simulator bleibt unverändert.
-- **Lage der Bausteine:** `/layouts/01/<Chip>.json` im IDE-Dateisystem, nicht unter `/projects`. Fehlt die Datei, schichtet `layout.ts` von links nach rechts. Der Spiegel (A4) nimmt sie nicht mit; geht sie verloren, entsteht die Schichtung neu.
+- **Lage der Bausteine:** `/layouts/01/<Chip>.json` im IDE-Dateisystem, nicht unter `/projects`. Das Feld `fest` darin legt K3 an; K4 ergänzt die Lagen und lässt `fest` unberührt. Fehlt die Datei, schichtet `layout.ts` von links nach rechts. Der Spiegel (A4) nimmt sie nicht mit; geht sie verloren, entsteht die Schichtung neu.
 
 **Nicht-Ziele.** Busse und Teilbusse grafisch bearbeiten (Kapitel 1 ab Not16: Anzeige als dicke Linie, Bearbeitung im Text). Automatisches Anordnen nach dem ersten Platzieren.
 
 **Abnahmekriterien.**
 
-1. Lernschutz: Kein Code-Pfad legt einen Draht ohne zwei Taps an. Unit-Tests: Bauteil hinzufügen ergibt nur leere Pins; Verschieben und Einpassen ändern den Text nicht; Duplizieren ergibt leere Pins.
+1. Lernschutz: Kein Code-Pfad legt einen Draht an, ohne dass eine Geste Quelle und Ziel nennt (Ziehen von einem zum anderen oder zwei Taps). Loslassen ohne Ziel im Fangradius ändert den Text nicht. Unit-Tests: Bauteil hinzufügen ergibt nur leere Pins; Verschieben und Einpassen ändern den Text nicht; Duplizieren ergibt leere Pins.
    Prüfung: `npm test -w web -- schaltplan > "$TMPDIR/k4.log" 2>&1; echo $?` → `0`.
 2. Hin und zurück: Text → Modell → Text ist für die Vorlage, eine leere Signatur und eine vollständige Datei mit drei Bausteinen zeichengleich in den `PARTS`.
    Prüfung: im selben Lauf, Testnamen beginnen mit `Rundweg`; `grep -c "Rundweg" "$TMPDIR/k4.log"` → mindestens `3`.
 3. Eine Verbindung, die eine Schleife bildet, wird abgelehnt und ändert den Text nicht.
    Prüfung: im selben Lauf, Testname `Schleife`.
-4. Am iPhone 15: In der Xor-Vorlage im Schaltplan ein Nand hinzufügen, `a` → `Nand.a`, `b` → `Nand.b`, `Nand.out` → `out` tippen → der Text enthält `Nand(a=a, b=b, out=out);`.
+4. Griffigkeit, Unit-Tests in `gesten.ts`: Der Trefferradius auf dem Bildschirm ist bei jedem Zoom von 0,5 bis 2 mindestens 22 pt; liegen zwei Pins im Radius, gewinnt der nähere Mittelpunkt; unter `zoom-edit-min` liefert ein Tipp auf einen Pin „Zoom auf 100 %“ und keine Auswahl; der Fang greift innerhalb 32 pt und nicht darüber.
+   Prüfung: im selben Lauf, Testnamen beginnen mit `Griff`; `grep -c "Griff" "$TMPDIR/k4.log"` → mindestens `4`.
+5. Ersetzen: Ein zweiter Draht auf den schon belegten Ausgang `out` entfernt die alte Zuweisung, sodass `out` genau einmal rechts von `=` steht.
+   Prüfung: im selben Lauf, Testname `Ersetzen`.
+6. Am iPhone 15: In der Xor-Vorlage im Schaltplan ein Nand hinzufügen, `a` → `Nand.a` und `b` → `Nand.b` tippen, `Nand.out` → `out` ziehen → der Text enthält `Nand(a=a, b=b, out=out);`.
    Prüfung: `npm test -w e2e -- --project=iphone15 --grep "Schaltplan verbinden"` → exit 0.
-5. Validierung grün. Prüfung: `npm run check` → exit 0, `npm test` → exit 0.
+7. Validierung grün. Prüfung: `npm run check` → exit 0, `npm test` → exit 0.
 
-**Modell.** Sonnet. Die Gesten (Ziehen, Zoomen, langer Druck) gehören in die Sichtprüfung im Simulator.
+**Modell.** Sonnet. Die Gesten (Ziehen mit Lupe, Rollen am Rand, Zoomen, langer Druck, zwei Daumen auf zwei Eingängen) gehören in die Sichtprüfung im Simulator; der Prototyp zeigt das Soll.
 
 ## K5 Platine, Bauplan und Ich
 
-**Ziel.** Bauplan mit 12 Schichten und Nand als Grundstein, Werkzeugkasten zu den alten Werkzeugseiten; Platine für Kapitel 1 mit Gruppen, Chip-Zuständen (offen, rot, grün, als Nächstes), Weiter-Karte, Hinweiskarten „Erster Start“, „Willkommen zurück“ und „Kapitel komplett“; Tab „Ich“ mit Serie, Wochenpunkten, Abzeichen und Einstellungen ([kapitel-1.md](kapitel-1.md) Abschnitt 1, [informationsarchitektur.md](informationsarchitektur.md)). Alle Zahlen kommen aus `progress.store.ts` und `progress.badges.ts`.
+**Ziel.** Bauplan mit 12 Schichten in Kursreihenfolge, oben Nand als Grundstein (00), darunter 01 bis 12; das aktuelle Kapitel rollt in die obere Hälfte. Dieselbe Reihenfolge gilt überall, wo Kapitel aufgelistet sind (Lernen, Abzeichen). Dazu Werkzeugkasten zu den alten Werkzeugseiten; Platine für Kapitel 1 mit Nand als erster Zeile, darunter die Gruppen in der Reihenfolge von `CHIP_PROJECTS["01"]`, dazu Chip-Zuständen (offen, rot, grün, als Nächstes), Weiter-Karte, Hinweiskarten „Erster Start“, „Willkommen zurück“ und „Kapitel komplett“; Tab „Ich“ mit Serie, Wochenpunkten, Abzeichen und Einstellungen ([kapitel-1.md](kapitel-1.md) Abschnitt 1, [informationsarchitektur.md](informationsarchitektur.md)). Alle Zahlen kommen aus `progress.store.ts` und `progress.badges.ts`.
 
 **Dateien.** neu `web/src/mobil/bauplan/`, neu `web/src/mobil/platine/`, neu `web/src/mobil/ich/`, `web/src/shell/settings.tsx` (Einstellungen wandern nach „Ich“; Sicherung und Spiegel aus A4 bleiben dort erreichbar), neu `e2e/tests/mobile/platine.spec.ts`.
 
@@ -172,7 +180,9 @@ K2 und K7 berühren getrennte Dateien. K3 und K5 teilen nur `web/src/mobil/nav/`
    Prüfung: `npm test -w web -- willkommen` → exit 0.
 4. Jeder Baustein der Platine hat ein Zugänglichkeitslabel mit Name und Zustand.
    Prüfung: im Test aus Kriterium 1, `getByRole("button", { name: /Not, fertig/ })`.
-5. Validierung grün. Prüfung: `npm run check` → exit 0, `npm test` → exit 0.
+5. Reihenfolge: Der Bauplan listet `00` (Nand) und dann `01` bis `12` von oben nach unten; die Platine zeigt Nand vor der ersten Gruppe, die Chips in der Reihenfolge von `CHIP_PROJECTS["01"]`. Unit-Test auf die Listen, die beide Ansichten rendern.
+   Prüfung: `npm test -w web -- reihenfolge` → exit 0.
+6. Validierung grün. Prüfung: `npm run check` → exit 0, `npm test` → exit 0.
 
 **Modell.** Sonnet.
 

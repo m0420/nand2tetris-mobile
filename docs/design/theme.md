@@ -89,7 +89,7 @@ Grundsatz: Bewegung zeigt Ursache und Wirkung, startet aus einem sichtbaren Zust
 | `ui` | 220 ms | Segmentwechsel, Randnotiz, Menüs |
 | `sheet` | 380 ms | Blattstufen (in der App: Feder, Dämpfung 1) |
 | `row-write` | 60 ms je Zeile | Wahrheitstabelle schreibt sich (Maske von links nach rechts) |
-| `row-stagger` | 30 ms, höchstens 1,5 s | Testzeilen werden grün |
+| `row-stagger` | 120 ms je Zeile bis 8 Zeilen, darüber 30 ms; höchstens 1,5 s | Testzeilen werden nacheinander geprüft und grün |
 | `signal-step` | 70 ms je Schaltplan-Stufe, höchstens 600 ms | Signal läuft durch die Drähte |
 | `stamp` | 500 ms | Chip wird gestempelt (1,08 → 1,0, Tinte füllt von unten) |
 | `celebrate` | 900 ms | Tintenlinien des Abschluss-Moments, Busleitung bei Kapitelende |

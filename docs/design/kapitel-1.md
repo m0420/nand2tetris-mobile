@@ -73,7 +73,7 @@ Vollbild, keine Tab-Leiste.
 │     ┌──────────┬──────────┐     │
 │     │   Text   │  Grafik  │     │  32  Segment
 │     └──────────┴──────────┘     │
-│  1 ▸ Kommentar der Vorlage      │  eingeklappt
+│ 1–8 ▸ Kopfkommentar: Exclusive… │  eingeklappt
 │  9  CHIP Xor {                  │
 │ 10      IN a, b;                │
 │ 11      OUT out;                │
@@ -118,9 +118,9 @@ Statuszeile in Stufe „klein“:
 ### 2.1 Text-Editor
 
 - CodeMirror 6, SF Mono 16 pt, Zeilenhöhe 24 pt, Zeilennummern in ink-3 (13 pt). Kein Zeilenumbruch, waagrechtes Scrollen im Editor.
-- **Kommentar der Vorlage** wird beim ersten Öffnen eingeklappt zu einer Zeile „▸ Kommentar der Vorlage (6 Zeilen)“. Antippen klappt auf. Der Inhalt steht ohnehin im Auftrag.
+- **Kopfkommentar der Vorlage** (Zeilen 1–8) wird beim ersten Öffnen eingeklappt zu einer Zeile „1–8 ▸ Kopfkommentar: Exclusive-or gate“ (Text aus der ersten Beschreibungszeile). Antippen klappt auf. Der Inhalt steht ohnehin im Auftrag. Die Zeilennummern zählen weiter ab 9, damit sie mit Fehlermeldungen und der Datei übereinstimmen.
 - **Syntaxfarben** (Lehrbuch-Satz): Schlüsselwörter `CHIP IN OUT PARTS` in Tinte halbfett; Bauteilnamen in Blau; Pins und Drähte in Tinte; Zahlen und Bereiche `[0..7]` in Gold; Kommentare in New York kursiv, ink-3; `true`/`false` in Gold.
-- **Leerer `PARTS:`-Teil:** Platzhalter in ink-3 kursiv „Tippe „Bauteil +“ oder schreibe ein Bauteil.“ Er ist Dekoration, kein Text in der Datei.
+- **Platzhalterzeile der Vorlage:** `//// Replace this comment with your code.` steht wirklich in der Datei und bleibt unverändert sichtbar (als Kommentar gesetzt). Das erste Bauteil aus „Bauteil +“ ersetzt genau diese Zeile; danach fügt „Bauteil +“ unter der Cursorzeile ein. Die App schreibt sonst nie in die Vorlage.
 - **Klammerpaare** werden beim Tippen geschlossen (`(` → `()`), das passende Gegenstück ist unterlegt.
 - **Einrückung** folgt automatisch nach Zeilenumbruch.
 - **Zeilennummer antippen** wählt die Zeile; **langer Druck auf die Zeilennummer** öffnet das Zeilenmenü: Auskommentieren · Duplizieren · Nach oben · Nach unten · Einrücken · Ausrücken · Zeile löschen. Die Zeile lässt sich nach dem langen Druck auch ziehen.
@@ -142,7 +142,7 @@ Sitzt direkt über der iOS-Tastatur, 48 pt hoch, Papier mit Haarlinie oben. Die 
 - **Mitte, wischbar**, Tasten 40 × 44:
   1. Zeichen: `( )` (fügt das Paar ein, Cursor dazwischen), `=`, `,`, `;`, `[ ]` (Paar), `..`, `{ }`.
   2. Trennstrich, dann **Namen**: die Pins der eigenen Schnittstelle (`a`, `b`, `out` aus `IN`/`OUT` der eigenen Datei), danach die eigenen inneren Drahtnamen in der Reihenfolge ihres ersten Auftretens im Text. Dazu `true`, `false`.
-  3. Trennstrich, dann **↶ Rückgängig**, **↷ Wiederholen**, **⇥ Einrücken**.
+  3. Trennstrich, dann **↶ Rückgängig**, **↷ Wiederholen**, **⇥ Einrücken** (langer Druck: Ausrücken).
 - **Rechts fest: „⌄“** schließt die Tastatur. Langer Druck auf „⌄“ testet sofort (▶) und schließt dabei die Tastatur; das zeigt ein kleiner ▶-Punkt auf der Taste. Zusätzlich steht ▶ als eigene Taste am Ende der Mitte.
 - **Lernschutz:** Die Namensliste ist eine Schreibhilfe. Sie hängt nicht davon ab, wo der Cursor steht, ist nie nach Passung sortiert und fügt nur ein, was man antippt. Pins von Bauteilen (linke Seite von `=`) kommen nur über „Bauteil +“.
 - **Anpassen:** Ich › Einstellungen › Editor › Tastaturzeile: Reihenfolge der Zeichen ändern, Namen ein- oder ausblenden.
@@ -278,7 +278,7 @@ Dieselbe Datei als Schaltplan. Der HDL-Text bleibt die Wahrheit: Die Grafik lies
 | Zustand | Editor | Blatt | Haptik | Bewegung |
 |---|---|---|---|---|
 | noch nie getestet | normal | klein: „Noch nicht getestet“ | – | – |
-| läuft | bleibt bearbeitbar; ein neuer Lauf bricht den alten ab | mittel, Reiter Test, Zeilen schreiben sich | – | Zeilen erscheinen, 30 ms Abstand |
+| läuft | bleibt bearbeitbar; ein neuer Lauf bricht den alten ab | mittel, Reiter Test, Zeilen schreiben sich | – | Zeilen erscheinen, 120 ms Abstand |
 | Übersetzungsfehler | Randnotiz an der Zeile | klein: Fehlertext + „Hinspringen“ | `error` | Randnotiz gleitet von rechts ein (180 ms) |
 | rot | – | mittel, Test, erste abweichende Zeile im Blick | `warning` | Tabelle rollt zur Zeile, Marker zieht sich über die Zeile (240 ms) |
 | grün, nicht zum ersten Mal | – | mittel, alle Zeilen gestaffelt grün | `success` | Haken zeichnen sich nacheinander |

@@ -19,6 +19,8 @@ const VERSION_FILE = `${ROOT}/.version`;
 // Versions that lost against another one are kept here: outside of ROOT, so
 // they are never restored, and not hidden, so the Files app shows them.
 const CONFLICTS = "/konflikte";
+// Copies made before the app replaces its files on purpose.
+const BACKUPS = "/sicherungen";
 // Storage key prefix holding when a file changed that the mirror doesn't have yet.
 const CHANGED = "mirror:";
 const DEBOUNCE_MS = 500;
@@ -34,6 +36,11 @@ export async function listFiles(
     else files.push(path);
   }
   return files;
+}
+
+// The current time as a folder name.
+function timestamp() {
+  return new Date().toISOString().replace(/[:.]/g, "-");
 }
 
 /**
@@ -115,6 +122,18 @@ export class MirrorFileSystemAdapter extends RecordFileSystemAdapter {
     delete this.storage[CHANGED + path];
   }
 
+  /**
+   * Copies the app's files aside in `target`, before they are replaced on
+   * purpose. Rejects if that fails.
+   */
+  async backup(): Promise<void> {
+    const folder = `${BACKUPS}/${timestamp()}`;
+    for (const path of await listFiles(this, ROOT)) {
+      if (path.includes("/.")) continue;
+      await this.target.writeFile(`${folder}${path}`, this.storage[path]);
+    }
+  }
+
   private async restore(): Promise<void> {
     const local = await listFiles(this, ROOT);
     this.localAtStart = new Set(local);
@@ -170,8 +189,7 @@ export class MirrorFileSystemAdapter extends RecordFileSystemAdapter {
   }
 
   private async keep(path: string, content: string): Promise<void> {
-    const time = new Date().toISOString().replace(/[:.]/g, "-");
-    await this.target.writeFile(`${CONFLICTS}/${time}${path}`, content);
+    await this.target.writeFile(`${CONFLICTS}/${timestamp()}${path}`, content);
   }
 
   private isBlocked(path: string): boolean {

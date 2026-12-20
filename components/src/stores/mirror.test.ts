@@ -409,4 +409,27 @@ describe("file mirror", () => {
 
     expect(target.files["/projects/.version"]).toBe("13");
   });
+
+  it("backs up the app's files, including unmirrored changes", async () => {
+    const target = new Target();
+    const mirror = await open(target, {});
+    await mirror.writeFile(AND, "and");
+    await mirror.writeFile(DEEP, "main");
+
+    await mirror.backup();
+
+    const backups = Object.entries(target.files)
+      .filter(([path]) => path.startsWith("/sicherungen/"))
+      .map(([path, content]) => [
+        path.replace(/^\/sicherungen\/[^/]+/, ""),
+        content,
+      ]);
+    expect(backups).toEqual([
+      [AND, "and"],
+      [DEEP, "main"],
+    ]);
+
+    target.full = true;
+    await expect(mirror.backup()).rejects.toThrow("disk full");
+  });
 });

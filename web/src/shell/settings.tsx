@@ -27,6 +27,7 @@ export const Settings = () => {
     permissionPrompt,
     requestPermission,
     loadFs,
+    backupFiles,
   } = useContext(BaseContext);
   const { settings, monaco, theme, setTheme } = useContext(AppContext);
 
@@ -83,6 +84,7 @@ export const Settings = () => {
 
   const resetWarning = useDialog();
   const resetConfirm = useDialog();
+  const [backupFailed, setBackupFailed] = useState(false);
 
   const resetFiles = async () => {
     const version = getVersion();
@@ -140,10 +142,25 @@ export const Settings = () => {
               'The "reset browser storage files" results in erasing all the project files stored in the browser memory (but not on your PC), replacing them with a fresh set of skeletal files. You may want to back-up your edited project files before resetting.'
             }
           </div>
+          {backupFailed && (
+            <p role="alert">
+              <Trans>
+                Your files could not be backed up, so nothing was reset.
+              </Trans>
+            </p>
+          )}
           <div className="dialog-actions">
             <button
               className="dialog-button"
               onClick={async () => {
+                setBackupFailed(false);
+                try {
+                  await backupFiles();
+                } catch (e) {
+                  console.error("Failed to back up the files", e);
+                  setBackupFailed(true);
+                  return;
+                }
                 await resetFiles();
                 resetWarning.close();
                 resetConfirm.open();
@@ -154,6 +171,7 @@ export const Settings = () => {
             <button
               className="dialog-button"
               onClick={() => {
+                setBackupFailed(false);
                 resetWarning.close();
               }}
             >

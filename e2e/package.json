@@ -12,6 +12,7 @@
   "scripts": {
     "check": "tsc --noEmit",
     "flakes": "playwright test --repeat-each 10",
+    "leistung": "N2T_LEISTUNG=1 playwright test",
     "test": "playwright test",
     "test:ui": "playwright test --ui"
   },

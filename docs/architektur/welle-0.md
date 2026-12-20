@@ -329,5 +329,5 @@ Diese Kriterien kommen zu denen aus `umsetzung.md` hinzu. Für jede K-Aufgabe, d
 1. **Token-Lücken (Designer-Session).** Die Werte aus framework.md 4.2 gehören in `tokens.json`. Bis dahin liegen sie in `tokens.ergaenzung.json`.
 2. **`row-stagger` (Designer-Session).** 30 ms in `tokens.json`, 120 ms bis 8 Zeilen in `theme.md` und K6. Vorschlag: `row-stagger` 120, `row-stagger-lang` 30, `row-stagger-max` 1500.
 3. **AX-Layouts (Designer-Session).** Bis AX5 braucht es Vorgaben für Platine, Werkbank-Blatt, Schaltplan und Tastaturzeile. Dürfen Leisten bei 1,35 × aufhören zu wachsen (wie iOS)?
-4. **Katalog im iOS-Build.** Annahme: nein, nur Dev-Server und Web-Build. Soll er in der App erreichbar sein (zum Beispiel versteckt unter „Ich“), entfällt W0-6 Kriterium 6.
+4. **Katalog im iOS-Build.** Entschieden 2026-12-20: nur im Dev-Server, nicht in der App. W0-6 Kriterium 6 bleibt.
 5. **`vmThreads` für `web`-Tests.** Würde die 53–60 % jsdom-Aufbau teilen. Nicht nötig für die Budgets; eine eigene kleine Aufgabe, wenn die Tests langsamer werden.

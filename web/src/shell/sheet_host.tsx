@@ -5,10 +5,10 @@ import { Blatt } from "../mobil/ebenen/blatt";
 import "../mobil/theme/tokens.gen.css";
 import { signal } from "./feedback";
 
-function EbenenSheet({ title, onClose, children }: SheetProps) {
+function EbenenSheet({ title, modal, onClose, children }: SheetProps) {
   const id = useId();
   return (
-    <Blatt id={id} titel={title} offen onSchliessen={onClose}>
+    <Blatt id={id} titel={title} modal={modal} offen onSchliessen={onClose}>
       {children}
     </Blatt>
   );

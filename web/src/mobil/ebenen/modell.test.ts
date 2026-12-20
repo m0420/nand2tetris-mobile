@@ -14,6 +14,7 @@ const eintrag = (id: string, teile: Partial<Eintrag> = {}): Eintrag => ({
   art: "modal",
   ausloeser: null,
   erlaubtDarueber: false,
+  sperrt: true,
   dauerhaft: false,
   ...teile,
 });
@@ -31,7 +32,13 @@ const schliesse = (id: string): EbenenAktion => ({
   grund: "knopf",
 });
 const ids = (z: EbenenZustand) => z.stapel.map((e) => e.id);
-const dauerhaft = { art: "blatt", dauerhaft: true, stufe: "klein" } as const;
+const dauerhaft = {
+  art: "blatt",
+  sperrt: false,
+  dauerhaft: true,
+  stufe: "klein",
+} as const;
+const frei = { art: "blatt", sperrt: false } as const;
 
 describe("Ebenen-Reducer", () => {
   it("öffnet dieselbe id nur einmal", () => {
@@ -75,6 +82,26 @@ describe("Ebenen-Reducer", () => {
     expect(ebenenReducer(nur, schliesse("werkbank"))).toBe(nur);
     // Ein Modal darüber ersetzt es nicht.
     expect(ids(ebenenReducer(nur, oeffne("a")))).toEqual(["werkbank", "a"]);
+  });
+
+  it("sperrt mit einem nicht-modalen Blatt nichts und lässt Zurück durch", () => {
+    const z = nach(oeffne("tasten", frei));
+    expect(hatModal(z)).toBe(false);
+    expect(ebenenReducer(z, { art: "zurueck" })).toBe(z);
+    expect(ids(ebenenReducer(z, { art: "alleSchliessen" }))).toEqual([]);
+    expect(ids(ebenenReducer(z, schliesse("tasten")))).toEqual([]);
+  });
+
+  it("legt ein Modal über das nicht-modale Blatt, das auch allein gehen kann", () => {
+    const z = nach(oeffne("tasten", frei), oeffne("wort"));
+    expect(ids(z)).toEqual(["tasten", "wort"]);
+    expect(hatModal(z)).toBe(true);
+    expect(ids(ebenenReducer(z, { art: "zurueck" }))).toEqual(["tasten"]);
+    expect(ids(ebenenReducer(z, schliesse("tasten")))).toEqual(["wort"]);
+  });
+
+  it("ersetzt ein nicht-modales Blatt durch ein neues", () => {
+    expect(ids(nach(oeffne("a", frei), oeffne("b", frei)))).toEqual(["b"]);
   });
 
   it("nimmt das dauerhafte Blatt nur mit seinem Besitzer weg, ohne Modale", () => {
@@ -178,6 +205,7 @@ describe("Zufall", () => {
               : {
                   art: aus(["blatt", "modal"] as const),
                   erlaubtDarueber: rnd() < 0.4,
+                  sperrt: rnd() < 0.7,
                 },
           );
         case "schliessen":
@@ -210,18 +238,17 @@ describe("Zufall", () => {
         expect(z.stapel.slice(z.stapel.length - modale.length), wo).toEqual(
           modale,
         );
-        // Unter dem obersten liegt nur, was ein weiteres erlaubt.
+        // Unter dem obersten liegt nur, was nicht sperrt oder ein weiteres
+        // erlaubt.
         expect(
-          modale.slice(0, -1).every((e) => e.erlaubtDarueber),
+          modale.slice(0, -1).every((e) => e.erlaubtDarueber || !e.sperrt),
           wo,
         ).toBe(true);
         if (a.art === "zurueck") {
-          // Zurück nimmt von oben, der Rest bleibt in seiner Reihenfolge.
+          // Zurück nimmt das oberste Modal samt dem, was darüber liegt.
+          const oben = vorher.stapel.map((e) => e.sperrt).lastIndexOf(true);
           expect(ids(z), wo).toEqual(
-            ids(vorher).slice(
-              0,
-              vorher.stapel.length - (hatModal(vorher) ? 1 : 0),
-            ),
+            ids(vorher).slice(0, oben < 0 ? undefined : oben),
           );
         }
         tiefste = Math.max(tiefste, modale.length);

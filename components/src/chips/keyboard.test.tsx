@@ -59,7 +59,7 @@ describe("<Keyboard />", () => {
         fireEvent.pointerUp(button);
       }
     };
-    for (const layer of ["ABC", "123", "More"]) {
+    for (const layer of ["ABC", "123", "#+=", "More"]) {
       fireEvent.click(key(layer));
       pressAll();
     }

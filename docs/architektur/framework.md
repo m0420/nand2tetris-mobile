@@ -138,6 +138,8 @@ Nur diese Bausteine berühren Tokens. Jeder hat eine Datei `*.zustaende.tsx`, di
 
 **Schließen.** Abwärts-Wischen am Griff oder an der Kopfzeile (Gestenreducer, Abschnitt 8), Tipp auf die Abdeckung (Opazität 92 %), „Fertig“ bzw. „Abbrechen“, Zurück-Wischen vom linken Rand. Zurück schließt zuerst die oberste Ebene, erst dann den Bildschirm. Diese Reihenfolge sitzt in `nav/`, das vor `zurueck()` `ebenen.hatModal()` fragt.
 
+**Nicht-modales Blatt.** `<Blatt modal={false}>` ist ein Blatt, das die Seite nicht sperrt: kein `inert`, kein `aria-modal`, keine Abdeckung und keine Randzone. Es bleibt fest auf der niedrigen Höhe `--groesse-sheet-medium`, die Seite darüber bleibt bedienbar und läuft weiter. Ein Tipp daneben schließt es nicht; es geht nur über „Fertig“, Wischen nach unten am Griff oder an der Kopfzeile, oder wenn sein Besitzer verschwindet. Zurück gehört ihm nicht (`hatModal` ist falsch). Der Fokus geht wie beim Modal beim Öffnen hinein und beim Schließen an den Auslöser. Ein Modal legt sich darüber, ohne es zu ersetzen; ein weiteres nicht-modales Blatt ersetzt es. Erster Nutzer ist die Hack-Tastatur.
+
 **Komponenten in `components/`.** K7 baut die Hack-Tastatur als Blatt, aber `components/` darf `web/src/mobil/` nicht importieren (Paketreihenfolge). Deshalb liefert `components/` nur Inhalt und Zustand (Haltetasten, Abbildung `keyPressToHackCharacter`), und `web/` legt ihn in ein `Blatt`. Das ist ein Zusatzkriterium für K7 in [welle-0.md](welle-0.md).
 
 ## 6. Navigation (`nav/`)

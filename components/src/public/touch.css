@@ -10,6 +10,15 @@
   grid-template-columns: repeat(auto-fill, minmax(44px, 1fr));
 }
 
+/* The keyboard has to stay low. */
+.hack-keys {
+  margin-bottom: 4px;
+}
+
+.hack-keys:last-child {
+  margin-bottom: 0;
+}
+
 /* Two rows of eight, most significant bit first. */
 .bit-row {
   grid-template-columns: repeat(8, minmax(44px, 1fr));
@@ -58,9 +67,19 @@
   text-align: left;
 }
 
-/* Filled means on: a set bit, the shown layout. */
-.hack-keys button[aria-pressed="false"],
+/* Filled means set. */
 .bit-row button[aria-pressed="false"] {
   background: transparent;
   color: inherit;
+}
+
+/* The switches sit between the keys: outlined, the active one heavier. */
+.hack-keys button[aria-pressed] {
+  background: transparent;
+  color: inherit;
+}
+
+.hack-keys button[aria-pressed="true"] {
+  border-width: 3px;
+  font-weight: bold;
 }

@@ -14,7 +14,9 @@ export interface Eintrag {
   ausloeser: HTMLElement | null;
   /** Ein weiteres Modal oder Blatt darf sich darüber legen. */
   erlaubtDarueber: boolean;
-  /** Das Werkbank-Blatt: zählt nicht als Modal und wird nicht geschlossen. */
+  /** Modal: Solange es offen ist, sind Seite und Ebenen darunter gesperrt. */
+  sperrt: boolean;
+  /** Das Werkbank-Blatt: sperrt nicht und wird nicht geschlossen. */
   dauerhaft: boolean;
 }
 
@@ -44,21 +46,24 @@ export type EbenenAktion =
   | { art: "oeffnen"; eintrag: Eintrag | Toast }
   | { art: "schliessen"; id: string; grund: Grund }
   | { art: "stufe"; id: string; stufe: Stufe }
-  /** Zurück schließt die oberste Ebene. */
+  /** Zurück schließt das oberste Modal. */
   | { art: "zurueck" }
   | { art: "alleSchliessen" };
 
 export const LEER: EbenenZustand = { stapel: [], toast: null };
 
-/** Die oberste Ebene, die die Seite sperrt, falls es eine gibt. */
+/** Die oberste Ebene, die sich schließen lässt, falls es eine gibt. */
 export function oberstes(zustand: EbenenZustand): Eintrag | undefined {
   const oben = zustand.stapel.at(-1);
   return oben?.dauerhaft ? undefined : oben;
 }
 
-/** Ob Zurück erst einer Ebene gehört (nav/modell.ts fragt danach). */
+/**
+ * Ob eine Ebene die Seite sperrt. Dann gehört Zurück erst ihr (nav/modell.ts
+ * fragt danach).
+ */
 export function hatModal(zustand: EbenenZustand): boolean {
-  return oberstes(zustand) !== undefined;
+  return zustand.stapel.some((e) => e.sperrt);
 }
 
 function oeffnen(zustand: EbenenZustand, neu: Eintrag): EbenenZustand {
@@ -70,7 +75,12 @@ function oeffnen(zustand: EbenenZustand, neu: Eintrag): EbenenZustand {
     return { ...zustand, stapel: [...dauerhafte, neu, ...andere] };
   }
   const oben = oberstes(zustand);
-  if (oben === undefined || oben.erlaubtDarueber) {
+  // Ein Modal legt sich auch über ein nicht-modales Blatt, das offen bleibt.
+  if (
+    oben === undefined ||
+    oben.erlaubtDarueber ||
+    (neu.sperrt && !oben.sperrt)
+  ) {
     return { ...zustand, stapel: [...stapel, neu] };
   }
   // Ersetzen: Der Auslöser des neuen Eintrags steckt im alten oder liegt auf
@@ -94,8 +104,14 @@ function schliessen(
       ? { ...zustand, stapel: zustand.stapel.filter((e) => e.id !== id) }
       : zustand;
   }
-  // Mit einem tieferen Eintrag geht alles darüber.
-  return { ...zustand, stapel: zustand.stapel.slice(0, stelle) };
+  // Mit einem tieferen Modal geht alles darüber. Ein nicht-modales Blatt
+  // trägt nichts und geht allein.
+  return {
+    ...zustand,
+    stapel: zustand.stapel[stelle].sperrt
+      ? zustand.stapel.slice(0, stelle)
+      : zustand.stapel.filter((e) => e.id !== id),
+  };
 }
 
 export function ebenenReducer(
@@ -123,7 +139,7 @@ export function ebenenReducer(
       };
     }
     case "zurueck": {
-      const oben = oberstes(zustand);
+      const oben = [...zustand.stapel].reverse().find((e) => e.sperrt);
       return oben ? schliessen(zustand, oben.id, "zurueck") : zustand;
     }
     case "alleSchliessen": {

@@ -122,6 +122,28 @@
   padding: 0 var(--abstand-4) var(--abstand-4);
 }
 
+/*
+ * Nicht-modales Blatt: ohne Abdeckung, die Seite daneben nimmt Zeiger an. Die
+ * feste niedrige Höhe lässt sie oben frei; die Kopfzeile spart dafür Luft.
+ */
+.ebene:not([data-modal]) {
+  z-index: var(--ebene-sheet);
+  pointer-events: none;
+
+  & .flaeche {
+    height: var(--groesse-sheet-medium);
+    pointer-events: auto;
+  }
+
+  & .zeile {
+    padding-block: 0;
+  }
+
+  & .inhalt {
+    padding-bottom: var(--abstand-2);
+  }
+}
+
 /* Zurück-Wischen vom linken Rand, im Seitenabstand ohne Inhalt darunter. */
 .kante {
   position: absolute;

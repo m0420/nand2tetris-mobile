@@ -22,7 +22,7 @@ Gemeinsam berührte Dateien, die beim Mergen kurz abzugleichen sind: `web/packag
 
 **Ziel.** `docs/design/tokens.json` und die Ergänzungen aus framework.md 4.2 stehen als CSS-Variablen und als TypeScript-Literaltypen bereit; `dauer(name)` liefert jede Dauer und beachtet „Bewegung reduzieren“.
 
-**Dateien.** neu `web/scripts/tokens.mjs`, neu `web/src/mobil/theme/tokens.ergaenzung.json` (Werte aus framework.md 4.2), neu und erzeugt `web/src/mobil/theme/tokens.gen.css` und `tokens.gen.ts`, neu `web/src/mobil/theme/bewegung.ts`, neu `web/src/mobil/theme/tokens.test.ts`, `web/package.json` (Skript `tokens`).
+**Dateien.** neu `web/scripts/tokens.mjs`, neu und erzeugt `web/src/mobil/theme/tokens.gen.css` und `tokens.gen.ts`, neu `web/src/mobil/theme/bewegung.ts`, neu `web/src/mobil/theme/tokens.test.ts`, `web/package.json` (Skript `tokens`).
 
 **Nicht-Ziele.** Kein `theme.ts` und keine Einstellung „Darstellung“ (das bleibt K0). Keine Änderung an `docs/design/`. Kein SCSS.
 
@@ -326,8 +326,8 @@ Diese Kriterien kommen zu denen aus `umsetzung.md` hinzu. Für jede K-Aufgabe, d
 
 ## 4. Offene Fragen
 
-1. **Token-Lücken (Designer-Session).** Die Werte aus framework.md 4.2 gehören in `tokens.json`. Bis dahin liegen sie in `tokens.ergaenzung.json`.
-2. **`row-stagger` (Designer-Session).** 30 ms in `tokens.json`, 120 ms bis 8 Zeilen in `theme.md` und K6. Vorschlag: `row-stagger` 120, `row-stagger-lang` 30, `row-stagger-max` 1500.
-3. **AX-Layouts (Designer-Session).** Bis AX5 braucht es Vorgaben für Platine, Werkbank-Blatt, Schaltplan und Tastaturzeile. Dürfen Leisten bei 1,35 × aufhören zu wachsen (wie iOS)?
+1. **Token-Lücken.** Erledigt (Design `774951e`): Alle Werte aus framework.md 4.2 stehen in `tokens.json`, neu sind die Gruppen `type`, `stroke`, `shadow`, `size`, `opacity`, `color-more`, `dynamic-type`. Eine `tokens.ergaenzung.json` entfällt.
+2. **`row-stagger`.** Erledigt: `row-stagger` 120, `row-stagger-long` 30, `row-stagger-threshold` 8, `row-stagger-max` 1500 (englische Schlüssel wie im Rest von `tokens.json`).
+3. **AX-Layouts.** Erledigt: `docs/design/theme.md` Abschnitt „Große Schrift“. Leisten wachsen höchstens 1,35×, langer Druck zeigt eine Großansicht; die Platine wird bei AX zur Liste; Schaltplan-Zoom bis 300 %.
 4. **Katalog im iOS-Build.** Entschieden 2026-12-20: nur im Dev-Server, nicht in der App. W0-6 Kriterium 6 bleibt.
 5. **`vmThreads` für `web`-Tests.** Würde die 53–60 % jsdom-Aufbau teilen. Nicht nötig für die Budgets; eine eigene kleine Aufgabe, wenn die Tests langsamer werden.

@@ -58,7 +58,7 @@ Beide Dateien werden eingecheckt. Ein Unit-Test erzeugt sie im Speicher neu und 
 
 ### 4.2 Lücken in `tokens.json`
 
-`theme.md` nennt Werte, die `tokens.json` nicht enthält. Ohne sie müssten Grundbausteine Rohwerte schreiben. Die Designer-Session ergänzt sie in `tokens.json`. Bis dahin trägt W0-1 sie in eine zweite Quelle `web/src/mobil/theme/tokens.ergaenzung.json` ein, die das Skript mit einliest und die entfällt, sobald das Design sie übernimmt.
+`theme.md` nennt Werte, die `tokens.json` nicht enthält. Ohne sie müssten Grundbausteine Rohwerte schreiben. Erledigt: Die Designer-Session hat sie in `tokens.json` ergänzt (`774951e`), eine zweite Quelle entfällt.
 
 | Gruppe | Werte aus `theme.md` |
 |---|---|
@@ -68,7 +68,7 @@ Beide Dateien werden eingecheckt. Ein Unit-Test erzeugt sie im Speicher neu und 
 | Größen | Ziel 44, Taste 40×44, Baustein 76, Navigationsleiste 44, Tab-Leiste 49 + 34, Blatt-Stufen 96 / 46 % / groß, Tastaturzeile 48, Werkzeugleiste 52, Segment 32 |
 | Sonstiges | Abdeckung 92 %, Fokusring 3 pt mit 2 pt Abstand, Varianten für erhöhten Kontrast |
 
-Widerspruch: `row-stagger` ist in `tokens.json` 30 ms, in `theme.md` und K6 120 ms je Zeile bis 8 Zeilen, darüber 30 ms. Vorschlag: zwei Token `row-stagger` 120 und `row-stagger-lang` 30 plus `row-stagger-max` 1500. Das entscheidet die Designer-Session.
+Widerspruch: `row-stagger` ist in `tokens.json` 30 ms, in `theme.md` und K6 120 ms je Zeile bis 8 Zeilen, darüber 30 ms. Entschieden: `row-stagger` 120, `row-stagger-long` 30, `row-stagger-threshold` 8, `row-stagger-max` 1500.
 
 ### 4.3 Theme, Schrift, Bewegung
 

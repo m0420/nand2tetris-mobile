@@ -229,7 +229,7 @@ for (const { name, viewport, panels } of ORIENTATIONS) {
         const editor = page
           .locator(".segment.on")
           .first()
-          .locator('.monaco-editor, textarea[data-testid^="editor-"]')
+          .locator('.cm-editor, textarea[data-testid^="editor-"]')
           .first();
         await expect(editor).toBeVisible();
         const box = await editor.boundingBox();

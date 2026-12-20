@@ -433,6 +433,7 @@ export const Chip = () => {
   const testPanel = (
     <TestPanel
       runner={runner}
+      onResult={() => setSegment("test")}
       disabled={state.sim.invalid}
       prefix={
         state.controls.tests.length > 1 ? (

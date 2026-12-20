@@ -6,6 +6,12 @@
   min-height: var(--groesse-target);
 }
 
+/* Pico zeichnet an aria-busy einen eigenen Ladekreis. */
+.laden::before {
+  content: none;
+  animation: none;
+}
+
 .zeichen {
   box-sizing: border-box;
   width: var(--abstand-7);

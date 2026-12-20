@@ -7,7 +7,7 @@ import stil from "./toast.module.css";
  */
 export function Toast({ children }: { children: ReactNode }) {
   return (
-    <div className={stil.toast} role="status">
+    <div className={stil.toast} role="status" data-animiert>
       {children}
     </div>
   );

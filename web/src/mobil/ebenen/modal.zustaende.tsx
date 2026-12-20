@@ -1,5 +1,7 @@
 // Zustände für den Katalog. Ein Modal braucht eine <EbenenWurzel> darüber.
 import { useState } from "react";
+import { Knopf } from "../ui/knopf";
+import { Text } from "../ui/text";
 import { Modal } from "./modal";
 
 const TITEL = "Datei zurücksetzen?";
@@ -21,9 +23,7 @@ function MitKnopf({
   const [offen, setOffen] = useState(offenAmAnfang);
   return (
     <>
-      <button type="button" onClick={() => setOffen(true)}>
-        {OEFFNEN}
-      </button>
+      <Knopf onDruck={() => setOffen(true)}>{OEFFNEN}</Knopf>
       <Modal
         id={id}
         titel={titel}
@@ -31,7 +31,7 @@ function MitKnopf({
         onSchliessen={() => setOffen(false)}
         schliessKnopf={schliessKnopf}
       >
-        <p>{TEXT}</p>
+        <Text als="p">{TEXT}</Text>
       </Modal>
     </>
   );

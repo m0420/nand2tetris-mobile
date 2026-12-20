@@ -47,6 +47,9 @@ export function Bildschirm({
     <div className={stile.bildschirm}>
       {kopf}
       <main
+        // Scrollfläche: ohne Zeiger nur mit Fokus zu bewegen.
+        // biome-ignore lint/a11y/noNoninteractiveTabindex: siehe oben
+        tabIndex={0}
         ref={inhalt}
         className={`${stile.inhalt} ${fuss ? "" : stile.unten}`}
         onScroll={(ereignis) => merke(ereignis.currentTarget.scrollTop)}

@@ -5,11 +5,13 @@ import {
   type ReactNode,
   useContext,
   useId,
+  useLayoutEffect,
   useRef,
   useState,
   useSyncExternalStore,
 } from "react";
 import { createPortal } from "react-dom";
+import { beruehrung } from "../theme/tokens.gen";
 import { useBesitz } from "./besitz";
 import { schliesstBlatt } from "./blatt_stufen";
 import styles from "./ebene.module.css";
@@ -68,6 +70,10 @@ export function Ebene({
   const titelId = useId();
   const flaeche = useRef<HTMLDivElement>(null);
   const [zug, setZug] = useState(0);
+  const offenSeit = useRef(0);
+  useLayoutEffect(() => {
+    if (offen) offenSeit.current = performance.now();
+  }, [offen]);
 
   const schliesse = (grund: Grund) =>
     ebenen.sende({ art: "schliessen", id, grund });
@@ -105,6 +111,18 @@ export function Ebene({
       data-ebene={id}
       data-art={art}
       inert={stelle !== "oben"}
+      onClickCapture={(ereignis) => {
+        // Der zweite Tipp eines Doppeltipps auf den Öffner träfe schon die
+        // Ebene und schlösse sie wieder. `detail` ist 0, wenn kein Zeiger
+        // klickt.
+        if (
+          ereignis.detail > 0 &&
+          performance.now() - offenSeit.current < beruehrung["double-tap"]
+        ) {
+          ereignis.stopPropagation();
+          ereignis.preventDefault();
+        }
+      }}
       {...geste}
     >
       <div
@@ -123,7 +141,9 @@ export function Ebene({
       >
         <div className={styles.kopf} data-kopf>
           {art === "blatt" && <div className={styles.griff} />}
-          <div className={styles.zeile}>
+          {/* Kopfzeile wie eine Leiste: Die Schrift ist gedeckelt, sonst
+              rutscht der Knopf bei AX-Größen aus dem Bild. */}
+          <div className={styles.zeile} data-leiste>
             <h2 id={titelId} className={styles.titel} data-titel tabIndex={-1}>
               {titel}
             </h2>
@@ -140,7 +160,11 @@ export function Ebene({
             </button>
           </div>
         </div>
-        <div className={styles.inhalt}>{children}</div>
+        {/* Scrollfläche: ohne Zeiger nur mit Fokus zu bewegen. */}
+        {/* biome-ignore lint/a11y/noNoninteractiveTabindex: siehe oben */}
+        <div className={styles.inhalt} tabIndex={0}>
+          {children}
+        </div>
       </div>
       <div className={styles.kante} data-kante />
     </div>,

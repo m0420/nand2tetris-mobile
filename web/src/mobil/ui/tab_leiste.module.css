@@ -28,6 +28,8 @@
     var(--schrift-footnote-gewicht) var(--schrift-footnote-groesse) /
     var(--schrift-footnote-zeile) var(--schrift-footnote-schrift);
   cursor: pointer;
+  box-shadow: none;
+  transition: none;
 
   /* Nicht nur Farbe: der aktive Tab liegt auch auf einer Fläche. */
   &[aria-current="page"] {

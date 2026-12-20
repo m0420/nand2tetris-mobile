@@ -40,6 +40,7 @@
   justify-content: center;
   width: var(--groesse-target);
   height: var(--groesse-target);
+  margin: 0;
   padding: 0;
   border: 0;
   border-radius: var(--radius-pill);
@@ -49,6 +50,8 @@
     var(--schrift-body-gewicht) var(--schrift-body-groesse) /
     var(--schrift-body-zeile) var(--schrift-body-schrift);
   cursor: pointer;
+  box-shadow: none;
+  transition: none;
 
   &:active {
     background: var(--farbe-sunken);

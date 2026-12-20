@@ -24,6 +24,12 @@
   padding: var(--abstand-4);
 }
 
+/* Der Ring liegt innen, außen schnitte ihn der Rand ab. */
+.inhalt:focus-visible {
+  outline: var(--groesse-focus-width) solid var(--farbe-blue);
+  outline-offset: calc(var(--groesse-focus-width) * -1);
+}
+
 .unten {
   padding-bottom: calc(var(--abstand-4) + env(safe-area-inset-bottom));
 }

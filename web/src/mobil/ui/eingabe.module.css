@@ -23,6 +23,7 @@
   color: var(--farbe-ink);
   caret-color: var(--farbe-blue);
   box-shadow: none;
+  transition: none;
   font-family: var(--schrift-body-schrift);
   font-size: var(--schrift-eingabe-groesse);
   line-height: var(--schrift-body-zeile);

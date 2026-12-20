@@ -1,5 +1,7 @@
 // Zustände für den Katalog. Ein Blatt braucht eine <EbenenWurzel> darüber.
 import { type ReactNode, useState } from "react";
+import { Knopf } from "../ui/knopf";
+import { Text } from "../ui/text";
 import { Blatt, DauerBlatt } from "./blatt";
 import type { Stufe } from "./blatt_stufen";
 
@@ -20,9 +22,7 @@ function MitKnopf({
   const [offen, setOffen] = useState(offenAmAnfang);
   return (
     <>
-      <button type="button" onClick={() => setOffen(true)}>
-        {OEFFNEN}
-      </button>
+      <Knopf onDruck={() => setOffen(true)}>{OEFFNEN}</Knopf>
       <Blatt
         id={id}
         titel={TITEL}
@@ -37,7 +37,7 @@ function MitKnopf({
 
 const dauer = (stufe: Stufe) => (
   <DauerBlatt id={`katalog-dauer-${stufe}`} titel={TITEL} anfang={stufe}>
-    <p>{KURZ}</p>
+    <Text als="p">{KURZ}</Text>
   </DauerBlatt>
 );
 
@@ -46,7 +46,7 @@ export const zustaende = [
     id: "geschlossen",
     darstellung: (
       <MitKnopf id="katalog-blatt" offenAmAnfang={false}>
-        <p>{KURZ}</p>
+        <Text als="p">{KURZ}</Text>
       </MitKnopf>
     ),
   },
@@ -54,7 +54,7 @@ export const zustaende = [
     id: "offen",
     darstellung: (
       <MitKnopf id="katalog-blatt-offen" offenAmAnfang>
-        <p>{KURZ}</p>
+        <Text als="p">{KURZ}</Text>
       </MitKnopf>
     ),
   },
@@ -63,7 +63,9 @@ export const zustaende = [
     darstellung: (
       <MitKnopf id="katalog-blatt-lang" offenAmAnfang>
         {LANG.map((zeile) => (
-          <p key={zeile}>{zeile}</p>
+          <Text key={zeile} als="p">
+            {zeile}
+          </Text>
         ))}
       </MitKnopf>
     ),

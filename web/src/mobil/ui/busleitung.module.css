@@ -1,0 +1,32 @@
+.busleitung {
+  display: flex;
+  align-items: center;
+  gap: var(--abstand-3);
+  min-width: 0;
+}
+
+.leitung {
+  position: relative;
+  flex: 1;
+  height: var(--strich-signal-1);
+  overflow: hidden;
+  border-radius: var(--radius-pill);
+  background: var(--farbe-signal-0);
+}
+
+.strom {
+  position: absolute;
+  inset: 0;
+  background: var(--farbe-blue);
+  transform-origin: left;
+}
+
+.fuellt {
+  animation: fuellen var(--dauer-celebrate) var(--kurve-ease-in-out);
+}
+
+@keyframes fuellen {
+  from {
+    transform: scaleX(0);
+  }
+}

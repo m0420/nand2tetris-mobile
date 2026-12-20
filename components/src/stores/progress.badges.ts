@@ -59,6 +59,7 @@ const anyGreenIn = (project: string) => (progress: ProgressData) =>
     ([key, entry]) => key.startsWith(`${project}/`) && entry.passed,
   );
 
+/** In the order of the course. */
 export const BADGES: Badge[] = [
   {
     id: "first-green",
@@ -73,8 +74,6 @@ export const BADGES: Badge[] = [
   },
   { id: "alu", title: "ALU", earned: isGreen("02", "ALU") },
   { id: "ram16k", title: "RAM16K", earned: isGreen("03", "RAM16K") },
-  { id: "cpu", title: "CPU", earned: isGreen("05", "CPU") },
-  { id: "computer", title: "Computer", earned: isGreen("05", "Computer") },
   {
     id: "hack-program",
     title: "Erstes Hack-Programm",
@@ -82,6 +81,8 @@ export const BADGES: Badge[] = [
       isGreen("04", "Mult")(progress) ||
       isGreen("04", "FillAutomatic")(progress),
   },
+  { id: "cpu", title: "CPU", earned: isGreen("05", "CPU") },
+  { id: "computer", title: "Computer", earned: isGreen("05", "Computer") },
   { id: "assembler", title: "Assembler", earned: isComplete("06") },
   { id: "vm-1", title: "VM-Übersetzer, Teil 1", earned: isComplete("07") },
   { id: "vm-2", title: "VM-Übersetzer, Teil 2", earned: isComplete("08") },

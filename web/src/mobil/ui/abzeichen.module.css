@@ -1,0 +1,36 @@
+.abzeichen {
+  display: flex;
+  box-sizing: border-box;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--abstand-2);
+  min-width: 0;
+  height: 100%;
+  padding: var(--abstand-3) var(--abstand-2);
+  border-radius: var(--radius-card);
+  background: var(--farbe-sheet);
+  color: var(--farbe-ink-3);
+  text-align: center;
+}
+
+.siegel {
+  display: flex;
+  box-sizing: border-box;
+  align-items: center;
+  justify-content: center;
+  width: var(--abstand-8);
+  height: var(--abstand-8);
+  border: var(--strich-part) dashed var(--farbe-rule);
+  border-radius: var(--radius-pill);
+}
+
+.verliehen {
+  color: var(--farbe-ink);
+
+  & .siegel {
+    border-style: solid;
+    border-color: var(--farbe-gold);
+    background: var(--farbe-gold);
+    color: var(--farbe-sheet);
+  }
+}

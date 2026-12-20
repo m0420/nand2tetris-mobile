@@ -1,0 +1,45 @@
+import { signal } from "../../shell/feedback";
+import fokus from "./fokus.module.css";
+// biome-ignore lint/suspicious/noShadowRestrictedNames: framework.md 4.4 nennt den Baustein <Symbol>
+import { Symbol } from "./symbol";
+import { Text } from "./text";
+import stile from "./weiter_karte.module.css";
+
+/** Die eine Karte, die sagt, womit es weitergeht; ganz antippbar. */
+export function WeiterKarte({
+  ueber,
+  titel,
+  aktion,
+  onDruck,
+}: {
+  ueber: string;
+  titel: string;
+  /** Beschriftung neben dem Abspielzeichen. */
+  aktion: string;
+  onDruck: () => void;
+}) {
+  return (
+    <button
+      type="button"
+      className={`${stile.karte} ${fokus.ring}`}
+      aria-label={`${ueber} ${titel}`}
+      onClick={() => {
+        signal({ type: "press" });
+        onDruck();
+      }}
+    >
+      <span className={stile.text}>
+        <Text art="footnote" farbe="ink-2">
+          {ueber}
+        </Text>
+        <Text art="title-small" trennen={false}>
+          {titel}
+        </Text>
+      </span>
+      <span className={stile.aktion}>
+        <Symbol name="play" groesse="klein" />
+        <Text art="callout">{aktion}</Text>
+      </span>
+    </button>
+  );
+}

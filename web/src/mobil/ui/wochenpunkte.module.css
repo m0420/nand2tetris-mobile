@@ -1,0 +1,34 @@
+.woche {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--abstand-1);
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.tag {
+  display: flex;
+  box-sizing: border-box;
+  flex: 1 0 var(--abstand-8);
+  align-items: center;
+  justify-content: center;
+  min-height: var(--groesse-target);
+  padding: var(--abstand-1);
+  border: var(--strich-part) solid transparent;
+  border-radius: var(--radius-control);
+  background: var(--farbe-sunken);
+  color: var(--farbe-ink-2);
+  /* Ein Wochentag bricht nie um; dann rückt die Zelle in die nächste Reihe. */
+  white-space: nowrap;
+}
+
+.heute {
+  border-color: var(--farbe-ink);
+}
+
+.geuebt {
+  background: var(--farbe-gold);
+  color: var(--farbe-sheet);
+}

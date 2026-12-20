@@ -1,0 +1,100 @@
+.schicht {
+  position: relative;
+  display: flex;
+  box-sizing: border-box;
+  align-items: center;
+  gap: var(--abstand-3);
+  width: 100%;
+  min-height: var(--groesse-builtin-row);
+  margin: 0;
+  padding: var(--abstand-2) var(--abstand-3);
+  overflow: hidden;
+  border: var(--strich-part) solid transparent;
+  border-radius: var(--radius-card);
+  background-color: var(--farbe-sheet);
+  color: var(--farbe-ink);
+  text-align: start;
+}
+
+.knopf {
+  font:
+    var(--schrift-body-gewicht) var(--schrift-body-groesse) /
+    var(--schrift-body-zeile) var(--schrift-body-schrift);
+  cursor: pointer;
+  box-shadow: none;
+  transition: none;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+
+  &:active {
+    background-color: var(--farbe-sunken);
+  }
+}
+
+.aktuell {
+  border-color: var(--farbe-blue);
+}
+
+.schraffiert {
+  background-image: repeating-linear-gradient(
+    calc(0.375turn),
+    transparent 0 var(--abstand-1),
+    var(--farbe-sunken) var(--abstand-1) var(--abstand-2)
+  );
+}
+
+.stempelt {
+  animation: stempel var(--dauer-stamp) var(--kurve-ease-out);
+}
+
+/* Ohne Skalierung: Der Inhalt darf in der bewegten Fläche nicht springen. */
+@keyframes stempel {
+  from {
+    transform: translateY(calc(var(--abstand-2) * -1));
+    opacity: 0;
+  }
+}
+
+.fuellung {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  background: var(--farbe-blue-wash);
+}
+
+.nummer,
+.mitte,
+.ende {
+  position: relative;
+}
+
+.nummer {
+  flex: none;
+  min-width: var(--abstand-6);
+  font-variant-numeric: tabular-nums;
+}
+
+.mitte {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.ende {
+  display: flex;
+  flex: 0 1 auto;
+  min-width: 0;
+  max-width: 50%;
+  align-items: center;
+  gap: var(--abstand-2);
+  color: var(--farbe-ink-2);
+}
+
+/* Bei AX-Schrift stehen Nummer und Titel übereinander. */
+:global(:root[data-schrift="ax"]) .schicht {
+  flex-direction: column;
+  align-items: flex-start;
+  padding-block: var(--abstand-4);
+}

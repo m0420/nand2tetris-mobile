@@ -120,6 +120,15 @@ export function streak(
   return { current, best };
 }
 
+/** The days from Monday to Sunday of the week containing `today`. */
+export function thisWeek(progress: ProgressData, today: Day) {
+  const monday = weekStart(today);
+  return Array.from({ length: 7 }, (_, i) => {
+    const day = addDays(monday, i);
+    return { day, practiced: Boolean(progress.days[day]) };
+  });
+}
+
 /** Numbers of the calendar week before the one containing `today`. */
 export function lastWeek(progress: ProgressData, today: Day) {
   const end = weekStart(today);

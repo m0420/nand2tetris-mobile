@@ -20,6 +20,7 @@ import {
   ProgressStore,
   progressStore,
   streak,
+  thisWeek,
 } from "./progress.store.js";
 import { makeVmStore } from "./vm.store.js";
 
@@ -203,6 +204,24 @@ describe("weekly numbers", () => {
       learningDays: 2,
       newGreenFiles: 2,
     });
+  });
+
+  it("Woche: the days of the current week from Monday, with practice", () => {
+    const progress = {
+      ...emptyProgress(),
+      days: { "2026-03-08": 1, "2026-03-09": 2, "2026-03-15": 1 },
+    };
+
+    // A Wednesday.
+    expect(thisWeek(progress, "2026-03-11")).toEqual([
+      { day: "2026-03-09", practiced: true },
+      { day: "2026-03-10", practiced: false },
+      { day: "2026-03-11", practiced: false },
+      { day: "2026-03-12", practiced: false },
+      { day: "2026-03-13", practiced: false },
+      { day: "2026-03-14", practiced: false },
+      { day: "2026-03-15", practiced: true },
+    ]);
   });
 
   it("Woche: a week without activity is all zeros", () => {

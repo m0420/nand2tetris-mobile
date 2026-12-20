@@ -1,0 +1,24 @@
+.tabelle {
+  width: 100%;
+  margin: 0;
+  border-collapse: collapse;
+  border-spacing: 0;
+  background: var(--farbe-sheet);
+  color: var(--farbe-ink);
+  font-variant-numeric: tabular-nums;
+}
+
+.zelle {
+  padding: var(--abstand-2);
+  border: 0;
+  border-bottom: var(--strich-hair) solid var(--farbe-rule);
+  background: transparent;
+  text-align: center;
+  font:
+    var(--schrift-body-gewicht) var(--schrift-body-groesse) /
+    var(--schrift-body-zeile) var(--schrift-body-schrift);
+}
+
+.markiert {
+  background: var(--farbe-blue-wash);
+}

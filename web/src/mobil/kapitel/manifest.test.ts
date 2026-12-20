@@ -1,4 +1,7 @@
+import { isErr, Ok } from "@davidsouther/jiffies/result.ts";
 import { CHIP_PROJECTS } from "@nand2tetris/projects/base.js";
+import { getBuiltinChip } from "@nand2tetris/simulator/chip/builtins/index.js";
+import type { Pins } from "@nand2tetris/simulator/chip/chip.js";
 import { describe, expect, it } from "vitest";
 import { kapitel01 } from "./01";
 import { KAPITEL_MANIFESTE } from "./index";
@@ -15,6 +18,20 @@ describe("Kapitel-Manifest", () => {
   it("jeder Chip von Kapitel 1 hat einen Auftrag", () => {
     for (const chip of chipsKapitel01) {
       expect(kapitel01.auftrag[chip], chip).toBeDefined();
+    }
+  });
+
+  it("die Anschlüsse stimmen mit den eingebauten Chips überein", async () => {
+    for (const chip of chipsKapitel01) {
+      const ergebnis = await getBuiltinChip(chip);
+      if (isErr(ergebnis)) throw new Error(chip);
+      const breiten = (pins: Pins) =>
+        [...pins.entries()].map(({ width }) => width);
+      const { ins, outs } = Ok(ergebnis);
+      expect(kapitel01.anschluesse?.[chip], chip).toEqual({
+        ein: breiten(ins),
+        aus: breiten(outs),
+      });
     }
   });
 

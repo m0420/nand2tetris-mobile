@@ -29,7 +29,7 @@ const generator = (): Promise<Erzeuger> => import(/* @vite-ignore */ GENERATOR);
 const quelle = (): Tokens => JSON.parse(readFileSync(QUELLE, "utf8"));
 const dauern = Object.keys(dauerMs) as Dauer[];
 
-// Liefert den Inhalt eines Blocks wie `:root[data-theme="hell"] { … }`.
+// Liefert den Inhalt eines Blocks wie `:root[data-theme="light"] { … }`.
 function blockVon(css: string, selektor: string): string {
   const start = css.indexOf(`${selektor} {`);
   expect(start, `Block ${selektor} fehlt`).toBeGreaterThanOrEqual(0);
@@ -54,8 +54,8 @@ describe("Farbe", () => {
   it("Farbe: jede Farbe steht in Hell und Dunkel mit dem Wert aus tokens.json", () => {
     const css = readFileSync(CSS, "utf8");
     const t = quelle();
-    const hell = blockVon(css, ':root[data-theme="hell"]');
-    const dunkel = blockVon(css, ':root[data-theme="dunkel"]');
+    const hell = blockVon(css, ':root[data-theme="light"]');
+    const dunkel = blockVon(css, ':root[data-theme="dark"]');
     for (const [name, wert] of Object.entries(t.color.light)) {
       expect(hell, name).toContain(`--farbe-${name}: ${wert};`);
     }
@@ -70,7 +70,7 @@ describe("Farbe", () => {
     const hell = blockVon(css, ':root[data-kontrast="mehr"]');
     const dunkel = blockVon(
       css,
-      ':root[data-theme="dunkel"][data-kontrast="mehr"]',
+      ':root[data-theme="dark"][data-kontrast="mehr"]',
     );
     for (const [name, wert] of Object.entries(t["color-more"].light)) {
       expect(hell, name).toContain(`--farbe-${name}: ${wert};`);

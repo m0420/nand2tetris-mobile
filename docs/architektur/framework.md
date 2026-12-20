@@ -49,7 +49,7 @@ Abhängigkeiten zeigen nur nach unten: Seiten → `ui/`, `ebenen/`, `zustand/`, 
 
 `docs/design/tokens.json` ist die einzige Quelle. Das Skript `web/scripts/tokens.mjs` erzeugt daraus:
 
-- `web/src/mobil/theme/tokens.gen.css`: CSS-Variablen `--farbe-*`, `--abstand-*`, `--radius-*`, `--dauer-*`, `--kurve-*`, `--schrift-*`, `--groesse-*`, `--schatten-*`, `--strich-*`, je unter `:root[data-theme="hell"]` und `[data-theme="dunkel"]`.
+- `web/src/mobil/theme/tokens.gen.css`: CSS-Variablen `--farbe-*`, `--abstand-*`, `--radius-*`, `--dauer-*`, `--kurve-*`, `--schrift-*`, `--groesse-*`, `--schatten-*`, `--strich-*`, je unter `:root[data-theme="light"]` und `[data-theme="dark"]`.
 - `web/src/mobil/theme/tokens.gen.ts`: dieselben Namen als TypeScript-Literaltypen (`type Abstand = "1" | "2" | …`, `type Farbe = …`, `type Dauer = …`), damit Props wie `abstand="3"` geprüft werden.
 
 Beide Dateien werden eingecheckt. Ein Unit-Test erzeugt sie im Speicher neu und vergleicht (Drift-Test). Wer `tokens.json` ändert und das Skript nicht laufen lässt, bekommt einen roten Test mit dem Befehl zur Behebung in der Meldung. So braucht der Build keinen zusätzlichen Schritt, und `npm run check` bleibt bei 3 s.

@@ -1,7 +1,7 @@
 /* Erzeugt aus docs/design/tokens.json durch npm run tokens -w web. Nicht von Hand ändern. */
 
 :root,
-:root[data-theme="hell"] {
+:root[data-theme="light"] {
   --farbe-paper: #F8F4EA;
   --farbe-sheet: #FFFDF8;
   --farbe-sunken: #EFE9DB;
@@ -24,7 +24,7 @@
   --schatten-float: 0 8px 28px rgba(28, 35, 51, 0.16);
 }
 
-:root[data-theme="dunkel"] {
+:root[data-theme="dark"] {
   --farbe-paper: #14161C;
   --farbe-sheet: #1D2029;
   --farbe-sunken: #0F1116;
@@ -52,7 +52,7 @@
   --farbe-signal-0: #5E6470;
 }
 
-:root[data-theme="dunkel"][data-kontrast="mehr"] {
+:root[data-theme="dark"][data-kontrast="mehr"] {
   --farbe-rule: #4A5163;
   --farbe-signal-0: #8A90A0;
 }

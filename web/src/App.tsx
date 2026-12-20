@@ -14,6 +14,7 @@ import { ErrorBoundary, RenderError } from "./ErrorBoundary";
 import { registerLanguages } from "./languages/loader";
 import { messages } from "./locales";
 import { EbenenWurzel } from "./mobil/ebenen/ebenen_wurzel";
+import { anwenden, startTheme } from "./mobil/theme/theme";
 import { PageContextProvider } from "./Page.context";
 import { Redirect } from "./pages/redirect";
 import { Celebration } from "./shell/celebration";
@@ -88,14 +89,12 @@ function Anwendung({ mirror }: { mirror?: MirrorFileSystemAdapter }) {
     });
   }, [fs, state]);
 
-  useEffect(() => {
-    (document.children[0] as HTMLHtmlElement).dataset.theme =
-      appContext.theme === "system"
-        ? window.matchMedia("(prefers-color-scheme: dark)").matches
-          ? "dark"
-          : "light"
-        : appContext.theme;
-  }, [appContext.theme]);
+  // theme.ts ist der einzige Schreiber von data-theme, data-kontrast und data-bewegung.
+  useEffect(() => startTheme(), []);
+  useEffect(
+    () => anwenden(document.documentElement, appContext.theme),
+    [appContext.theme],
+  );
 
   return (
     <I18nProvider i18n={i18n}>

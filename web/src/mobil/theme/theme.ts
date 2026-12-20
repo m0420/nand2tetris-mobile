@@ -1,27 +1,17 @@
-// Darstellung, Kontrast und Bewegung der mobilen Oberfläche. Setzt data-theme,
-// data-kontrast und data-bewegung am Wurzelelement; die Werte dazu stehen in
-// tokens.gen.css. Gespeichert wird im Speicher der App (shell/theme_store.ts):
-// Auto als "system", Hell als "light", Dunkel als "dark".
+// Darstellung, Kontrast und Bewegung der App. Setzt data-theme, data-kontrast und
+// data-bewegung am Wurzelelement; die Werte dazu stehen in tokens.gen.css.
+// Einziger Besitzer dieser Attribute ist dieses Modul: App.tsx ruft startTheme
+// auf und schreibt sie nicht selbst.
+//
+// Die Einstellung „Darstellung“ (Auto | Hell | Dunkel) ist der gespeicherte
+// Theme-Wert der App (shell/theme_store.ts): "system" für Auto, "light" für
+// Hell und "dark" für Dunkel. Die Anzeige übersetzt nur die Beschriftung.
 import { animationsOn } from "../../shell/feedback";
 import {
   readStoredTheme,
   type Theme,
   writeStoredTheme,
 } from "../../shell/theme_store";
-
-export type Darstellung = "auto" | "hell" | "dunkel";
-
-const ALS_THEME: Record<Darstellung, Theme> = {
-  auto: "system",
-  hell: "light",
-  dunkel: "dark",
-};
-
-const ALS_DARSTELLUNG: Record<Theme, Darstellung> = {
-  system: "auto",
-  light: "hell",
-  dark: "dunkel",
-};
 
 const DUNKEL = "(prefers-color-scheme: dark)";
 const KONTRAST = "(prefers-contrast: more)";
@@ -31,30 +21,32 @@ function passt(abfrage: string): boolean {
   return window.matchMedia?.(abfrage).matches ?? false;
 }
 
-/** Die gespeicherte Darstellung. Ohne gültigen Eintrag gilt Auto. */
-export function darstellungLesen(): Darstellung {
-  return ALS_DARSTELLUNG[readStoredTheme()];
+/** Die gespeicherte Darstellung. Ohne gültigen Eintrag gilt "system" (Auto). */
+export function darstellungLesen(): Theme {
+  return readStoredTheme();
 }
 
 /** Speichert die Darstellung und wendet sie sofort an. */
 export function darstellungSchreiben(
-  darstellung: Darstellung,
+  darstellung: Theme,
   wurzel = document.documentElement,
 ): void {
-  writeStoredTheme(ALS_THEME[darstellung]);
-  anwenden(wurzel);
+  writeStoredTheme(darstellung);
+  anwenden(wurzel, darstellung);
 }
 
 /**
- * Setzt die drei Attribute aus Darstellung, System und App-Einstellung
- * „Animationen“. Nach einer Änderung dieser Einstellung ruft die Einstellungsseite
- * es auf, denn der Browser meldet sie nicht als Medienänderung.
+ * Setzt die drei Attribute aus Darstellung, System und der App-Einstellung
+ * „Animationen“. Ruft die Einstellungsseite es nach einer Änderung der
+ * Animationen auf, denn der Browser meldet die nicht als Medienänderung.
  */
-export function anwenden(wurzel = document.documentElement): void {
-  const darstellung = darstellungLesen();
+export function anwenden(
+  wurzel = document.documentElement,
+  darstellung: Theme = readStoredTheme(),
+): void {
   const dunkel =
-    darstellung === "dunkel" || (darstellung === "auto" && passt(DUNKEL));
-  wurzel.dataset.theme = dunkel ? "dunkel" : "hell";
+    darstellung === "dark" || (darstellung === "system" && passt(DUNKEL));
+  wurzel.dataset.theme = dunkel ? "dark" : "light";
 
   if (passt(KONTRAST)) wurzel.dataset.kontrast = "mehr";
   else delete wurzel.dataset.kontrast;

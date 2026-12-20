@@ -39,7 +39,7 @@ async function zeigeGeschlossen(page: Page, id: string) {
   await page.evaluate(
     (id) =>
       window.__katalog?.zeige(id, {
-        theme: "hell",
+        theme: "light",
         schrift: 17,
         locale: "en",
       }),

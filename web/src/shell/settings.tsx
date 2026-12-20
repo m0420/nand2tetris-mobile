@@ -11,8 +11,8 @@ import "../pico/property.scss";
 import "./settings.scss";
 import { TrackingDisclosure } from "../tracking";
 import { getVersion, setVersion } from "../versions";
-import { SettingsFiles } from "./settings_files";
 import { SettingsFeedback } from "./settings_feedback";
+import { SettingsFiles } from "./settings_files";
 
 const showUpgradeFs = true;
 

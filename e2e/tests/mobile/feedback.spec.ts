@@ -14,7 +14,7 @@ const segment = (page: Page, name: string) =>
   page.locator(".segments").getByRole("tab", { name, exact: true });
 
 async function writeNot(page: Page, code: string): Promise<void> {
-  await page.goto("chip");
+  await page.goto("bauen/werkzeug/chip");
   const chipPage = new ChipPage(page);
   await chipPage.selectProject("01");
   await chipPage.selectChip("Not");
@@ -90,12 +90,15 @@ test("Sprung zur erste Abweichung", async ({ page }) => {
 });
 
 async function openSettings(page: Page) {
-  await page.locator(".tabbar").getByRole("link", { name: "More" }).tap();
+  await page
+    .locator("nav[data-leiste]")
+    .getByRole("button", { name: "Me", exact: true })
+    .tap();
   await page.getByRole("button", { name: "Settings" }).tap();
 }
 
 test("Schalter für Haptik und Animationen", async ({ page }) => {
-  await page.goto("chip");
+  await page.goto("ich");
   await openSettings(page);
   const haptics = page.getByRole("switch", { name: "Haptics" });
   const animations = page.getByRole("switch", { name: "Animations" });

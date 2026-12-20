@@ -1,0 +1,56 @@
+/*
+ * Zwei Zeilen: oben die Bildschirme, unten die Tab-Leiste. Ein Bildschirm ohne
+ * Tab-Leiste deckt beide und schiebt sich über sie (wie in iOS).
+ */
+.flaeche {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr) auto;
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+  background: var(--farbe-paper);
+}
+
+.schicht {
+  grid-area: 1 / 1 / 2 / 2;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  /* Nur Ziel des Fokus nach dem Wechsel, nichts zum Bedienen: kein Ring. */
+  outline: none;
+}
+
+/* Über der Tab-Leiste gehört die Safe Area unten ihr. */
+.mitLeiste {
+  --sicher-unten: 0px;
+}
+
+.deckt {
+  grid-area: 1 / 1 / 3 / 2;
+  z-index: var(--ebene-bar);
+}
+
+.leiste {
+  grid-area: 2 / 1 / 3 / 2;
+}
+
+/* Bleibt montiert, samt Scrollposition und Eingaben, und kostet nichts. */
+.verdeckt {
+  visibility: hidden;
+  content-visibility: hidden;
+}
+
+/*
+ * Zurück-Wischen vom linken Rand, im Seitenabstand. Unter der Leiste, damit der
+ * Zurück-Knopf seine ganze Trefferfläche behält.
+ */
+.kante {
+  position: absolute;
+  inset: calc(env(safe-area-inset-top) + var(--groesse-nav-bar)) auto 0 0;
+  width: var(--abstand-4);
+  touch-action: none;
+}

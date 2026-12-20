@@ -219,7 +219,7 @@ test("Ebenen F2: nicht-modales Blatt sperrt nichts und geht nur über Knopf oder
 test("Ebenen F2: Hack-Tastatur lässt die Seite bedienbar und gibt den Fokus zurück", async ({
   page,
 }) => {
-  await page.goto("cpu");
+  await page.goto("bauen/werkzeug/cpu");
   await page.getByRole("tab", { name: "Screen", exact: true }).tap();
   const ausloeser = page.getByRole("button", {
     name: "Keyboard",
@@ -230,7 +230,8 @@ test("Ebenen F2: Hack-Tastatur lässt die Seite bedienbar und gibt den Fokus zur
   const ebene = page.getByRole("dialog");
   await expect(ebene).toHaveCount(1);
   await expect(ebene.locator(":focus")).toHaveCount(1);
-  await expect(page.locator("[inert]")).toHaveCount(0);
+  // Verdeckte Bildschirme sind immer inert, der offene darf es nicht sein.
+  await expect(page.locator("[inert] canvas")).toHaveCount(0);
 
   await steht(page);
   await page.locator("canvas").tap();

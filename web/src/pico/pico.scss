@@ -153,26 +153,28 @@ $dialog-left: "max(var(--spacing), env(safe-area-inset-left))";
     }
   }
 
+  // The screens bring their own safe areas (mobil/ui/bildschirm).
   #root {
     position: absolute;
     inset: 0;
-    // Keep clear of the notch, Dynamic Island and home indicator. The insets are
-    // zero on screens without them. #root paints these strips itself: WebKit
-    // does not repaint the page canvas there when the theme changes.
-    padding: env(safe-area-inset-top) env(safe-area-inset-right)
-      env(safe-area-inset-bottom) env(safe-area-inset-left);
-    background-color: var(--background-color);
     display: flex;
     flex-direction: column;
+  }
 
-    header {
-      display: flex;
-      flex-direction: row;
-      justify-content: space-between;
-      align-items: baseline;
-    }
+  // The old tools inside the shell WerkzeugBildschirm.
+  .altseite {
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    background-color: var(--background-color);
+    color: var(--color);
+    font-family: var(--font-family);
+    font-size: 1rem;
+    font-weight: 400;
+    line-height: var(--line-height);
 
-    > main {
+    > .seite {
       overflow: hidden;
     }
 
@@ -183,6 +185,13 @@ $dialog-left: "max(var(--spacing), env(safe-area-inset-left))";
       padding-left: var(--block-spacing-horizontal);
       align-items: baseline;
     }
+  }
+
+  :is(.altseite, dialog) header {
+    display: flex;
+    flex-direction: row;
+    justify-content: space-between;
+    align-items: baseline;
   }
 
   // Dialogs are fixed to the viewport, not to #root.

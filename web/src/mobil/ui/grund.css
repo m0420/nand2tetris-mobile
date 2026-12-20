@@ -1,0 +1,62 @@
+/*
+ * Der Boden unter den mobilen Bildschirmen: Pico gilt nur noch für die alten
+ * Oberflächen (shell/pico_blatt.ts). Die Ebene `grund` liegt unter allen
+ * anderen (public/root.css), Pico überschreibt sie also, wo es gilt.
+ */
+@layer grund {
+  :root {
+    -webkit-tap-highlight-color: transparent;
+    -webkit-text-size-adjust: 100%;
+  }
+
+  :root[data-theme="light"] {
+    color-scheme: light;
+  }
+
+  :root[data-theme="dark"] {
+    color-scheme: dark;
+  }
+
+  *,
+  *::before,
+  *::after {
+    box-sizing: border-box;
+  }
+
+  body {
+    margin: 0;
+    background: var(--farbe-paper);
+    color: var(--farbe-ink);
+    font-family: var(--schrift-text);
+  }
+
+  h1,
+  h2,
+  h3,
+  p,
+  ul,
+  ol,
+  figure,
+  fieldset,
+  dl,
+  dd {
+    margin: 0;
+  }
+
+  ul,
+  ol {
+    padding: 0;
+    list-style: none;
+  }
+
+  button,
+  input,
+  select,
+  textarea {
+    margin: 0;
+    color: inherit;
+    font-family: var(--schrift-text);
+    font-size: var(--schrift-body-groesse);
+    line-height: var(--schrift-body-zeile);
+  }
+}

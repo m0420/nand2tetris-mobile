@@ -45,7 +45,7 @@ const tooSmall = (sheet: Locator) =>
   );
 
 test("Hack-Tastatur: halten schreibt 65, loslassen 0", async ({ page }) => {
-  await page.goto("cpu");
+  await page.goto("bauen/werkzeug/cpu");
   await page.getByRole("tab", { name: "Screen", exact: true }).tap();
   await page.getByRole("button", { name: "Keyboard", exact: true }).tap();
   const sheet = page.getByRole("dialog");
@@ -86,7 +86,7 @@ test("Hack-Tastatur: halten schreibt 65, loslassen 0", async ({ page }) => {
 });
 
 test("Ein 16-Bit-Wert: Bitzeile, Zahlenfeld, Fertig", async ({ page }) => {
-  await page.goto("cpu");
+  await page.goto("bauen/werkzeug/cpu");
   const value = await ramCell(page, 3);
   await value.locator("div").tap();
   const sheet = page.getByRole("dialog");

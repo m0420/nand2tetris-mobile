@@ -1,0 +1,246 @@
+/**
+ * Das App-Gerüst: Tabs, je Tab ein Stapel, Rückkehr und Schriftgröße
+ * (docs/architektur/framework.md 6 und 9.1).
+ */
+import { useLingui } from "@lingui/react/macro";
+import { BaseContext } from "@nand2tetris/components/stores/base.context.js";
+import { progressStore } from "@nand2tetris/components/stores/progress.store.js";
+import {
+  type ContextType,
+  type ReactNode,
+  useContext,
+  useEffect,
+  useReducer,
+  useRef,
+} from "react";
+import { ebenen } from "../ebenen/speicher";
+import { KAPITEL_MANIFESTE } from "../kapitel";
+import { starteSchrift } from "../theme/schrift";
+import { BildschirmStapel, type Schicht } from "../ui/bildschirm_stapel";
+// biome-ignore lint/suspicious/noShadowRestrictedNames: framework.md 4.4 nennt den Baustein <Symbol>
+import { Symbol } from "../ui/symbol";
+import { TabLeiste } from "../ui/tab_leiste";
+import { Bauplan } from "./bauplan";
+import { Ich } from "./ich";
+import { Kurs } from "./kurs";
+import {
+  type Bildschirm,
+  bildschirm,
+  type NavZustand,
+  navReducer,
+  TABS,
+  type UnterArt,
+} from "./modell";
+import { Platine } from "./platine";
+import {
+  abgelaufen,
+  aufPlatine,
+  kapitelVon,
+  liesOrt,
+  merkeOrt,
+  startOrt,
+} from "./rueckkehr";
+import { spiegle, urlAus } from "./url";
+import { Werkbank } from "./werkbank";
+import { WerkzeugBildschirm } from "./werkzeug_bildschirm";
+
+type FileSystem = ContextType<typeof BaseContext>["fs"];
+
+/**
+ * Kapitel der zuletzt geöffneten Datei. Der Store hat den Fortschritt vor dem
+ * ersten Rendern geladen und gibt ihn beim Abonnieren sofort heraus.
+ */
+function aktuellesKapitel(fs: FileSystem): string {
+  let projekt: string | undefined;
+  progressStore(fs)
+    .data.subscribe((fortschritt) => {
+      projekt = fortschritt.last?.project;
+    })
+    .unsubscribe();
+  return kapitelVon(projekt);
+}
+
+const anfang = (fs: FileSystem): NavZustand =>
+  startOrt({
+    url: window.location.href,
+    ort: liesOrt(),
+    jetzt: Date.now(),
+    kapitel: aktuellesKapitel(fs),
+  });
+
+/** Kapitel der Platine unter dem Chip, sonst das Kapitel, das ihn zeigt. */
+function kapitelDerWerkbank(
+  stapel: readonly Bildschirm[],
+  chip: string,
+): string | undefined {
+  const platine = stapel.findLast((b) => b.art === "platine");
+  if (platine?.parameter) return kapitelVon(platine.parameter);
+  const manifest = KAPITEL_MANIFESTE.find(({ gruppen }) =>
+    gruppen.some(({ chips }) => chips.includes(chip)),
+  );
+  return manifest && kapitelVon(String(manifest.nummer));
+}
+
+/** Bei diesen Bildschirmen bleibt die Tab-Leiste stehen. */
+const MIT_LEISTE: Record<Bildschirm["art"], boolean> = {
+  bauplan: true,
+  kurs: true,
+  ich: true,
+  platine: true,
+  einheit: true,
+  werkbank: false,
+  werkzeug: false,
+};
+
+export function Geruest({
+  werkzeug,
+  onEinstellungen,
+}: {
+  /**
+   * Die alte Seite eines Werkzeugs. Sie kommt von außen, weil mobil/ weder
+   * Pico noch React Router kennt.
+   */
+  werkzeug: (
+    id: string,
+    sichtbar: boolean,
+    oeffne: (id: string) => void,
+  ) => ReactNode;
+  onEinstellungen: () => void;
+}) {
+  const { t } = useLingui();
+  const { fs } = useContext(BaseContext);
+  const [zustand, sende] = useReducer(navReducer, fs, anfang);
+
+  useEffect(() => starteSchrift(), []);
+
+  // Die URL spiegelt den Ort. Gemerkt wird er bei jedem Wechsel und beim
+  // Verlassen; nach dem Zurückholen gilt dieselbe Frist wie beim Start.
+  const jetzt = useRef(zustand);
+  useEffect(() => {
+    jetzt.current = zustand;
+    spiegle(zustand);
+    merkeOrt({ url: urlAus(zustand), zeit: Date.now() });
+  }, [zustand]);
+  useEffect(() => {
+    const merke = () =>
+      merkeOrt({ url: urlAus(jetzt.current), zeit: Date.now() });
+    const wechsel = () => {
+      if (document.visibilityState === "hidden") return merke();
+      const ort = liesOrt();
+      if (ort && abgelaufen(ort, Date.now())) {
+        sende({
+          art: "neustart",
+          zustand: aufPlatine(aktuellesKapitel(fs)),
+        });
+      }
+    };
+    document.addEventListener("visibilitychange", wechsel);
+    window.addEventListener("pagehide", merke);
+    return () => {
+      document.removeEventListener("visibilitychange", wechsel);
+      window.removeEventListener("pagehide", merke);
+    };
+  }, [fs]);
+
+  const aktiv = zustand.stapel[zustand.tab];
+  const oben = aktiv[aktiv.length - 1];
+  const chip = oben.art === "werkbank" ? oben.parameter : undefined;
+  const projekt = chip && kapitelDerWerkbank(aktiv, chip);
+  useEffect(() => {
+    if (chip && projekt) void progressStore(fs).opened(projekt, chip);
+  }, [fs, projekt, chip]);
+
+  const oeffne = (art: UnterArt, parameter: string) =>
+    sende({ art: "oeffnen", bildschirm: bildschirm(art, parameter) });
+  // Zurück gehört erst der offenen Ebene (framework.md 6).
+  const zurueck = () => {
+    const hatModal = ebenen.hatModal();
+    if (hatModal) ebenen.sende({ art: "zurueck" });
+    sende({ art: "zurueck", hatModal });
+  };
+
+  const inhalt = (
+    stapel: readonly Bildschirm[],
+    b: Bildschirm,
+    sichtbar: boolean,
+  ) => {
+    switch (b.art) {
+      case "bauplan":
+        return <Bauplan onKapitel={(k) => oeffne("platine", k)} />;
+      case "platine":
+        return (
+          <Platine
+            kapitel={b.parameter as string}
+            onChip={(c) => oeffne("werkbank", c)}
+            onZurueck={zurueck}
+          />
+        );
+      case "werkbank":
+        return (
+          <Werkbank
+            chip={b.parameter as string}
+            kapitel={kapitelDerWerkbank(stapel, b.parameter as string)}
+            onZurueck={zurueck}
+          />
+        );
+      case "werkzeug":
+        return (
+          <WerkzeugBildschirm id={b.parameter as string} onZurueck={zurueck}>
+            {werkzeug(b.parameter as string, sichtbar, (id) =>
+              oeffne("werkzeug", id),
+            )}
+          </WerkzeugBildschirm>
+        );
+      case "kurs":
+        return <Kurs />;
+      case "einheit":
+        return <Kurs onZurueck={zurueck} />;
+      case "ich":
+        return (
+          <Ich
+            onEinstellungen={onEinstellungen}
+            onUeber={() => oeffne("werkzeug", "about")}
+          />
+        );
+    }
+  };
+
+  const schichten = (stapel: readonly Bildschirm[]): Schicht[] =>
+    stapel.map((b) => ({
+      schluessel: b.schluessel,
+      mitLeiste: MIT_LEISTE[b.art],
+      inhalt: (sichtbar) => inhalt(stapel, b, sichtbar),
+    }));
+
+  return (
+    <BildschirmStapel
+      stapel={{
+        bauen: schichten(zustand.stapel.bauen),
+        lernen: schichten(zustand.stapel.lernen),
+        ich: schichten(zustand.stapel.ich),
+      }}
+      aktiv={zustand.tab}
+      onZurueck={zurueck}
+      leiste={
+        <TabLeiste
+          tabs={TABS.map((id) => ({
+            id,
+            label: { bauen: t`Build`, lernen: t`Learn`, ich: t`Me` }[id],
+            symbol: (
+              <Symbol
+                name={
+                  ({ bauen: "chip", lernen: "book", ich: "person" } as const)[
+                    id
+                  ]
+                }
+                groesse="tab"
+              />
+            ),
+          }))}
+          aktiv={zustand.tab}
+          onWahl={(tab) => sende({ art: "tab", tab })}
+        />
+      }
+    />
+  );
+}

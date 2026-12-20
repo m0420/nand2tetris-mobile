@@ -47,7 +47,9 @@ export type NavEreignis =
   /** Zurück gehört erst der offenen Ebene: `hatModal` kommt aus `ebenen/`. */
   | { art: "zurueck"; hatModal: boolean }
   | { art: "zurueckBis"; ziel: BildschirmArt }
-  | { art: "ersetzen"; bildschirm: Unterbildschirm };
+  | { art: "ersetzen"; bildschirm: Unterbildschirm }
+  /** Die Rückkehr-Regel setzt beim Zurückholen alles neu. */
+  | { art: "neustart"; zustand: NavZustand };
 
 export function bildschirm(art: UnterArt, parameter: string): Unterbildschirm {
   return { art, parameter, schluessel: `${art}/${parameter}` };
@@ -98,6 +100,8 @@ export function navReducer(
 ): NavZustand {
   const stapel = zustand.stapel[zustand.tab];
   switch (ereignis.art) {
+    case "neustart":
+      return ereignis.zustand;
     case "tab":
       // Der aktive Tab springt wie in iOS zu seiner Wurzel.
       return ereignis.tab === zustand.tab

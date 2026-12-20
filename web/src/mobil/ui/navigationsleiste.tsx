@@ -8,27 +8,38 @@ export function Navigationsleiste({
   titel,
   gross = false,
   onZurueck,
+  zurueckText,
   aktionen,
 }: {
-  titel: ReactNode;
+  titel: string;
   /** Großer Titel unter der Leiste statt in ihr. */
   gross?: boolean;
   /** Fehlt an der Wurzel eines Tabs. */
   onZurueck?: () => void;
+  /** Titel des Bildschirms darunter, sichtbar neben dem Pfeil. */
+  zurueckText?: string;
   aktionen?: [ReactNode] | [ReactNode, ReactNode];
 }) {
   return (
     <header className={stile.kopf}>
-      <div className={stile.leiste} data-leiste>
+      <div
+        className={`${stile.leiste} ${zurueckText ? stile.mitText : ""}`}
+        data-leiste
+      >
         <div className={stile.links}>
           {onZurueck && (
             <button
               type="button"
               className={`${stile.zurueck} ${fokus.ring}`}
-              aria-label={t`Back`}
+              aria-label={zurueckText ? undefined : t`Back`}
               onClick={onZurueck}
             >
               <span className={stile.pfeil} aria-hidden="true" />
+              {zurueckText && (
+                <span className={stile.zurueckText}>
+                  <Text zeilen={1}>{zurueckText}</Text>
+                </span>
+              )}
             </button>
           )}
         </div>
@@ -46,7 +57,8 @@ export function Navigationsleiste({
       </div>
       {gross && (
         <div className={stile.gross}>
-          <Text art="title-large" als="h1">
+          {/* Zwei Zeilen höchstens: bei AX-Schrift bleibt Platz für den Inhalt. */}
+          <Text art="title-large" als="h1" zeilen={2}>
             {titel}
           </Text>
         </div>

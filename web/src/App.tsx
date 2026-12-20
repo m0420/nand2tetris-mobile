@@ -7,28 +7,22 @@ import {
   useBaseContext,
 } from "@nand2tetris/components/stores/base.context.js";
 import type { MirrorFileSystemAdapter } from "@nand2tetris/components/stores/mirror.js";
+import { progressStore } from "@nand2tetris/components/stores/progress.store.js";
 import { lazy, Suspense, useEffect, useRef, useState } from "react";
-import { Route, BrowserRouter as Router, Routes } from "react-router-dom";
 import { AppContext, useAppContext } from "./App.context";
-import { ErrorBoundary, RenderError } from "./ErrorBoundary";
 import { messages } from "./locales";
 import { EbenenWurzel } from "./mobil/ebenen/ebenen_wurzel";
+import { Geruest } from "./mobil/nav/geruest";
 import { anwenden, startTheme } from "./mobil/theme/theme";
+import "./mobil/theme/tokens.gen.css";
 import { PageContextProvider } from "./Page.context";
-import { Redirect } from "./pages/redirect";
 import { Celebration } from "./shell/celebration";
 import { FilePicker } from "./shell/file_select";
-import Footer from "./shell/footer";
-import Header from "./shell/header";
-import { DockContext } from "./shell/segments";
+import { usePico } from "./shell/pico_blatt";
 import { Settings } from "./shell/settings";
 import { SHEET_HOST } from "./shell/sheet_host";
 import { Tooltip } from "./shell/Tooltip";
-import TabBar from "./shell/tabbar";
-import urls from "./urls";
-import "./pico/flex.scss";
 import "./pico/pico.scss";
-import "./shell/mobile.scss";
 import { TrackingBanner } from "./tracking";
 import { updateVersion } from "./versions";
 
@@ -42,6 +36,9 @@ const Katalog =
   import.meta.env.DEV || import.meta.env.MODE === "katalog"
     ? lazy(() => import("./mobil/katalog/seite"))
     : null;
+
+// Erst beim ersten Werkzeug geladen, samt React Router.
+const AltesWerkzeug = lazy(() => import("./shell/altes_werkzeug"));
 
 type STATE = "none" | "initializing" | "initialized";
 
@@ -70,7 +67,12 @@ function Anwendung({ mirror }: { mirror?: MirrorFileSystemAdapter }) {
   const appContext = useAppContext();
   const state = useRef<STATE>("none");
   const [initialized, setInitialized] = useState(false);
-  const [dock, setDock] = useState<HTMLDivElement | null>(null);
+  // Die alten Dialoge brauchen Pico.
+  usePico(
+    appContext.settings.isOpen ||
+      appContext.filePicker.isOpen ||
+      baseContext.permissionPrompt.isOpen,
+  );
 
   const fs = baseContext.fs;
 
@@ -79,6 +81,10 @@ function Anwendung({ mirror }: { mirror?: MirrorFileSystemAdapter }) {
     state.current = "initializing";
     Promise.resolve().then(async () => {
       await updateVersion(fs);
+      // Das Gerüst braucht beim ersten Rendern das zuletzt geöffnete Kapitel.
+      await progressStore(fs)
+        .load()
+        .catch((e) => console.error("Could not load progress", e));
       state.current = "initialized";
       setInitialized(true);
     });
@@ -99,33 +105,19 @@ function Anwendung({ mirror }: { mirror?: MirrorFileSystemAdapter }) {
             <PageContextProvider>
               <Settings />
               <FilePicker />
-              <Router basename={import.meta.env.BASE_URL}>
-                <DockContext.Provider value={dock}>
-                  <Header />
-                  <main className="flex flex-1">
-                    <ErrorBoundary fallback={RenderError}>
-                      <Suspense
-                        fallback={
-                          <div>
-                            <Trans>Loading...</Trans>
-                          </div>
-                        }
-                      >
-                        <Routes>
-                          <Route path="/" element={<Redirect />} />
-                          {Object.values(urls).map(({ href, target }) => (
-                            <Route key={href} path={href} element={target} />
-                          ))}
-                        </Routes>
-                      </Suspense>
-                    </ErrorBoundary>
-                  </main>
-                  <div className="dock" ref={setDock} />
-                  <Footer />
-                  <TrackingBanner />
-                  <TabBar />
-                </DockContext.Provider>
-              </Router>
+              <Geruest
+                onEinstellungen={appContext.settings.open}
+                werkzeug={(id, sichtbar, oeffne) => (
+                  <Suspense fallback={null}>
+                    <AltesWerkzeug
+                      id={id}
+                      sichtbar={sichtbar}
+                      onWerkzeug={oeffne}
+                    />
+                  </Suspense>
+                )}
+              />
+              <TrackingBanner />
               <Tooltip />
               <Celebration />
             </PageContextProvider>

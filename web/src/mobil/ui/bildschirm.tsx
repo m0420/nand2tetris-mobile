@@ -1,6 +1,7 @@
 import { type ReactNode, useEffect, useLayoutEffect, useRef } from "react";
 import { useBildschirmZustand } from "../zustand/bildschirm_zustand";
 import stile from "./bildschirm.module.css";
+import "./grund.css";
 
 /**
  * Wurzel jedes Stapel-Bildschirms. Nur hier (und in der Tab-Leiste) stehen die
@@ -10,12 +11,15 @@ export function Bildschirm({
   schluessel,
   kopf,
   fuss,
+  randlos = false,
   children,
 }: {
   /** Schlüssel des Bildschirms im Stapel; unter ihm bleibt die Position. */
   schluessel: string;
   kopf?: ReactNode;
   fuss?: ReactNode;
+  /** Der Inhalt füllt die Fläche selbst, ohne Seitenabstand. */
+  randlos?: boolean;
   children: ReactNode;
 }) {
   const inhalt = useRef<HTMLElement>(null);
@@ -51,7 +55,11 @@ export function Bildschirm({
         // biome-ignore lint/a11y/noNoninteractiveTabindex: siehe oben
         tabIndex={0}
         ref={inhalt}
-        className={`${stile.inhalt} ${fuss ? "" : stile.unten}`}
+        className={[
+          stile.inhalt,
+          randlos ? stile.randlos : "",
+          fuss ? "" : stile.unten,
+        ].join(" ")}
         onScroll={(ereignis) => merke(ereignis.currentTarget.scrollTop)}
       >
         {children}

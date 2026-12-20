@@ -7,7 +7,6 @@ $touch: 44px;
 
 // The tab styles of the panels load later and give every tab list a display,
 // so the segmented control needs the more specific selector.
-.tabbar,
 .dock,
 .segmented > .segments,
 .segments-title,
@@ -32,12 +31,9 @@ $touch: 44px;
     --layout-mobile: 1;
   }
 
-  #root > header {
-    display: none;
-  }
-
   // Touch targets, and no zoom on focus in iOS.
   #root
+    :where(.altseite, dialog)
     :is(
       button,
       select,
@@ -51,17 +47,17 @@ $touch: 44px;
     min-height: $touch;
   }
 
-  #root :is(a:not(p a), [role="button"]) {
+  #root :where(.altseite, dialog) :is(a:not(p a), [role="button"]) {
     display: inline-flex;
     align-items: center;
     justify-content: center;
   }
 
-  #root :is(input, select, textarea) {
+  #root :where(.altseite, dialog) :is(input, select, textarea) {
     font-size: max(16px, 1em) !important;
   }
 
-  #root label:has(> [type="checkbox"], > [type="radio"]) {
+  #root :where(.altseite, dialog) label:has(> [type="checkbox"], > [type="radio"]) {
     display: inline-flex;
     align-items: center;
     min-height: $touch;
@@ -100,7 +96,7 @@ $touch: 44px;
     padding: 0 var(--block-spacing-horizontal);
   }
 
-  #root > main {
+  #root .altseite > .seite {
     min-height: 0;
     overflow: hidden auto;
 
@@ -249,7 +245,7 @@ $touch: 44px;
     }
   }
 
-  // The run controls above the tab bar.
+  // The run controls at the bottom.
   #root .dock:not(:empty) {
     display: flex;
     flex-direction: column;
@@ -319,61 +315,10 @@ $touch: 44px;
   }
 
   // The bars keep their height; only the page in between gives way.
-  #root > :is(.dock, footer, #trackingBanner, .tabbar) {
+  #root .altseite > :is(.dock, footer) {
     flex-shrink: 0;
   }
 
-  // In the flow, so that it cannot cover an editor or the run controls.
-  #root #trackingBanner {
-    position: static;
-    flex-wrap: wrap;
-    justify-content: center;
-    padding: 2px var(--spacing);
-    font-size: 0.75rem;
-
-    > :first-child {
-      flex: 1 0 100%;
-    }
-
-    p {
-      font-size: inherit;
-    }
-
-    p a {
-      display: inline-flex;
-      align-items: center;
-      min-height: $touch;
-    }
-  }
-
-  #root .tabbar {
-    display: flex;
-    border-top: var(--border-width) solid var(--card-border-color);
-
-    a {
-      flex: 1;
-      margin: 0;
-      padding: 0;
-      border-radius: 0;
-      font-size: 0.8rem;
-      text-decoration: none;
-
-      &[aria-current="page"] {
-        background: var(--primary);
-        color: var(--primary-inverse);
-      }
-    }
-  }
-
-  // Projects, learn, more.
-  .menu-page {
-    padding: var(--block-spacing-horizontal);
-
-    h2 {
-      margin-bottom: var(--typography-spacing-vertical);
-      font-size: 1.25rem;
-    }
-  }
 
   .entry-list {
     padding: 0;
@@ -390,11 +335,6 @@ $touch: 44px;
       margin: 0;
       text-align: start;
     }
-  }
-
-  // Reserved for the progress display.
-  .progress-slot {
-    flex: 0 0 1.5rem;
   }
 
   // The bitmap editor scrolls as one column.
@@ -439,18 +379,17 @@ $touch: 44px;
   }
 }
 
-// Landscape: two panels side by side, the bars become sidebars.
+// Landscape: two panels side by side, the run controls become a sidebar.
 @include page.mobile-landscape {
-  #root {
+  #root .altseite {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) auto auto;
-    grid-template-rows: minmax(0, 1fr) auto auto;
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-rows: minmax(0, 1fr) auto;
     grid-template-areas:
-      "main dock tabs"
-      "footer dock tabs"
-      "banner dock tabs";
+      "main dock"
+      "footer dock";
 
-    > main {
+    > .seite {
       grid-area: main;
     }
 
@@ -458,21 +397,8 @@ $touch: 44px;
       grid-area: footer;
     }
 
-    > #trackingBanner {
-      grid-area: banner;
-    }
-
     > .dock:not(:empty) {
       grid-area: dock;
-      overflow-y: auto;
-      border-top: none;
-      border-left: var(--border-width) solid var(--card-border-color);
-    }
-
-    > .tabbar {
-      grid-area: tabs;
-      flex-direction: column;
-      width: 4.5rem;
       overflow-y: auto;
       border-top: none;
       border-left: var(--border-width) solid var(--card-border-color);

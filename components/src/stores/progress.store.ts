@@ -26,6 +26,8 @@ export interface ProgressData {
   days: Record<Day, number>;
   /** The day each badge was earned, keyed by badge id. */
   badges: Record<string, Day>;
+  /** The file opened last, and when (milliseconds since 1970). */
+  last?: { project: string; file: string; at: number };
 }
 
 /**
@@ -65,6 +67,8 @@ export interface ProgressStore {
   load: () => Promise<ProgressData>;
   /** Records a complete test run. Repeats of the same `run` are ignored. */
   testRun: (result: TestRun) => Promise<void>;
+  /** Remembers the file the learner opened. It is no practice: no status, no streak. */
+  opened: (project: string, file: string) => Promise<void>;
 }
 
 export function emptyProgress(): ProgressData {
@@ -236,6 +240,17 @@ export function makeProgressStore(
       const day = localDay(now());
       // Stores report from reducers and cannot handle a failed write.
       return enqueue(() => record(result, own, day)).catch((e) => {
+        console.error("Could not save progress", e);
+      });
+    },
+    opened: (project, file) => {
+      const at = now().getTime();
+      return enqueue(async () => {
+        const progress = await read();
+        progress.last = { project, file, at };
+        await fs.writeFile(PROGRESS_PATH, JSON.stringify(progress));
+        data.next(progress);
+      }).catch((e) => {
         console.error("Could not save progress", e);
       });
     },

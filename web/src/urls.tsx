@@ -8,20 +8,6 @@ const VM = lazy(() => import("./pages/vm"));
 const Compiler = lazy(() => import("./pages/compiler"));
 const Util = lazy(() => import("./pages/util"));
 const About = lazy(() => import("./pages/about"));
-const Projects = lazy(() => import("./pages/projects"));
-const Learn = lazy(() => import("./pages/learn"));
-const More = lazy(() => import("./pages/more"));
-
-export const LAST_ROUTE_KEY = "lastRoute";
-
-export const TOOLS: Record<string, string> = {
-  chip: "Hardware Simulator",
-  cpu: "CPU Emulator",
-  asm: "Assembler",
-  vm: "VM Emulator",
-  bitmap: "Bitmap Editor",
-  compiler: "Jack Compiler",
-};
 
 export interface URL {
   href: string;
@@ -29,45 +15,16 @@ export interface URL {
   target: JSX.Element;
 }
 
+/** Die alten Werkzeugseiten; der Schlüssel ist der Name im `werkzeug`-Stapel. */
 const URLs: Record<string, URL> = {
-  chip: {
-    href: "/chip",
-    tool: "chip",
-    target: <Chip />,
-  },
-  cpu: {
-    href: "/cpu",
-    tool: "cpu",
-    target: <CPU />,
-  },
-  asm: {
-    href: "/asm",
-    tool: "asm",
-    target: <ASM />,
-  },
-  vm: {
-    href: "/vm",
-    tool: `vm`,
-    target: <VM />,
-  },
-  compiler: {
-    href: "/compiler",
-    tool: "compiler",
-    target: <Compiler />,
-  },
-  bitmap: {
-    href: "/bitmap",
-    tool: "bitmap",
-    target: <BITMAP />,
-  },
-  util: {
-    href: "/util",
-    target: <Util />,
-  },
+  chip: { href: "/chip", tool: "chip", target: <Chip /> },
+  cpu: { href: "/cpu", tool: "cpu", target: <CPU /> },
+  asm: { href: "/asm", tool: "asm", target: <ASM /> },
+  vm: { href: "/vm", tool: "vm", target: <VM /> },
+  compiler: { href: "/compiler", tool: "compiler", target: <Compiler /> },
+  bitmap: { href: "/bitmap", tool: "bitmap", target: <BITMAP /> },
+  util: { href: "/util", target: <Util /> },
   about: { href: "/about", target: <About /> },
-  projects: { href: "/projects", target: <Projects /> },
-  learn: { href: "/learn", target: <Learn /> },
-  more: { href: "/more", target: <More /> },
 };
 
 export default URLs;

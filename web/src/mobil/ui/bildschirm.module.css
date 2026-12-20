@@ -30,6 +30,20 @@
   outline-offset: calc(var(--groesse-focus-width) * -1);
 }
 
+.randlos {
+  display: flex;
+  flex-direction: column;
+  padding: 0;
+}
+
+/* `--sicher-unten` setzt, wer den unteren Rand selbst belegt (Tab-Leiste). */
 .unten {
-  padding-bottom: calc(var(--abstand-4) + env(safe-area-inset-bottom));
+  padding-bottom: calc(
+    var(--abstand-4) +
+    var(--sicher-unten, env(safe-area-inset-bottom))
+  );
+}
+
+.randlos.unten {
+  padding-bottom: var(--sicher-unten, env(safe-area-inset-bottom));
 }

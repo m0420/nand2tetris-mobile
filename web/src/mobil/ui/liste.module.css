@@ -1,0 +1,74 @@
+.liste {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  overflow: hidden;
+  border-radius: var(--radius-card);
+  background: var(--farbe-sheet);
+  color: var(--farbe-ink);
+}
+
+.eintrag {
+  position: relative;
+}
+
+/* Haarlinie zwischen den Zeilen, links eingerückt wie in iOS. */
+.eintrag + .eintrag::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  right: 0;
+  left: var(--abstand-4);
+  height: var(--strich-hair);
+  background: var(--farbe-rule);
+}
+
+.zeile {
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  gap: var(--abstand-3);
+  width: 100%;
+  min-height: var(--groesse-target);
+  padding: var(--abstand-2) var(--abstand-4);
+}
+
+.knopf {
+  border: 0;
+  background: transparent;
+  color: inherit;
+  text-align: start;
+  font:
+    var(--schrift-body-gewicht) var(--schrift-body-groesse) /
+    var(--schrift-body-zeile) var(--schrift-body-schrift);
+  cursor: pointer;
+
+  &:active {
+    background: var(--farbe-sunken);
+  }
+
+  /* Der Ring liegt innen, weil die Liste ihren Rand abschneidet. */
+  &:focus-visible {
+    outline-offset: calc(var(--groesse-focus-width) * -1);
+  }
+}
+
+.mitte {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.ende {
+  display: flex;
+  align-items: center;
+  gap: var(--abstand-2);
+  color: var(--farbe-ink-3);
+}
+
+:global(:root[data-schrift="ax"]) .zeile {
+  flex-direction: column;
+  align-items: stretch;
+  padding-block: var(--abstand-4);
+}

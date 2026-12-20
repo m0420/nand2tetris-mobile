@@ -1,0 +1,25 @@
+.karte {
+  min-width: 0;
+  padding: var(--abstand-4);
+  border-radius: var(--radius-card);
+  background: var(--farbe-sheet);
+  color: var(--farbe-ink);
+}
+
+.still {
+  box-shadow: none;
+}
+
+/* Rand oder Schatten, nie beides (theme.md, Abstände und Formen). */
+.betont {
+  border: var(--strich-part) solid var(--farbe-blue);
+}
+
+.hinweis {
+  box-shadow: var(--schatten-float);
+}
+
+/* Der Innenabstand von Textflächen wächst bei AX mit. */
+:global(:root[data-schrift="ax"]) .karte {
+  padding: var(--abstand-6);
+}

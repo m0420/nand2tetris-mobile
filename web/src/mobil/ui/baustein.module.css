@@ -1,0 +1,94 @@
+.baustein {
+  box-sizing: border-box;
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--abstand-2);
+  /* Wird breiter, wenn der Name bei großer Schrift sonst nicht passt. */
+  width: max-content;
+  min-width: var(--groesse-part);
+  max-width: 100%;
+  min-height: var(--groesse-target);
+  margin: 0;
+  padding: 0;
+  color: var(--farbe-ink);
+  text-align: center;
+  font:
+    var(--schrift-footnote-gewicht) var(--schrift-footnote-groesse) /
+    var(--schrift-footnote-zeile) var(--schrift-footnote-schrift);
+}
+
+.knopf {
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+
+  &:active .gehaeuse {
+    background: var(--farbe-sunken);
+  }
+}
+
+.gehaeuse {
+  box-sizing: border-box;
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--groesse-part);
+  min-height: var(--groesse-target);
+  aspect-ratio: 1.15;
+  border: var(--strich-part) solid var(--farbe-ink);
+  border-radius: var(--radius-card);
+  background: var(--farbe-sheet);
+}
+
+.zeichen {
+  color: var(--farbe-on-blue);
+  font:
+    var(--schrift-title-gewicht) var(--schrift-title-groesse) /
+    var(--schrift-title-zeile) var(--schrift-title-schrift);
+}
+
+/* Gebaut ist blau; grün bleibt dem laufenden Test vorbehalten (theme.md). */
+.gruen .gehaeuse,
+.knopf.gruen:active .gehaeuse {
+  border-color: var(--farbe-blue);
+  background: var(--farbe-blue);
+}
+
+/* Korrekturpunkt. */
+.rot .gehaeuse::after {
+  content: "";
+  position: absolute;
+  top: var(--abstand-2);
+  right: var(--abstand-2);
+  width: var(--abstand-2);
+  height: var(--abstand-2);
+  border-radius: var(--radius-pill);
+  background: var(--farbe-coral);
+}
+
+.naechster .gehaeuse {
+  border-width: var(--strich-current);
+  border-color: var(--farbe-blue);
+
+  &::before {
+    content: "";
+    position: absolute;
+    top: var(--abstand-2);
+    left: var(--abstand-2);
+    width: var(--abstand-2);
+    height: var(--abstand-2);
+    border-radius: var(--radius-pill);
+    background: var(--farbe-blue);
+  }
+}
+
+.gesperrt .gehaeuse {
+  border-style: dashed;
+  background: var(--farbe-sunken);
+}
+
+:global(:root[data-kontrast="mehr"]) .gehaeuse {
+  border-width: var(--strich-part-more);
+}

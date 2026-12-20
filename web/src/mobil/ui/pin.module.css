@@ -1,0 +1,66 @@
+.pin {
+  display: flex;
+  align-items: center;
+  gap: var(--abstand-2);
+  color: var(--farbe-ink);
+}
+
+.bus {
+  display: flex;
+  flex-direction: column;
+  gap: var(--abstand-2);
+  min-width: 0;
+  color: var(--farbe-ink);
+}
+
+.bits {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(var(--groesse-target), 1fr));
+}
+
+/* Die Trefferfläche bleibt 44 pt, auch wenn der Kreis kleiner ist. */
+.ziel {
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: var(--groesse-target);
+  min-height: var(--groesse-target);
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: transparent;
+  color: inherit;
+  font:
+    var(--schrift-digits-gewicht) var(--schrift-digits-groesse) /
+    var(--schrift-digits-zeile) var(--schrift-digits-schrift);
+}
+
+button.ziel {
+  cursor: pointer;
+}
+
+.wert {
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: var(--abstand-7);
+  min-height: var(--abstand-7);
+  border-style: solid;
+  border-radius: var(--radius-pill);
+}
+
+.an {
+  border-width: var(--strich-signal-1);
+  border-color: var(--farbe-signal-1);
+  background: var(--farbe-signal-1);
+  color: var(--farbe-on-blue);
+}
+
+.aus {
+  border-width: var(--strich-signal-0);
+  border-color: var(--farbe-signal-0);
+  background: var(--farbe-sheet);
+  color: var(--farbe-ink);
+}

@@ -1,0 +1,69 @@
+.kopf {
+  flex: none;
+  color: var(--farbe-ink);
+}
+
+/* Die Seiten sind gleich breit, damit der Titel mittig steht. */
+.leiste {
+  display: grid;
+  grid-template-columns: minmax(max-content, 1fr) minmax(0, auto) minmax(
+      max-content,
+      1fr
+    );
+  align-items: center;
+  gap: var(--abstand-2);
+  min-height: var(--groesse-nav-bar);
+  padding: 0 var(--abstand-2);
+}
+
+.links {
+  grid-column: 1;
+  display: flex;
+}
+
+.titel {
+  grid-column: 2;
+  min-width: 0;
+  text-align: center;
+}
+
+.rechts {
+  grid-column: 3;
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--abstand-2);
+}
+
+.zurueck {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--groesse-target);
+  height: var(--groesse-target);
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: transparent;
+  color: var(--farbe-blue);
+  font:
+    var(--schrift-body-gewicht) var(--schrift-body-groesse) /
+    var(--schrift-body-zeile) var(--schrift-body-schrift);
+  cursor: pointer;
+
+  &:active {
+    background: var(--farbe-sunken);
+  }
+}
+
+.pfeil {
+  box-sizing: border-box;
+  width: var(--abstand-3);
+  height: var(--abstand-3);
+  border-bottom: var(--strich-current) solid;
+  border-left: var(--strich-current) solid;
+  rotate: calc(0.125turn);
+}
+
+.gross {
+  padding: 0 var(--abstand-4);
+}

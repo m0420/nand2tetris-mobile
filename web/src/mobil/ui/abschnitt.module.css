@@ -1,0 +1,11 @@
+.abschnitt {
+  display: flex;
+  flex-direction: column;
+  gap: var(--abstand-3);
+  min-width: 0;
+}
+
+/* Zwischen Gruppen 24 pt (theme.md). */
+.abschnitt + .abschnitt {
+  margin-top: var(--abstand-6);
+}

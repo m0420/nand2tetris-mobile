@@ -1,0 +1,5 @@
+/* Fokusring aller Bedienelemente (theme.md, Barrierefreiheit). */
+.ring:focus-visible {
+  outline: var(--groesse-focus-width) solid var(--farbe-blue);
+  outline-offset: var(--groesse-focus-offset);
+}

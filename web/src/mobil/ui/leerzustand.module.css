@@ -1,0 +1,13 @@
+.leerzustand {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--abstand-4);
+  min-width: 0;
+  padding: var(--abstand-7) var(--abstand-4);
+  text-align: center;
+}
+
+.symbol {
+  color: var(--farbe-ink-3);
+}

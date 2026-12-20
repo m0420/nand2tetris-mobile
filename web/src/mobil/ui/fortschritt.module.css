@@ -1,0 +1,32 @@
+.balken {
+  overflow: hidden;
+  width: 100%;
+  height: var(--abstand-2);
+  border-radius: var(--radius-pill);
+  background: var(--farbe-rule);
+}
+
+.fuellung {
+  height: 100%;
+  border-radius: var(--radius-pill);
+  background: var(--farbe-blue);
+  transition: width var(--dauer-ui) var(--kurve-ease-out);
+}
+
+.ring {
+  width: var(--groesse-target);
+  height: var(--groesse-target);
+  rotate: calc(-0.25turn);
+  fill: none;
+}
+
+.spur {
+  stroke: var(--farbe-rule);
+  stroke-width: var(--strich-signal-1);
+}
+
+.bogen {
+  stroke: var(--farbe-blue);
+  stroke-width: var(--strich-signal-1);
+  transition: stroke-dasharray var(--dauer-ui) var(--kurve-ease-out);
+}

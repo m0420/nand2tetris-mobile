@@ -1,0 +1,7 @@
+/*
+ * Die Safe Area unten für Bausteine, die am unteren Rand sitzen. env() steht
+ * nur in ui/bildschirm* (Regel S6).
+ */
+.unten {
+  padding-bottom: env(safe-area-inset-bottom);
+}

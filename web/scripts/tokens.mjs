@@ -108,18 +108,19 @@ function css(t) {
     "/* Erzeugt aus docs/design/tokens.json durch npm run tokens -w web. Nicht von Hand ändern. */",
   ];
   const bloecke = [
-    kastenAusZeilen(':root,\n:root[data-theme="hell"]', [
+    // data-theme hat den Wortschatz der App: "light" und "dark".
+    kastenAusZeilen(':root,\n:root[data-theme="light"]', [
       ...farben(t.color.light),
       ...schatten(t.shadow.light),
     ]),
-    kastenAusZeilen(':root[data-theme="dunkel"]', [
+    kastenAusZeilen(':root[data-theme="dark"]', [
       ...farben(t.color.dark),
       ...schatten(t.shadow.dark),
     ]),
     // Erhöhter Kontrast (prefers-contrast: more) überschreibt nur diese Farben.
     kastenAusZeilen(':root[data-kontrast="mehr"]', farben(t["color-more"].light)),
     kastenAusZeilen(
-      ':root[data-theme="dunkel"][data-kontrast="mehr"]',
+      ':root[data-theme="dark"][data-kontrast="mehr"]',
       farben(t["color-more"].dark),
     ),
     kastenAusZeilen(":root", [

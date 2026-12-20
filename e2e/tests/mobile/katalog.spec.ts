@@ -40,10 +40,10 @@ const DAUERN = [
 const KURZ = [0, 120];
 
 const VARIANTEN: [string, Variante][] = [
-  ["Hell 17", { theme: "hell", schrift: 17, locale: "en" }],
-  ["Dunkel 17", { theme: "dunkel", schrift: 17, locale: "en" }],
-  ["Hell 23 lang", { theme: "hell", schrift: 23, locale: "lang" }],
-  ["Hell 53 lang", { theme: "hell", schrift: 53, locale: "lang" }],
+  ["Hell 17", { theme: "light", schrift: 17, locale: "en" }],
+  ["Dunkel 17", { theme: "dark", schrift: 17, locale: "en" }],
+  ["Hell 23 lang", { theme: "light", schrift: 23, locale: "lang" }],
+  ["Hell 53 lang", { theme: "light", schrift: 53, locale: "lang" }],
 ];
 
 async function oeffne(context: BrowserContext): Promise<Page> {
@@ -126,7 +126,7 @@ for (const [name, variante] of VARIANTEN) {
     const { ids, funde } = await durchlaufe(context, async (page, id) => {
       // Pico folgt der Systemfarbe, die Tokens `data-theme`.
       await page.emulateMedia({
-        colorScheme: variante.theme === "dunkel" ? "dark" : "light",
+        colorScheme: variante.theme === "dark" ? "dark" : "light",
       });
       const auftrag: Auftrag = {
         id,

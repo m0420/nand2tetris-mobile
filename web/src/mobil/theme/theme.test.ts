@@ -1,3 +1,5 @@
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import {
   anwenden,
@@ -56,44 +58,44 @@ afterEach(() => {
 
 describe("theme: Darstellung", () => {
   it("theme: ohne gespeicherte Einstellung gilt Auto", () => {
-    expect(darstellungLesen()).toBe("auto");
+    expect(darstellungLesen()).toBe("system");
   });
 
   it("theme: ein ungültiger gespeicherter Wert gilt als Auto", () => {
     localStorage.setItem("/theme", "blau");
-    expect(darstellungLesen()).toBe("auto");
+    expect(darstellungLesen()).toBe("system");
   });
 
   it("theme: Auto folgt dem System, dunkel bei dunklem System", () => {
     setzeMedium(DUNKEL, true);
     anwenden();
-    expect(wurzel.dataset.theme).toBe("dunkel");
+    expect(wurzel.dataset.theme).toBe("dark");
   });
 
   it("theme: Auto ist hell, wenn das System hell ist", () => {
     anwenden();
-    expect(wurzel.dataset.theme).toBe("hell");
+    expect(wurzel.dataset.theme).toBe("light");
   });
 
   it("theme: Hell schlägt ein dunkles System", () => {
     setzeMedium(DUNKEL, true);
-    darstellungSchreiben("hell");
-    expect(wurzel.dataset.theme).toBe("hell");
+    darstellungSchreiben("light");
+    expect(wurzel.dataset.theme).toBe("light");
   });
 
   it("theme: Dunkel schlägt ein helles System", () => {
-    darstellungSchreiben("dunkel");
-    expect(wurzel.dataset.theme).toBe("dunkel");
+    darstellungSchreiben("dark");
+    expect(wurzel.dataset.theme).toBe("dark");
   });
 
   it("theme: darstellungSchreiben speichert im Speicher der App und wendet sofort an", () => {
-    darstellungSchreiben("dunkel");
+    darstellungSchreiben("dark");
     expect(localStorage.getItem("/theme")).toBe("dark");
-    expect(darstellungLesen()).toBe("dunkel");
+    expect(darstellungLesen()).toBe("dark");
 
-    darstellungSchreiben("auto");
+    darstellungSchreiben("system");
     expect(localStorage.getItem("/theme")).toBe("system");
-    expect(darstellungLesen()).toBe("auto");
+    expect(darstellungLesen()).toBe("system");
   });
 });
 
@@ -129,10 +131,10 @@ describe("theme: Kontrast und Bewegung", () => {
 describe("theme: Listener", () => {
   it("theme: startTheme folgt Änderungen von Schema, Kontrast und Bewegung", () => {
     startTheme();
-    expect(wurzel.dataset.theme).toBe("hell");
+    expect(wurzel.dataset.theme).toBe("light");
 
     setzeMedium(DUNKEL, true);
-    expect(wurzel.dataset.theme).toBe("dunkel");
+    expect(wurzel.dataset.theme).toBe("dark");
 
     setzeMedium(KONTRAST, true);
     expect(wurzel.dataset.kontrast).toBe("mehr");
@@ -147,6 +149,27 @@ describe("theme: Listener", () => {
 
     for (const abfrage of MEDIEN) expect(hoerer.get(abfrage)?.size).toBe(0);
     setzeMedium(DUNKEL, true);
-    expect(wurzel.dataset.theme).toBe("hell");
+    expect(wurzel.dataset.theme).toBe("light");
+  });
+});
+
+describe("theme: Tokens", () => {
+  it("theme: data-theme=dark aktiviert die dunklen Tokens", () => {
+    const stil = document.createElement("style");
+    stil.textContent = readFileSync(
+      resolve("src/mobil/theme/tokens.gen.css"),
+      "utf8",
+    );
+    document.head.append(stil);
+    const farbe = (theme: string) => {
+      wurzel.dataset.theme = theme;
+      return getComputedStyle(wurzel).getPropertyValue("--farbe-paper").trim();
+    };
+    try {
+      expect(farbe("light")).toBe("#F8F4EA");
+      expect(farbe("dark")).toBe("#14161C");
+    } finally {
+      stil.remove();
+    }
   });
 });

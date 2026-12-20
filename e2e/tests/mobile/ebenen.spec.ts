@@ -156,3 +156,29 @@ test("Ebenen F3: Zurück-Wischen schließt zuerst nur die Ebene", async ({
     await expect(ausloeser).toBeFocused();
   }
 });
+
+test("Ebenen F2: Hack-Tastatur öffnet, sperrt die Seite und gibt den Fokus zurück", async ({
+  page,
+}) => {
+  await page.goto("cpu");
+  await page.getByRole("tab", { name: "Screen", exact: true }).tap();
+  const ausloeser = page.getByRole("button", {
+    name: "Keyboard",
+    exact: true,
+    includeHidden: true,
+  });
+  await ausloeser.tap();
+
+  const ebene = page.getByRole("dialog");
+  await expect(ebene).toHaveCount(1);
+  await expect(ebene.locator(":focus")).toHaveCount(1);
+  expect(await ausloeser.evaluate((e) => e.closest("[inert]") !== null)).toBe(
+    true,
+  );
+
+  await steht(page);
+  await ebene.getByRole("button", { name: "Done" }).tap();
+  await expect(ebene).toHaveCount(0);
+  await expect(ausloeser).toBeFocused();
+  await expect(page.locator("[inert]")).toHaveCount(0);
+});

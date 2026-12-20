@@ -38,7 +38,10 @@ export const MemoryBlock = ({
   offset = 0,
   cellLabels,
   format = dec,
+  name,
+  numeric,
   onChange = () => undefined,
+  onToggle,
   onFocus = () => undefined,
 }: {
   jmp?: { value: number };
@@ -51,7 +54,11 @@ export const MemoryBlock = ({
   maxSize?: number;
   cellLabels?: string[];
   format?: (v: number) => string;
-  onChange?: (i: number, value: string, previous: number) => void;
+  /** Names the memory in the title of the edit sheet. */
+  name?: string;
+  numeric?: boolean;
+  onChange?: (i: number, value: string) => void;
+  onToggle?: (i: number, bit: number) => void;
   onFocus?: (i: number) => void;
 }) => {
   const settings = useMemo<Partial<VirtualScrollSettings>>(
@@ -76,6 +83,9 @@ export const MemoryBlock = ({
       <MemoryCell
         index={i}
         value={format(v)}
+        word={v}
+        title={name && `${name}[${i}]`}
+        numeric={numeric}
         label={(cellLabels?.[i] ?? "").padStart(
           cellLabels ? Math.max(...cellLabels.map((label) => label.length)) : 0,
         )}
@@ -85,10 +95,11 @@ export const MemoryBlock = ({
         justifyLeft={justifyLeft}
         highlight={i === highlight}
         onChange={onChange}
+        onToggle={onToggle}
         onFocus={onFocus}
       />
     ),
-    [format, editable, highlight, onChange],
+    [format, editable, highlight, onChange, onToggle],
   );
 
   return (
@@ -104,6 +115,9 @@ export const MemoryBlock = ({
 export const MemoryCell = ({
   index,
   value,
+  word = 0,
+  title,
+  numeric = true,
   label,
   showLabel = false,
   size,
@@ -111,17 +125,23 @@ export const MemoryCell = ({
   editable = false,
   justifyLeft = false,
   onChange = () => undefined,
+  onToggle = () => undefined,
   onFocus = () => undefined,
 }: {
   index: number;
   value: string;
+  /** The stored word, for the bit switches of an editable cell. */
+  word?: number;
+  title?: string;
+  numeric?: boolean;
   label?: string;
   showLabel?: boolean;
   size?: number;
   highlight?: boolean;
   editable?: boolean;
   justifyLeft?: boolean;
-  onChange?: (i: number, value: string, previous: number) => void;
+  onChange?: (i: number, value: string) => void;
+  onToggle?: (i: number, bit: number) => void;
   onFocus?: (i: number) => void;
 }) => (
   <div style={{ display: "flex", height: "100%" }}>
@@ -159,10 +179,11 @@ export const MemoryCell = ({
       {editable ? (
         <InlineEdit
           value={value}
-          highlight={highlight}
-          onChange={(newValue: string) =>
-            onChange(index, newValue, Number(value))
-          }
+          word={word}
+          title={title ?? `Address ${index}`}
+          numeric={numeric}
+          onChange={(newValue) => onChange(index, newValue)}
+          onToggle={(bit) => onToggle(index, bit)}
           onFocus={() => onFocus(index)}
         />
       ) : (
@@ -222,6 +243,8 @@ export const Memory = forwardRef(
     const [goto, setGoto] = useState({ value: initialAddr ?? 0 });
     const [highlighted, setHighlighted] = useStateInitializer(highlight);
     const [renderKey, setRenderKey] = useState(0);
+    // Re-renders without remounting, so that an open edit sheet stays.
+    const [, setVersion] = useState(0);
 
     const jumpTo = () => {
       const value =
@@ -286,10 +309,19 @@ export const Memory = forwardRef(
       rerenderMemoryBlock();
     };
 
+    const changed = () => {
+      onChange?.();
+      setVersion((version) => version + 1);
+    };
+
     const doUpdate = (i: number, v: string) => {
       memory.update(i, v, fmt ?? "dec");
-      onChange?.();
-      rerenderMemoryBlock();
+      changed();
+    };
+
+    const doToggle = (i: number, bit: number) => {
+      memory.set(i, memory.get(i) ^ (1 << bit));
+      changed();
     };
 
     useClockReset(() => {
@@ -306,51 +338,64 @@ export const Memory = forwardRef(
       <article className={`panel memory ${className ?? name}`}>
         <header>
           <div style={{ whiteSpace: "nowrap" }}>{name}</div>
-          <fieldset role="group">
-            {fileSelect && (
+          <form
+            style={{ margin: 0 }}
+            onSubmit={(event) => {
+              event.preventDefault();
+              // Close the iOS keyboard, which would cover the result.
+              event.currentTarget.querySelector("input")?.blur();
+              jumpTo();
+            }}
+          >
+            <fieldset role="group">
+              {fileSelect && (
+                <button
+                  type="button"
+                  onClick={doLoad}
+                  className="flex-0"
+                  data-tooltip={loadTooltip?.value ?? "Load file"}
+                  data-placement={loadTooltip?.placement ?? "bottom"}
+                >
+                  {/* <Icon name="upload_file" /> */}📂
+                </button>
+              )}
+              {showClear && (
+                <button
+                  type="button"
+                  onClick={clear}
+                  className="flex-0"
+                  data-tooltip={"Clear"}
+                  data-placement="bottom"
+                >
+                  {/* <Icon name="upload_file" /> */}🆑
+                </button>
+              )}
+              <input
+                style={{ width: "4em", height: "100%" }}
+                placeholder="Addr"
+                aria-label="Address"
+                inputMode="numeric"
+                enterKeyHint="go"
+                value={jmp}
+                onChange={({ target: { value } }) => setJmp(value)}
+              />
               <button
-                onClick={doLoad}
+                type="submit"
                 className="flex-0"
-                data-tooltip={loadTooltip?.value ?? "Load file"}
-                data-placement={loadTooltip?.placement ?? "bottom"}
-              >
-                {/* <Icon name="upload_file" /> */}📂
-              </button>
-            )}
-            {showClear && (
-              <button
-                onClick={clear}
-                className="flex-0"
-                data-tooltip={"Clear"}
+                data-tooltip={"Scroll to address"}
                 data-placement="bottom"
               >
-                {/* <Icon name="upload_file" /> */}🆑
+                Jump
               </button>
-            )}
-            <input
-              style={{ width: "4em", height: "100%" }}
-              placeholder="Addr"
-              value={jmp}
-              onKeyDown={({ key }) => key === "Enter" && jumpTo()}
-              onChange={({ target: { value } }) => setJmp(value)}
-            />
-            <button
-              onClick={jumpTo}
-              className="flex-0"
-              data-tooltip={"Scroll to address"}
-              data-placement="bottom"
-            >
-              {/* <Icon name="move_down" /> */}
-              ⤵️
-            </button>
-            <select value={fmt} onChange={(e) => doSetFormat(e.target.value)}>
-              {FORMATS.filter(
-                (option) => !excludedFormats.includes(option),
-              ).map((option) => (
-                <option key={option}>{option}</option>
-              ))}
-            </select>
-          </fieldset>
+              <select value={fmt} onChange={(e) => doSetFormat(e.target.value)}>
+                {FORMATS.filter(
+                  (option) => !excludedFormats.includes(option),
+                ).map((option) => (
+                  <option key={option}>{option}</option>
+                ))}
+              </select>
+            </fieldset>
+          </form>
         </header>
         {displayEnabled ? (
           <MemoryBlock
@@ -365,7 +410,10 @@ export const Memory = forwardRef(
             cellLabels={cellLabels}
             maxSize={maxSize}
             offset={offset}
+            name={name}
+            numeric={fmt === "dec" || fmt === "bin"}
             onChange={doUpdate}
+            onToggle={doToggle}
             onFocus={(i) => setHighlighted(i)}
           />
         ) : (

@@ -1,6 +1,7 @@
 import { useGeste } from "../ebenen/use_geste";
 import stil from "./bildschirm_fokus.module.css";
 import { Knopf } from "./knopf";
+import { markiert } from "./markiert";
 import type { StatusTon } from "./statuszeile";
 // biome-ignore lint/suspicious/noShadowRestrictedNames: framework.md 4.4 nennt den Baustein <Symbol>
 import { Symbol } from "./symbol";
@@ -35,7 +36,7 @@ export function BildschirmFokus({
       {befund && !ueberBlatt && (
         <div className={stil.oben} data-ton={befund.ton}>
           <Knopf variante="still" onDruck={befund.onDruck}>
-            {befund.text}
+            {markiert(befund.text)}
           </Knopf>
         </div>
       )}

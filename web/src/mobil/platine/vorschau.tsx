@@ -4,6 +4,7 @@ import type { Day } from "@nand2tetris/components/stores/progress.store.js";
 import { type BausteinZustand, zustandsText } from "../ui/baustein";
 import { Knopf } from "../ui/knopf";
 import { Liste, Zeile } from "../ui/liste";
+import { markiert } from "../ui/markiert";
 import { Stapel } from "../ui/stapel";
 import { Text } from "../ui/text";
 
@@ -29,7 +30,7 @@ export function Vorschau({
     : t`not yet`;
   return (
     <Stapel abstand="4">
-      {auftrag && <Text als="p">{auftrag}</Text>}
+      {auftrag && <Text als="p">{markiert(auftrag)}</Text>}
       <Liste>
         <Zeile titel={t`State`} ende={<Text>{zustandsText(zustand)}</Text>} />
         <Zeile titel={t`Test runs`} ende={<Text>{laeufe}</Text>} />

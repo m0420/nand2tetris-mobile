@@ -2,6 +2,7 @@
 import { useLingui } from "@lingui/react/macro";
 import { cellMatches } from "@nand2tetris/components/compare.js";
 import { Knopf } from "../ui/knopf";
+import { markiert } from "../ui/markiert";
 import { Reihe, Stapel } from "../ui/stapel";
 // biome-ignore lint/suspicious/noShadowRestrictedNames: framework.md 4.4 nennt den Baustein <Symbol>
 import { Symbol } from "../ui/symbol";
@@ -73,7 +74,11 @@ export function Testansicht({
   const stand = ergebnis ?? tabelle;
   const sichtbar = gezeigt(lauf);
 
-  let inhalt = <Text als="p" farbe="ink-2">{t`This chip has no test.`}</Text>;
+  let inhalt = (
+    <Text als="p" farbe="ink-2">
+      {markiert(t`This *chip* has no test.`)}
+    </Text>
+  );
   if (stand) {
     const namen = stand.spalten;
     const ein = namen.filter((name) => eingaenge.includes(name));

@@ -54,7 +54,7 @@ describe("struktur", () => {
   // Abhängigkeiten zeigen nur nach unten (framework.md 3).
   it("ui/ importiert keine Seite und keinen Store", () => {
     const erlaubt =
-      /^(mobil\/(ui|theme|zustand|ebenen|assets)\/|platform$|shell\/feedback$)/;
+      /^(mobil\/(ui|theme|zustand|ebenen|assets)\/|platform$|shell\/feedback$|languages\/hdl$)/;
     const verboten = /(^|\/)(stores|pages)(\/|$)|^react-router/;
     const funde = dateien(UI)
       .filter((pfad) => !istTest(pfad))

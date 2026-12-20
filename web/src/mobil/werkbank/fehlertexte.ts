@@ -17,8 +17,8 @@ const REGELN: Regel[] = [
     FEHLT_SEMIKOLON,
     () =>
       msg({
-        comment: "de: Hier fehlt ein „;“.",
-        message: `A “;” is missing here.`,
+        comment: "de: Hier fehlt ein `;`.",
+        message: `A \`;\` is missing here.`,
       }),
   ],
   [
@@ -26,16 +26,16 @@ const REGELN: Regel[] = [
     (_chip, name) =>
       msg({
         comment:
-          "de: Ein Bauteil „{name}“ gibt es nicht. Bauteil + zeigt alle.",
-        message: `There is no part called “${name}”. Part + lists them all.`,
+          "de: Ein Bauteil `{name}` gibt es nicht. Bauteil + zeigt alle.",
+        message: `There is no part called \`${name}\`. Part + lists them all.`,
       }),
   ],
   [
     /^Undefined pin name: (\S+)/,
     (_chip, pin) =>
       msg({
-        comment: "de: „{pin}“ ist kein Anschluss dieses Bauteils.",
-        message: `“${pin}” is not a pin of this part.`,
+        comment: "de: `{pin}` ist kein *Pin* dieses Bauteils.",
+        message: `\`${pin}\` is not a *pin* of this part.`,
       }),
   ],
   [
@@ -43,16 +43,16 @@ const REGELN: Regel[] = [
     (_chip, left, leftBits, right, rightBits) =>
       msg({
         comment:
-          "de: Breiten passen nicht: „{left}“ hat {leftBits} Bit, „{right}“ hat {rightBits} Bit.",
-        message: `Widths differ: “${left}” is ${plural(Number(leftBits), { one: "# bit", other: "# bits" })}, “${right}” is ${plural(Number(rightBits), { one: "# bit", other: "# bits" })}.`,
+          "de: Breiten passen nicht: `{left}` hat {leftBits} Bit, `{right}` hat {rightBits} Bit.",
+        message: `Widths differ: \`${left}\` is ${plural(Number(leftBits), { one: "# bit", other: "# bits" })}, \`${right}\` is ${plural(Number(rightBits), { one: "# bit", other: "# bits" })}.`,
       }),
   ],
   [
     /^Cannot write to pin (\S+) multiple times/,
     (_chip, pin) =>
       msg({
-        comment: "de: „{pin}“ wird an zwei Stellen beschrieben.",
-        message: `“${pin}” is written in two places.`,
+        comment: "de: `{pin}` wird an zwei Stellen beschrieben.",
+        message: `\`${pin}\` is written in two places.`,
       }),
   ],
   [
@@ -60,8 +60,8 @@ const REGELN: Regel[] = [
     (_chip, pin) =>
       msg({
         comment:
-          "de: „{pin}“ ist ein Eingang und kann nicht beschrieben werden.",
-        message: `“${pin}” is an input and cannot be written.`,
+          "de: `{pin}` ist ein Eingang und kann nicht beschrieben werden.",
+        message: `\`${pin}\` is an input and cannot be written.`,
       }),
   ],
   [
@@ -69,16 +69,16 @@ const REGELN: Regel[] = [
     (_chip, wire) =>
       msg({
         comment:
-          "de: Der Draht „{wire}“ wird schon an anderer Stelle beschrieben.",
-        message: `Wire “${wire}” is already written elsewhere.`,
+          "de: Der Draht `{wire}` wird schon an anderer Stelle beschrieben.",
+        message: `Wire \`${wire}\` is already written elsewhere.`,
       }),
   ],
   [
     /^Undefined internal pin name: (\S+)/,
     (_chip, wire) =>
       msg({
-        comment: "de: Der Draht „{wire}“ wird nirgends beschrieben.",
-        message: `Wire “${wire}” is never written.`,
+        comment: "de: Der Draht `{wire}` wird nirgends beschrieben.",
+        message: `Wire \`${wire}\` is never written.`,
       }),
   ],
   [
@@ -93,16 +93,17 @@ const REGELN: Regel[] = [
     /^Cannot use chip (\S+) to implement itself/,
     (_chip, name) =>
       msg({
-        comment: "de: {name} kann nicht in sich selbst stecken.",
-        message: `${name} cannot contain itself.`,
+        comment: "de: `{name}` kann nicht in sich selbst stecken.",
+        message: `\`${name}\` cannot contain itself.`,
       }),
   ],
   [
     /^Wrong chip name/,
     (chip) =>
       msg({
-        comment: "de: Der Name nach CHIP muss „{chip}“ heißen, wie die Datei.",
-        message: `The name after “CHIP” must be “${chip}”, like the file.`,
+        comment:
+          "de: Der Name nach `CHIP` muss `{chip}` heißen, wie die Datei.",
+        message: `The name after \`CHIP\` must be \`${chip}\`, like the file.`,
       }),
   ],
   [
@@ -110,8 +111,8 @@ const REGELN: Regel[] = [
     () =>
       msg({
         comment:
-          "de: In einem Bus-Bereich darf der erste Index nicht größer als der letzte sein.",
-        message: `In a bus range the first index cannot be larger than the last.`,
+          "de: In einem *Bus*-Bereich darf der erste Index nicht größer als der letzte sein.",
+        message: `In a *bus* range the first index cannot be larger than the last.`,
       }),
   ],
   [
@@ -119,16 +120,16 @@ const REGELN: Regel[] = [
     (_chip, pin, width) =>
       msg({
         comment:
-          "de: Der Index liegt hinter dem Ende: „{pin}“ ist {width} Bit breit.",
-        message: `The index is past the end: “${pin}” is ${plural(Number(width), { one: "# bit", other: "# bits" })} wide.`,
+          "de: Der Index liegt hinter dem Ende: `{pin}` ist {width} Bit breit.",
+        message: `The index is past the end: \`${pin}\` is ${plural(Number(width), { one: "# bit", other: "# bits" })} wide.`,
       }),
   ],
   [
     /^Internal pins \(in this case: (\S+)\) cannot be subscripted or indexed/,
     (_chip, wire) =>
       msg({
-        comment: "de: Der Draht „{wire}“ ist intern und bekommt keinen Index.",
-        message: `Wire “${wire}” is internal and cannot take an index.`,
+        comment: "de: Der Draht `{wire}` ist intern und bekommt keinen Index.",
+        message: `Wire \`${wire}\` is internal and cannot take an index.`,
       }),
   ],
   [
@@ -136,32 +137,33 @@ const REGELN: Regel[] = [
     () =>
       msg({
         comment:
-          "de: „true“ und „false“ sind Konstanten und können nicht beschrieben werden.",
-        message: `“true” and “false” are constants and cannot be written.`,
+          "de: `true` und `false` sind Konstanten und können nicht beschrieben werden.",
+        message: `\`true\` and \`false\` are constants and cannot be written.`,
       }),
   ],
   [
     /^Constant bus cannot be subscripted or indexed/,
     () =>
       msg({
-        comment: "de: Die Konstanten „true“ und „false“ bekommen keinen Index.",
-        message: `The constants “true” and “false” cannot take an index.`,
+        comment: "de: Die Konstanten `true` und `false` bekommen keinen Index.",
+        message: `The constants \`true\` and \`false\` cannot take an index.`,
       }),
   ],
   [
     /^The constant bus (\S+) must be in lower-case/,
     (_chip, name) =>
       msg({
-        comment: "de: „{name}“ wird klein geschrieben.",
-        message: `“${name}” must be written in lower case.`,
+        comment: "de: `{name}` wird klein geschrieben.",
+        message: `\`${name}\` must be written in lower case.`,
       }),
   ],
   [
     /^Cannot use output pin as input/,
     () =>
       msg({
-        comment: "de: Ein Ausgang dieses Chips kann nicht als Eingang dienen.",
-        message: `An output of this chip cannot be used as an input.`,
+        comment:
+          "de: Ein Ausgang dieses *Chips* kann nicht als Eingang dienen.",
+        message: `An output of this *chip* cannot be used as an input.`,
       }),
   ],
 ];

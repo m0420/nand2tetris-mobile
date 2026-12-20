@@ -16,6 +16,7 @@ import { Busleitung } from "../ui/busleitung";
 import { Karte } from "../ui/karte";
 import { Knopf } from "../ui/knopf";
 import { Leerzustand } from "../ui/leerzustand";
+import { markiert } from "../ui/markiert";
 import { Navigationsleiste } from "../ui/navigationsleiste";
 import { Schicht } from "../ui/schicht";
 import { Raster, Stapel } from "../ui/stapel";
@@ -126,10 +127,9 @@ export function PlatineAnsicht({
           <Karte art="hinweis">
             <Stapel>
               <Text als="p">
-                <Trans>
-                  Everything in this course is made from a single part:{" "}
-                  {grundstein}. Your first chip of your own is {erster}.
-                </Trans>
+                {markiert(
+                  t`Everything in this course is made from a single part: \`${grundstein}\`. Your first *chip* of your own is \`${erster}\`.`,
+                )}
               </Text>
               <Knopf onDruck={onBegruesst}>
                 <Trans>Got it</Trans>

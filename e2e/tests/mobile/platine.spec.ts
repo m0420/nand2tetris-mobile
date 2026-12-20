@@ -60,3 +60,20 @@ test("Platine: Nand ausprobieren, langer Druck zeigt die Vorschau", async ({
   await dialog(page, "Xor").getByRole("button", { name: "Open" }).tap();
   await expect(page).toHaveURL(/\/bauen\/platine\/01\/werkbank\/Xor$/);
 });
+
+test("Hervorhebung: Code-Namen und Fachbegriffe ohne sichtbare Marken", async ({
+  page,
+}) => {
+  await page.goto("bauen/platine/01");
+  await chip(page, /^Nand, built in/).tap();
+  const nand = dialog(page, "Nand");
+  await expect(nand.locator("code", { hasText: /^Nand$/ }).first()).toBeVisible();
+  await expect(nand.locator("b", { hasText: /^gates$/ }).first()).toBeAttached();
+  await expect(nand).not.toContainText(/[`*]/);
+  // Ein Code-Name ist so groß wie sein Satz, nicht wie Picos `code`.
+  const groesse = (el: Element) => getComputedStyle(el).fontSize;
+  const name = nand.locator("code").first();
+  expect(await name.evaluate(groesse)).toBe(
+    await name.locator("..").evaluate(groesse),
+  );
+});

@@ -9,6 +9,7 @@ import { chipsVon, manifestVon, projektVon, weiter } from "../platine/modell";
 import { Abschnitt } from "../ui/abschnitt";
 import { Bildschirm } from "../ui/bildschirm";
 import { Liste, Zeile } from "../ui/liste";
+import { markiert } from "../ui/markiert";
 import { Navigationsleiste } from "../ui/navigationsleiste";
 import { Schicht } from "../ui/schicht";
 import { Stapel } from "../ui/stapel";
@@ -65,9 +66,9 @@ export function BauplanAnsicht({
     >
       <Stapel abstand="4">
         <Text als="p" farbe="ink-2">
-          <Trans>
-            From a {GRUNDSTEIN} gate to an operating system, layer by layer.
-          </Trans>
+          {markiert(
+            t`From a \`${GRUNDSTEIN}\` *gate* to an operating system, layer by layer.`,
+          )}
         </Text>
         {chip && (
           <WeiterKarte

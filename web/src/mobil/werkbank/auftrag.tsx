@@ -6,8 +6,10 @@ import { useLingui } from "@lingui/react/macro";
 import { CHIPS } from "@nand2tetris/projects/project_01/index.js";
 import { HDL } from "@nand2tetris/simulator/languages/hdl.js";
 import { useEffect, useState } from "react";
+import { KAPITEL_MANIFESTE } from "../kapitel";
 import { Karte } from "../ui/karte";
 import { Leerzustand } from "../ui/leerzustand";
+import { markiert } from "../ui/markiert";
 import { Stapel } from "../ui/stapel";
 // biome-ignore lint/suspicious/noShadowRestrictedNames: framework.md 4.4 nennt den Baustein <Symbol>
 import { Symbol } from "../ui/symbol";
@@ -50,7 +52,7 @@ export function Auftrag({
   /** In der Grafik stellt eine Zeile die Eingänge fest. */
   onZeile?: (zeile: number) => void;
 }) {
-  const { t } = useLingui();
+  const { t, i18n } = useLingui();
   const text = vorlage(chip);
   // Die Tabelle schreibt sich nur beim ersten Mal ein.
   const [gesehen, setGesehen] = useBildschirmZustand(
@@ -64,10 +66,14 @@ export function Auftrag({
     return (
       <Leerzustand
         symbol={<Symbol name="book" />}
-        satz={t`There is no task for this chip.`}
+        satz={markiert(t`There is no task for this *chip*.`)}
       />
     );
   }
+  // Der Text des Kapitels ist übersetzbar; der Kopfkommentar der Vorlage nicht.
+  const auftrag = KAPITEL_MANIFESTE.find((k) => k.nummer === kapitel)?.auftrag[
+    chip
+  ];
   const tabelle = bewerte(
     DATEIEN[`${chip}.cmp`] ?? "",
     DATEIEN[`${chip}.cmp`] ?? "",
@@ -78,7 +84,7 @@ export function Auftrag({
   return (
     <Stapel abstand="4">
       <Text als="p" art="reading">
-        {spezifikation(text)}
+        {auftrag ? markiert(i18n._(auftrag)) : spezifikation(text)}
       </Text>
       <Stapel abstand="1">
         <Text als="p" trennen={false}>

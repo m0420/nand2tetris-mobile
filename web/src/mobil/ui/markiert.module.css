@@ -1,0 +1,32 @@
+/* Die Lehrbuch-Farben aus kapitel-1.md 2.1, hier im Fließtext. */
+.begriff {
+  font-weight: var(--schrift-code-gewicht-stark);
+}
+
+.code {
+  padding: 0;
+  margin: 0;
+  border-radius: 0;
+  background: transparent;
+  color: inherit;
+  font-family: var(--schrift-mono);
+  /* biome-ignore lint/plugin: die Größe folgt dem Satz; Pico setzt sonst `code` fest auf 16 px */
+  font-size: inherit;
+  hyphens: manual;
+}
+
+.keyword {
+  font-weight: var(--schrift-code-gewicht-stark);
+}
+
+.chip {
+  color: var(--farbe-blue);
+}
+
+.wert {
+  color: var(--farbe-gold);
+}
+
+.pin {
+  color: inherit;
+}

@@ -16,60 +16,60 @@ const hdl = (parts: string) => `CHIP Xor {
 
 /** Ein Beispiel je Meldung, die Kapitel 1 erreichen kann: HDL → Randnotiz. */
 const faelle: [string, string][] = [
-  [hdl("Not(in=a, out=out)"), "A “;” is missing here."],
+  [hdl("Not(in=a, out=out)"), "A `;` is missing here."],
   [
     hdl("Nto(in=a, out=out);"),
-    "There is no part called “Nto”. Part + lists them all.",
+    "There is no part called `Nto`. Part + lists them all.",
   ],
-  [hdl("Not(x=a, out=out);"), "“x” is not a pin of this part."],
+  [hdl("Not(x=a, out=out);"), "`x` is not a *pin* of this part."],
   [
     hdl("Not16(in=a, out=out);"),
-    "Widths differ: “in” is 16 bits, “a” is 1 bit.",
+    "Widths differ: `in` is 16 bits, `a` is 1 bit.",
   ],
   [
     hdl("Not(in=a, out=out); Not(in=b, out=out);"),
-    "“out” is written in two places.",
+    "`out` is written in two places.",
   ],
-  [hdl("Not(in=b, out=a);"), "“a” is an input and cannot be written."],
+  [hdl("Not(in=b, out=a);"), "`a` is an input and cannot be written."],
   [
     hdl("Not(in=a, out=w1); Not(in=b, out=w1);"),
-    "Wire “w1” is already written elsewhere.",
+    "Wire `w1` is already written elsewhere.",
   ],
-  [hdl("Not(in=w2, out=out);"), "Wire “w2” is never written."],
+  [hdl("Not(in=w2, out=out);"), "Wire `w2` is never written."],
   [hdl("Not(in=w, out=w);"), "This wire loops back on itself."],
   [
     hdl("Not(in=x, out=y); Not(in=y, out=x);"),
     "This wire loops back on itself.",
   ],
-  [hdl("Xor(a=a, b=b, out=out);"), "Xor cannot contain itself."],
+  [hdl("Xor(a=a, b=b, out=out);"), "`Xor` cannot contain itself."],
   [
     "CHIP Xr { IN a; OUT out; PARTS: }",
-    "The name after “CHIP” must be “Xor”, like the file.",
+    "The name after `CHIP` must be `Xor`, like the file.",
   ],
   [
     hdl("Not(in=a[1..0], out=out);"),
-    "In a bus range the first index cannot be larger than the last.",
+    "In a *bus* range the first index cannot be larger than the last.",
   ],
   [
     hdl("Not(in=a[3], out=out);"),
-    "The index is past the end: “a” is 1 bit wide.",
+    "The index is past the end: `a` is 1 bit wide.",
   ],
   [
     hdl("Not(in=a, out=w); Not(in=w[0], out=out);"),
-    "Wire “w” is internal and cannot take an index.",
+    "Wire `w` is internal and cannot take an index.",
   ],
   [
     hdl("Not(in=a, out=true);"),
-    "“true” and “false” are constants and cannot be written.",
+    "`true` and `false` are constants and cannot be written.",
   ],
   [
     hdl("Not(in=true[0], out=out);"),
-    "The constants “true” and “false” cannot take an index.",
+    "The constants `true` and `false` cannot take an index.",
   ],
-  [hdl("Not(in=True, out=out);"), "“true” must be written in lower case."],
+  [hdl("Not(in=True, out=out);"), "`true` must be written in lower case."],
   [
     hdl("Not(in=out, out=w);"),
-    "An output of this chip cannot be used as an input.",
+    "An output of this *chip* cannot be used as an input.",
   ],
 ];
 

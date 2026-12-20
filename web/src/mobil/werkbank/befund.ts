@@ -64,7 +64,7 @@ export function befundVon(
         art: "fertig",
         text:
           falsch === 0
-            ? t`The output does not match the compare file`
+            ? t`The output does not match the *compare file*`
             : falsch === 1
               ? t`Row ${erste} differs`
               : t`${falsch} of ${alle} rows differ`,

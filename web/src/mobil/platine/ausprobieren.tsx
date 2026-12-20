@@ -1,11 +1,13 @@
 // Ein eingebauter Chip zum Ausprobieren: Eingänge setzen, Ausgänge sehen. Sein
 // Inneres bleibt verborgen (Lernschutz).
+
 import { isOk, Ok } from "@davidsouther/jiffies/result.ts";
 import { t } from "@lingui/core/macro";
 import { Trans } from "@lingui/react/macro";
 import type { Chip } from "@nand2tetris/simulator/chip/chip.js";
 import { useEffect, useReducer, useState } from "react";
 import { Laden } from "../ui/laden";
+import { markiert } from "../ui/markiert";
 import { Pin } from "../ui/pin";
 import { Stapel } from "../ui/stapel";
 import { Tabelle } from "../ui/tabelle";
@@ -121,7 +123,7 @@ export function Ausprobieren({ chip: name }: { chip: string }) {
   if (fehlt) {
     return (
       <Text als="p" farbe="ink-2">
-        <Trans>This chip could not be loaded.</Trans>
+        {markiert(t`This *chip* could not be loaded.`)}
       </Text>
     );
   }

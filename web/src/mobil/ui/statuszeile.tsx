@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { markiert } from "./markiert";
 import stil from "./statuszeile.module.css";
 
 export type StatusTon = "ruhig" | "gruen" | "rot";
@@ -17,7 +18,7 @@ export function Statuszeile({
     <div className={stil.zeile}>
       {/* <output> ist eine Live-Region: VoiceOver sagt jeden Wechsel an. */}
       <output className={stil.text} data-ton={ton}>
-        {text}
+        {markiert(text)}
       </output>
       {aktion && <div className={stil.aktion}>{aktion}</div>}
     </div>

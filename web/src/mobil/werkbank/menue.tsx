@@ -4,6 +4,7 @@ import { Blatt } from "../ebenen/blatt";
 import { Code } from "../ui/code";
 import { Knopf } from "../ui/knopf";
 import { Liste, Zeile } from "../ui/liste";
+import { markiert } from "../ui/markiert";
 import { Stapel } from "../ui/stapel";
 import { Text } from "../ui/text";
 
@@ -99,7 +100,9 @@ export function WerkbankMenue({
       >
         <Stapel abstand="4">
           <Text als="p">
-            {t`Your text of ${chip}.hdl is replaced by the empty template and latched inputs are released. This cannot be undone.`}
+            {markiert(
+              t`Your text of \`${chip}.hdl\` is replaced by the empty template and latched inputs are released. This cannot be undone.`,
+            )}
           </Text>
           <Knopf variante="zerstoerend" onDruck={dann(onZuruecksetzen)}>
             {t`Reset`}

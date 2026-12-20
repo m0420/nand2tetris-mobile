@@ -5,6 +5,7 @@ import { type EditorState, Transaction } from "@codemirror/state";
 import { type EditorView, WidgetType } from "@codemirror/view";
 import { i18n } from "@lingui/core";
 import { t } from "@lingui/core/macro";
+import { markierung, zerlege } from "../mobil/ui/markiert";
 import { fehlertext } from "../mobil/werkbank/fehlertexte";
 
 /** The comment a file starts with, if it spans several lines. */
@@ -65,6 +66,18 @@ export function marginNote(message: string, chip: string): string {
   return typeof text === "string" ? text : i18n._(text);
 }
 
+/** The marked words of a message as elements; the rest stays text. */
+function markierteKnoten(message: string): (Node | string)[] {
+  return zerlege(message).map(({ text, art }) => {
+    if (art === undefined) return text;
+    const { element, klasse } = markierung(art);
+    const knoten = document.createElement(element);
+    knoten.className = klasse;
+    knoten.textContent = text;
+    return knoten;
+  });
+}
+
 /** The note below the faulty line. A tap adds the core's own message. */
 export class MarginNote extends WidgetType {
   constructor(
@@ -82,13 +95,14 @@ export class MarginNote extends WidgetType {
     const note = document.createElement("button");
     note.type = "button";
     note.className = "cm-margin-note";
-    note.textContent = this.short;
+    const kurz = () => markierteKnoten(this.short);
+    note.replaceChildren(...kurz());
     note.setAttribute("aria-expanded", "false");
     note.onmousedown = (event) => event.preventDefault();
     note.onclick = () => {
       const open = note.getAttribute("aria-expanded") !== "true";
       note.setAttribute("aria-expanded", String(open));
-      note.textContent = open ? `${this.short}\n${this.full}` : this.short;
+      note.replaceChildren(...kurz(), ...(open ? [`\n${this.full}`] : []));
       view.requestMeasure();
     };
     return note;

@@ -43,5 +43,21 @@ export const kapitel01: KapitelManifest = {
     DMux4Way: msg`in goes to the output a, b, c or d chosen by the 2-bit sel. The other outputs are 0.`,
     DMux8Way: msg`in goes to the output a to h chosen by the 3-bit sel. The other outputs are 0.`,
   },
-  wiederIn: {},
+  // Aus CHIP_USES in shell/celebration.tsx abgeleitet: nur die späteren
+  // Kapitel, nie die Chips, in denen ein Chip steckt (Lernschutz).
+  wiederIn: {
+    Not: [2],
+    And: [2],
+    Or: [2],
+    Xor: [2],
+    Mux: [3],
+    Not16: [2],
+    And16: [2],
+    Mux16: [2, 3],
+    Or8Way: [2],
+    Mux4Way16: [3],
+    Mux8Way16: [3],
+    DMux4Way: [3],
+    DMux8Way: [3],
+  },
 };

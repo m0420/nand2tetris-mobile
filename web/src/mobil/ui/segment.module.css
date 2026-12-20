@@ -1,0 +1,78 @@
+/* Die sichtbare Spur ist 32 hoch, die Trefferfläche jeder Option 44. */
+.segment {
+  --schrift-segment-einzug: calc(
+    (var(--groesse-target) - var(--groesse-segment)) /
+    2
+  );
+
+  position: relative;
+  display: flex;
+  box-sizing: border-box;
+  min-width: 0;
+  margin: 0;
+  padding: 0 var(--strich-part-more);
+  border: 0;
+
+  &::before {
+    position: absolute;
+    top: var(--schrift-segment-einzug);
+    right: 0;
+    bottom: var(--schrift-segment-einzug);
+    left: 0;
+    border-radius: var(--radius-control);
+    background: var(--farbe-sunken);
+    content: "";
+  }
+}
+
+.option {
+  position: relative;
+  display: flex;
+  box-sizing: border-box;
+  flex: 1 1 0;
+  min-width: var(--groesse-target);
+  min-height: var(--groesse-target);
+  width: auto;
+  margin: 0;
+  padding: calc(var(--schrift-segment-einzug) + var(--strich-part-more)) 0;
+  border: 0;
+  background: transparent;
+  color: var(--farbe-ink-2);
+  box-shadow: none;
+  touch-action: manipulation;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-tap-highlight-color: transparent;
+
+  &[aria-pressed="true"] {
+    color: var(--farbe-blue);
+  }
+
+  &:focus-visible {
+    outline: var(--groesse-focus-width) solid var(--farbe-blue);
+    outline-offset: var(--groesse-focus-offset);
+  }
+}
+
+.pille {
+  display: flex;
+  box-sizing: border-box;
+  flex: 1;
+  align-items: center;
+  justify-content: center;
+  min-width: 0;
+  padding: 0 var(--abstand-3);
+  border-radius: var(--radius-control);
+  font-family: var(--schrift-footnote-schrift);
+  font-size: var(--schrift-footnote-groesse);
+  font-weight: var(--schrift-group-gewicht);
+  line-height: var(--schrift-footnote-zeile);
+  text-align: center;
+  overflow-wrap: anywhere;
+  hyphens: auto;
+  transition: background-color var(--dauer-ui);
+
+  .option[aria-pressed="true"] & {
+    background: var(--farbe-blue-wash);
+  }
+}

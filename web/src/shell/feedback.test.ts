@@ -57,6 +57,11 @@ describe("feedback", () => {
     expect(feedbackFor(run(true, false))).toEqual({});
   });
 
+  it("answers a press on a control with a light tap", () => {
+    signal({ type: "press" });
+    expect(haptic).toHaveBeenCalledWith("light");
+  });
+
   it("stays quiet for a step without a mismatch", () => {
     signal({ type: "testStep", diverged: false });
     expect(haptic).not.toHaveBeenCalled();

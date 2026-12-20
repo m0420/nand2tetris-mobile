@@ -1,0 +1,50 @@
+.formular {
+  /* Unter 16 px zoomt iOS beim Antippen; --abstand-4 ist genau 16 px. */
+  --schrift-eingabe-groesse: max(var(--schrift-body-groesse), var(--abstand-4));
+
+  display: block;
+  min-width: 0;
+  margin: 0;
+  /* mobile.scss erzwingt am input max(16px, 1em); so ist 1em die Token-Größe. */
+  font-size: var(--schrift-eingabe-groesse);
+}
+
+.feld {
+  display: block;
+  box-sizing: border-box;
+  width: 100%;
+  height: auto;
+  min-height: var(--groesse-target);
+  margin: 0;
+  padding: var(--abstand-2) var(--abstand-3);
+  border: var(--strich-part) solid var(--farbe-signal-0);
+  border-radius: var(--radius-control);
+  background: var(--farbe-sunken);
+  color: var(--farbe-ink);
+  caret-color: var(--farbe-blue);
+  box-shadow: none;
+  font-family: var(--schrift-body-schrift);
+  font-size: var(--schrift-eingabe-groesse);
+  line-height: var(--schrift-body-zeile);
+
+  &[data-code] {
+    font-family: var(--schrift-code-schrift);
+  }
+
+  &::placeholder {
+    color: var(--farbe-ink-3);
+  }
+
+  &::selection {
+    background: var(--farbe-blue-wash);
+  }
+
+  &:focus {
+    border-color: var(--farbe-blue);
+  }
+
+  &:focus-visible {
+    outline: var(--groesse-focus-width) solid var(--farbe-blue);
+    outline-offset: var(--groesse-focus-offset);
+  }
+}

@@ -1,0 +1,61 @@
+.schalter {
+  display: flex;
+  box-sizing: border-box;
+  flex: none;
+  align-items: center;
+  width: calc(var(--groesse-target) + var(--abstand-2));
+  min-width: var(--groesse-target);
+  height: var(--groesse-target);
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: transparent;
+  box-shadow: none;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+
+  &:disabled {
+    opacity: 0.5;
+  }
+
+  &:focus-visible {
+    outline: var(--groesse-focus-width) solid var(--farbe-blue);
+    outline-offset: var(--groesse-focus-offset);
+  }
+}
+
+.spur {
+  position: relative;
+  box-sizing: border-box;
+  width: 100%;
+  height: var(--groesse-segment);
+  border: var(--strich-part) solid var(--farbe-signal-0);
+  border-radius: var(--radius-pill);
+  background: var(--farbe-sunken);
+  transition: background-color var(--dauer-ui);
+
+  .schalter[aria-checked="true"] & {
+    border-color: var(--farbe-blue);
+    background: var(--farbe-blue);
+  }
+}
+
+/* An und Aus unterscheiden sich durch die Lage, nicht nur durch die Farbe. */
+.daumen {
+  --daumen: calc(var(--groesse-segment) - 3 * var(--strich-part-more));
+
+  position: absolute;
+  top: calc(50% - var(--daumen) / 2);
+  left: var(--strich-part-more);
+  width: var(--daumen);
+  height: var(--daumen);
+  border-radius: var(--radius-pill);
+  background: var(--farbe-ink-3);
+  transition: left var(--dauer-ui) var(--kurve-ease-out);
+
+  .schalter[aria-checked="true"] & {
+    left: calc(100% - var(--daumen) - var(--strich-part-more));
+    background: var(--farbe-on-blue);
+  }
+}

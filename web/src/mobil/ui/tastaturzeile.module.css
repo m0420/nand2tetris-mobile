@@ -1,0 +1,37 @@
+.zeile {
+  position: fixed;
+  right: 0;
+  bottom: var(--tastatur-unten);
+  left: 0;
+  display: flex;
+  box-sizing: border-box;
+  align-items: center;
+  gap: var(--abstand-1);
+  min-height: var(--groesse-keyboard-row);
+  padding: 0 var(--abstand-2);
+  border-top: var(--strich-hair) solid var(--farbe-rule);
+  background: var(--farbe-sunken);
+  color: var(--farbe-ink);
+}
+
+.mitte {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: var(--abstand-1);
+  min-width: 0;
+  overflow-x: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: none;
+
+  /* Die Tasten behalten ihre Breite, die Mitte scrollt. */
+  & > * {
+    flex: none;
+  }
+}
+
+.rand {
+  display: flex;
+  flex: none;
+  align-items: center;
+}

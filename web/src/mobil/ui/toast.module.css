@@ -1,0 +1,27 @@
+.toast {
+  box-sizing: border-box;
+  width: fit-content;
+  max-width: 100%;
+  margin-right: auto;
+  margin-left: auto;
+  padding: var(--abstand-3) var(--abstand-4);
+  border-radius: var(--radius-sheet);
+  background: var(--farbe-ink);
+  color: var(--farbe-paper);
+  box-shadow: var(--schatten-float);
+  font-family: var(--schrift-callout-schrift);
+  font-size: var(--schrift-callout-groesse);
+  font-weight: var(--schrift-callout-gewicht);
+  line-height: var(--schrift-callout-zeile);
+  text-align: center;
+  overflow-wrap: anywhere;
+  hyphens: auto;
+  animation: einblenden var(--dauer-ui) var(--kurve-ease-out);
+}
+
+@keyframes einblenden {
+  from {
+    opacity: 0;
+    transform: translateY(calc(-1 * var(--abstand-3)));
+  }
+}

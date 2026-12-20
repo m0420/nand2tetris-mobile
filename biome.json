@@ -158,7 +158,8 @@
         "./biome/regeln/s11-zeitwert.grit",
         "./biome/regeln/s12-taste.grit",
         "./biome/regeln/s13-alte-huelle.grit",
-        "./biome/regeln/s14-textliteral.grit"
+        "./biome/regeln/s14-textliteral.grit",
+        "./biome/regeln/s15-langdruck.grit"
       ]
     },
     {

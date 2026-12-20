@@ -23,7 +23,7 @@ import { basename, join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const root = fileURLToPath(new URL("..", import.meta.url));
-const rules = Array.from({ length: 14 }, (_, i) => `S${i + 1}`);
+const rules = Array.from({ length: 15 }, (_, i) => `S${i + 1}`);
 const biome = createRequire(import.meta.url).resolve(
   "@biomejs/biome/bin/biome",
 );

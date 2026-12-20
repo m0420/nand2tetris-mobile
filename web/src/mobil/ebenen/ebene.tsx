@@ -105,7 +105,6 @@ export function Ebene({
       data-ebene={id}
       data-art={art}
       inert={stelle !== "oben"}
-      {...geste}
     >
       <div
         className={styles.abdeckung}
@@ -121,7 +120,7 @@ export function Ebene({
         data-animiert
         style={zug ? { transform: `translateY(${zug}px)` } : undefined}
       >
-        <div className={styles.kopf} data-kopf>
+        <div className={styles.kopf} data-kopf {...geste}>
           {art === "blatt" && <div className={styles.griff} />}
           <div className={styles.zeile}>
             <h2 id={titelId} className={styles.titel} data-titel tabIndex={-1}>
@@ -142,7 +141,7 @@ export function Ebene({
         </div>
         <div className={styles.inhalt}>{children}</div>
       </div>
-      <div className={styles.kante} data-kante />
+      <div className={styles.kante} data-kante {...geste} />
     </div>,
     schicht,
   );

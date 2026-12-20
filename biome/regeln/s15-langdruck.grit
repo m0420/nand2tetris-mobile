@@ -1,0 +1,24 @@
+language js
+
+// Den langen Druck erkennt ebenen/use_geste.ts, niemand baut ihn nach. Ein
+// Zeitgeber wird in jeder Datei gemeldet, die Zeiger- oder Berührungsbeginn
+// behandelt, weil GritQL benannten Handlern nicht folgt.
+or {
+  JsxAttribute(name = $found) where { $found <: r"onContextMenu(?:Capture)?" },
+  JsPropertyObjectMember(name = $found) where { $found <: r"(?:onContextMenu(?:Capture)?|oncontextmenu)" },
+  JsMethodObjectMember(name = $found) where { $found <: r"(?:onContextMenu(?:Capture)?|oncontextmenu)" },
+  JsAssignmentExpression(left = $found) where { $found <: r"(?s).*\.oncontextmenu" },
+  JsCallExpression(callee = $callee, arguments = $found) where {
+    $callee <: r"(?s)(?:.*\.)?addEventListener",
+    $found <: r"(?s)\(\s*[\"'`]contextmenu.*"
+  },
+  JsCallExpression(callee = $found) where {
+    $found <: r"(?:(?:window|globalThis|self)\.)?(?:setTimeout|setInterval)",
+    $found <: within JsModule() as $module where {
+      $module <: r"(?s).*(?:onPointerDown|onpointerdown|onTouchStart|ontouchstart|[\"'`](?:pointerdown|touchstart)).*"
+    }
+  }
+} where {
+  not $filename <: r".*/src/mobil/ebenen/use_geste\.ts",
+  register_diagnostic(span=$found, message="S15: Langen Druck über ebenen/use_geste erkennen, nicht nachbauen")
+}

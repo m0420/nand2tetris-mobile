@@ -1,0 +1,7 @@
+/* Elemente mit langem Druck (use_geste.ts): iOS zeigt dort weder das Callout
+   noch eine Textauswahl mit Lupe. */
+[data-langdruck] {
+  -webkit-touch-callout: none;
+  -webkit-user-select: none;
+  user-select: none;
+}

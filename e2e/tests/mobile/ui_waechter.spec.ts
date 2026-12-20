@@ -120,6 +120,7 @@ test.describe("UI-Wächter", () => {
     ["rand", "Inselprobe"],
     ["rand", "Indikatorprobe"],
     ["abgeschnitten", "Schnittprobe"],
+    ["marke", "Markenprobe"],
     ["konsole", "Konsolenprobe"],
   ];
   for (const format of Object.keys(FORMATE) as Format[]) {

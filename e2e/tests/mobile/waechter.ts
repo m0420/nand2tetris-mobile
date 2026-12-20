@@ -9,6 +9,7 @@ export type Klasse =
   | "verdeckt"
   | "rand"
   | "abgeschnitten"
+  | "marke"
   | "konsole";
 
 export interface Befund {
@@ -181,6 +182,18 @@ export async function messe(rand: Rand): Promise<Befund[]> {
     });
   const BEDIENBAR =
     "button, a[href], input, select, textarea, summary, [role=button], [role=link], [role=switch], [role=tab], [role=checkbox], [role=radio], [role=slider], [role=menuitem], [role=option], [data-ziel]";
+
+  // Marke: Die Zeichen, mit denen Meldungen Code-Namen und Fachbegriffe
+  // auszeichnen (ui/markiert.tsx), stehen nirgends da. Code darf sie tragen.
+  const MARKE = /`|\*\p{L}|\p{L}\*/u;
+  for (const e of elemente) {
+    if (e.closest(".cm-line, pre")) continue;
+    const roh = [
+      ...textknoten(e).map((k) => k.textContent),
+      ...["aria-label", "placeholder", "title"].map((a) => e.getAttribute(a)),
+    ].find((text) => text && MARKE.test(text));
+    if (roh) melde("marke", e, `sichtbare Marke in „${roh.slice(0, 60)}“`);
+  }
 
   // Überlauf: Die Seite steht still, nichts ragt hinaus oder über seinen Kasten.
   const wurzel = document.documentElement;

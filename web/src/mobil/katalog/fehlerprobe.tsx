@@ -121,6 +121,7 @@ const proben: Record<string, ReactNode> = {
       Schnittprobe mit mehr Text, als hier Platz hat
     </div>
   ),
+  "UI-marke": <p>{"Markenprobe mit `Nand`"}</p>,
   "UI-konsole": <Konsole />,
   // Die Fälle, für die die Prüfungen schon einmal blind waren.
   "Z1-Blatt": (

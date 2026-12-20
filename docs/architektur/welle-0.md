@@ -31,7 +31,7 @@ Gemeinsam berührte Dateien, die beim Mergen kurz abzugleichen sind: `web/packag
 1. `npm run tokens -w web` erzeugt beide Dateien; ein zweiter Lauf ändert nichts.
    Prüfung: `npm run tokens -w web > "$TMPDIR/w01.log" 2>&1 && git diff --exit-code web/src/mobil/theme/; echo $?` → `0`.
 2. Der Drift-Test schlägt fehl, wenn `tokens.json` und die erzeugten Dateien auseinanderlaufen, und nennt in der Meldung den Befehl `npm run tokens -w web`.
-   Prüfung: `npm test -w web -- tokens > "$TMPDIR/w01t.log" 2>&1; echo $?` → `0`; `grep -c "Drift" "$TMPDIR/w01t.log"` → mindestens `1`.
+   Prüfung: `npm test -w web -- tokens --reporter=verbose > "$TMPDIR/w01t.log" 2>&1; echo $?` → `0`; `grep -c "Drift" "$TMPDIR/w01t.log"` → mindestens `1`.
 3. Jede Farbe steht in Hell und Dunkel mit dem Wert aus `tokens.json` (K0-Kriterium 1, vorgezogen).
    Prüfung: im selben Lauf, Testname beginnt mit `Farbe`.
 4. `dauer()` liefert unter reduzierter Bewegung und bei ausgeschalteten Animationen 0 für alle Dauern außer `tap`; `tokens.gen.css` setzt dieselben Variablen unter `@media (prefers-reduced-motion: reduce)` und `[data-bewegung="aus"]` auf `0ms`.

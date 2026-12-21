@@ -19,12 +19,7 @@ export type Farbe =
   | "coral-wash"
   | "gold"
   | "marker"
-  | "scrim"
-  | "wire-1"
-  | "wire-2"
-  | "wire-3"
-  | "wire-4"
-  | "wire-5";
+  | "scrim";
 export type Abstand = "1" | "2" | "3" | "4" | "5" | "6" | "7" | "8" | "9";
 export type Radius = "control" | "card" | "sheet" | "pill";
 export type Schriftart = "display" | "text" | "rounded" | "mono";
@@ -47,6 +42,10 @@ export type Strich =
   | "signal-0"
   | "current"
   | "signal-1"
+  | "wire-0"
+  | "wire-1"
+  | "wire-bus"
+  | "wire-halo"
   | "symbol";
 export type Schatten = "sheet" | "float";
 export type Groesse =
@@ -97,24 +96,19 @@ export type Beruehrung =
   | "pin-hit"
   | "pin-pitch"
   | "part-width"
+  | "part-head"
   | "part-gap"
-  | "io-size"
-  | "io-stub"
+  | "io-width"
+  | "io-pitch"
+  | "io-edge"
   | "wire-hit"
   | "snap-radius"
   | "drag-slop"
-  | "loupe-size"
-  | "loupe-zoom"
-  | "loupe-offset"
-  | "edge-pan"
-  | "edge-pan-speed"
   | "zoom-min"
   | "zoom-max"
   | "zoom-max-ax"
-  | "zoom-edit-min"
   | "long-press"
-  | "double-tap"
-  | "pulse";
+  | "double-tap";
 
 export const dauerMs: Record<Dauer, number> = {
   tap: 120,
@@ -137,29 +131,24 @@ export const anzahl = {
 
 export const beruehrung = {
   "target-min": 44,
-  "pin-dot": 10,
-  "pin-dot-active": 16,
+  "pin-dot": 12,
+  "pin-dot-active": 18,
   "pin-hit": 44,
-  "pin-pitch": 48,
-  "part-width": 112,
-  "part-gap": 64,
-  "io-size": 44,
-  "io-stub": 48,
-  "wire-hit": 24,
-  "snap-radius": 32,
+  "pin-pitch": 36,
+  "part-width": 72,
+  "part-head": 28,
+  "part-gap": 40,
+  "io-width": 52,
+  "io-pitch": 56,
+  "io-edge": 8,
+  "wire-hit": 28,
+  "snap-radius": 36,
   "drag-slop": 8,
-  "loupe-size": 96,
-  "loupe-zoom": 1.75,
-  "loupe-offset": 72,
-  "edge-pan": 40,
-  "edge-pan-speed": 600,
-  "zoom-min": 0.5,
+  "zoom-min": 0.4,
   "zoom-max": 2,
   "zoom-max-ax": 3,
-  "zoom-edit-min": 0.75,
   "long-press": 500,
   "double-tap": 300,
-  pulse: 600,
 };
 
 export const dynamik = {

@@ -4,13 +4,14 @@
 // Tipp auf einen Taster markiert die Zeile. Nur Anschlüsse und Namen: Das Innere
 // des Chips bleibt verborgen (Lernschutz).
 import { useLingui } from "@lingui/react/macro";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { signal } from "../../shell/feedback";
 import { dynamik } from "../theme/tokens.gen";
-import { type ChipPin, chipZeichnung, passeEin } from "./chip_zeichnung";
+import { type ChipPin, chipZeichnung } from "./chip_zeichnung";
 import { karteAttr } from "./karte";
 import { Knopf } from "./knopf";
-import { Schaltbild, type Taster } from "./schaltbild";
+import type { Flaeche, Stand } from "./leitung";
+import { Schaltbild } from "./schaltbild";
 import stile from "./spickzettel.module.css";
 import { Symbol as Zeichen } from "./symbol";
 import { Tabelle } from "./tabelle";
@@ -28,8 +29,6 @@ const schriftFaktor = () => {
     Math.min(dynamik["bar-max-scale"], (wurzel || dynamik.base) / dynamik.base),
   );
 };
-
-const nichts = () => undefined;
 
 export interface SpickzettelProps {
   name: string;
@@ -58,31 +57,18 @@ export function Spickzettel({
   onTakt,
 }: SpickzettelProps) {
   const { t } = useLingui();
-  const [flaeche, setFlaeche] = useState<{ breite: number; hoehe: number }>();
-  const symbol = chipZeichnung(name, eingaenge, ausgaenge);
-  // Erst nach dem Messen ist die Sicht richtig.
-  const sicht = flaeche
-    ? passeEin(symbol.zeichnung, flaeche)
-    : { zoom: 1, x: 0, y: 0 };
-  // Der Taster dreht beim Loslassen um, wie ein Schalter: kein Halten, kein
-  // Feststellen. Die Zeile der Tabelle zeigt, was gilt.
-  const taster: Taster[] = eingaenge.map((e) => {
-    const kippe = () => {
-      signal({ type: "key" });
-      onKippe(e.name);
-    };
-    return {
-      name: e.name,
-      wert: e.wert,
-      breite: e.breite,
-      fest: false,
-      onDruecke: nichts,
-      onLasseLos: kippe,
-      onAbbruch: nichts,
-      onKippe: kippe,
-      onBus: nichts,
-    };
-  });
+  const [flaeche, setFlaeche] = useState<Flaeche>();
+  const faktor = schriftFaktor();
+  // Erst nach dem Messen liegt der Baustein in der Mitte.
+  const { szene, leitungen, ...symbol } = chipZeichnung(
+    name,
+    eingaenge,
+    ausgaenge,
+    flaeche ?? { breite: 0, hoehe: 0 },
+    faktor,
+  );
+  const stand = useRef<Stand>(symbol.stand);
+  stand.current = symbol.stand;
   const belegung = (n: number) =>
     (tabelle?.[n] ?? [])
       .slice(0, eingaenge.length)
@@ -96,14 +82,15 @@ export function Spickzettel({
     >
       <div className={stile.symbol} data-bereit={flaeche ? "" : undefined}>
         <Schaltbild
-          zeichnung={symbol.zeichnung}
-          sicht={sicht}
+          {...szene}
+          leitungen={leitungen}
+          stand={stand}
           statisch
-          netze={symbol.netze}
-          ausgaenge={symbol.ausgaenge}
-          taster={taster}
-          schrift={13 * schriftFaktor()}
-          onGroesse={(breite, hoehe) => setFlaeche({ breite, hoehe })}
+          onGroesse={setFlaeche}
+          onEingang={(eingang) => {
+            signal({ type: "key" });
+            onKippe(eingang);
+          }}
         />
       </div>
       {onTakt && (

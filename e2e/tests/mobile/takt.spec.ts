@@ -29,11 +29,10 @@ test("Takt Bit", async ({ page }) => {
   expect(box?.width).toBeGreaterThanOrEqual(44);
   expect(box?.height).toBeGreaterThanOrEqual(44);
 
-  // Ein festgestellter Eingang übersteht das Zurücksetzen.
-  const load = blatt(page).getByRole("button", { name: /^load(, latched)?$/ });
+  // Ein Eingang auf 1 übersteht das Zurücksetzen.
+  const load = blatt(page).getByRole("button", { name: "load", exact: true });
   await load.tap();
-  await load.tap();
-  await expect(load).toHaveAccessibleName("load, latched");
+  await expect(load).toHaveAttribute("aria-pressed", "true");
 
   await takt.tap();
   await zeit("0+");
@@ -44,7 +43,7 @@ test("Takt Bit", async ({ page }) => {
 
   await blatt(page).getByRole("button", { name: "Reset", exact: true }).tap();
   await zeit("0");
-  await expect(load).toHaveAccessibleName("load, latched");
+  await expect(load).toHaveAttribute("aria-pressed", "true");
 });
 
 test("Takt fehlt ohne getakteten Chip", async ({ page }) => {

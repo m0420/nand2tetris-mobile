@@ -260,6 +260,11 @@ export async function messe(rand: Rand): Promise<Befund[]> {
       // „…“ sagt, dass etwas fehlt.
       if (stil.webkitLineClamp !== "none") break;
       if (stil.textOverflow === "ellipsis") querOffen = false;
+      // Die Kacheln des Schaltplans rollen mit einer Geste, nicht mit
+      // `overflow`; „Schaltplan Kacheln rollen“ prüft, dass sie es tun.
+      if (vorfahr.matches("[data-rollt-hoch]") && e.closest("[data-kachel]")) {
+        hochOffen = false;
+      }
       const r = vorfahr.getBoundingClientRect();
       if (
         querOffen &&
@@ -387,6 +392,13 @@ export async function messe(rand: Rand): Promise<Befund[]> {
     }
     const r = ziel.getBoundingClientRect();
     if (r.width === 0 || r.height === 0) continue;
+    // Eine Kachel am Rand der gerollten Spalte holt die Geste herein.
+    const spalte =
+      ziel.matches("[data-kachel]") && ziel.closest("[data-rollt-hoch]");
+    if (spalte) {
+      const s = spalte.getBoundingClientRect();
+      if (r.top < s.top || r.bottom > s.bottom) continue;
+    }
     // Gesperrte Knöpfe nehmen keinen Druck an (`pointer-events`), sollen aber
     // so groß und frei sein wie die anderen.
     const vorher = ziel.style.pointerEvents;

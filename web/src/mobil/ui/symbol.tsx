@@ -36,6 +36,7 @@ export const SYMBOL_NAMEN = [
   "tool",
   "takt",
   "pause",
+  "close",
 ] as const;
 
 export type SymbolName = (typeof SYMBOL_NAMEN)[number];

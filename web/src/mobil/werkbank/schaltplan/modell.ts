@@ -8,12 +8,17 @@ import type { FileSystem } from "@davidsouther/jiffies/fs.ts";
 import { isErr, isOk, Ok } from "@davidsouther/jiffies/result.ts";
 import { loadChip, parse } from "@nand2tetris/simulator/chip/builder.js";
 import { HDL } from "@nand2tetris/simulator/languages/hdl.js";
-import {
-  kombinatorischeSchleife,
-  type Netz,
-  type Netzliste,
-  type Pin,
-} from "./netzliste";
+
+export interface Pin {
+  name: string;
+  breite: number;
+}
+
+/** Bits eines Busses, beide Enden eingeschlossen. */
+export interface Bereich {
+  von: number;
+  bis: number;
+}
 
 /** Eine Verbindung `pin=wert` in einem Baustein. */
 export interface Draht {
@@ -61,10 +66,15 @@ export interface Signatur {
 
 export type Signaturen = ReadonlyMap<string, Signatur>;
 
-/** Ein Anschluss: Pin eines Bausteins oder, mit `teil: null`, des Chips. */
+/**
+ * Ein Anschluss: Pin eines Bausteins oder, mit `teil: null`, des Chips. Ein
+ * Bus-Pin steht mit jedem verdrahteten Stück in einer eigenen Zeile; `bereich`
+ * sagt dann, welches gemeint ist.
+ */
 export interface Stelle {
   teil: string | null;
   pin: string;
+  bereich?: Bereich;
 }
 
 export type Grund =
@@ -72,15 +82,19 @@ export type Grund =
   | "zwei-senken"
   | "nur-ueber-bauteil"
   | "breite"
-  | "bus"
-  | "schleife"
-  | "name";
+  | "schleife";
 
 export type Verbunden =
   | { art: "text"; text: string }
-  /** Ein Draht von Bauteil zu Bauteil braucht noch einen Namen. */
-  | { art: "name" }
-  | { art: "nein"; grund: Grund; breiten?: [number, number] };
+  /** Die Breiten passen nicht: Die Person wählt, welche Bits gemeint sind. */
+  | { art: "bits"; quelle: Stelle; ziel: Stelle; breiten: [number, number] }
+  | { art: "nein"; grund: Grund };
+
+/** Welche Bits von Quelle und Ziel; ohne Angabe alle. */
+export interface Bits {
+  quelle: Bereich;
+  ziel: Bereich;
+}
 
 export interface Umgebung {
   ordner: string;
@@ -264,114 +278,236 @@ const treiber = (hdl: Hdl, signaturen: Signaturen, signal: string) =>
       .map((draht) => ({ teil, draht })),
   );
 
-/** Netze für die Führung, oder was niemand kennt: Baustein oder sein Pin. */
-export function netzliste(
+export const bereichAus = (busteil: string): Bereich | undefined => {
+  const m = /^\[\s*(\d+)\s*(?:\.\.\s*(\d+)\s*)?\]$/.exec(busteil);
+  if (!m) return undefined;
+  return { von: Number(m[1]), bis: Number(m[2] ?? m[1]) };
+};
+
+/** `[3]`, `[0..7]`; nichts, wenn der ganze Pin gemeint ist. */
+export const busteilVon = (b: Bereich | undefined, breite: number): string =>
+  !b || (b.von === 0 && b.bis === breite - 1)
+    ? ""
+    : b.von === b.bis
+      ? `[${b.von}]`
+      : `[${b.von}..${b.bis}]`;
+
+const weite = (b: Bereich) => b.bis - b.von + 1;
+const trifft = (a: Bereich, b: Bereich) => a.von <= b.bis && b.von <= a.bis;
+
+/** Eindeutiger Name eines Anschlusses: `Nand#0:a`, `Not16#0:in[0..7]`, `:out`. */
+export const schluesselVon = (s: Stelle): string =>
+  `${s.teil ?? ""}:${s.pin}${
+    s.bereich ? `[${s.bereich.von}..${s.bereich.bis}]` : ""
+  }`;
+
+export function stelleVon(schluessel: string): Stelle {
+  const i = schluessel.indexOf(":");
+  const k = schluessel.indexOf("[", i);
+  const bereich = k < 0 ? undefined : bereichAus(schluessel.slice(k));
+  return {
+    teil: schluessel.slice(0, i) || null,
+    pin: schluessel.slice(i + 1, k < 0 ? undefined : k),
+    ...(bereich && { bereich }),
+  };
+}
+
+/** Eine Zeile am Baustein: ein Pin oder das verdrahtete Stück eines Busses. */
+export interface PinZeile {
+  schluessel: string;
+  /** Name mit Busteil, wie er am Baustein steht. */
+  text: string;
+  breite: number;
+  /** Fest auf `false` oder `true`. */
+  konstante?: 0 | 1;
+  /** Ein Signal, das niemand treibt; es steht nur als Name da. */
+  ohneQuelle?: string;
+  /** Nummer des Drahts am Baustein, der diesen Eingang belegt. */
+  draht?: number;
+}
+
+export interface Verbindung {
+  /** Index in `netze`. */
+  netz: number;
+  /** Schlüssel der Quelle und des Ziels. */
+  von: string;
+  nach: string;
+  /** Was im Text dafür steht: Baustein und Nummer seines Drahts. */
+  teil: string;
+  draht: number;
+  /** Busteil am Ein- oder Ausgang des Chips, z. B. "[0..7]". */
+  busteil: string;
+}
+
+export interface Verdrahtung {
+  teile: {
+    id: string;
+    name: string;
+    getaktet: boolean;
+    ein: PinZeile[];
+    aus: PinZeile[];
+  }[];
+  netze: { name: string; breite: number }[];
+  verbindungen: Verbindung[];
+}
+
+/** Die Zeilen eines Eingangs: jedes verdrahtete Stück und was noch frei ist. */
+function eingangsZeilen(teil: Teil, pin: Pin): PinZeile[] {
+  const belegt = teil.draehte.filter(
+    (d) => d.pin === pin.name && d.wert !== null,
+  );
+  const stuecke = belegt.map((d) => bereichAus(d.teil));
+  const zeile = (bereich: Bereich | undefined, d?: Draht): PinZeile => ({
+    schluessel: schluesselVon({ teil: teil.id, pin: pin.name, bereich }),
+    text: pin.name + busteilVon(bereich, pin.breite),
+    breite: bereich ? weite(bereich) : pin.breite,
+    ...(d && { draht: teil.draehte.indexOf(d) }),
+    ...(d && istKonstante(d.wert ?? "")
+      ? { konstante: d.wert === "true" ? (1 as const) : (0 as const) }
+      : {}),
+  });
+  if (belegt.length === 0) return [zeile(undefined)];
+  const zeilen = belegt.map((d, i) => ({ d, zeile: zeile(stuecke[i], d) }));
+  const frei: PinZeile[] = [];
+  if (stuecke.every((b) => b)) {
+    const offen = (bit: number) =>
+      bit < pin.breite &&
+      !stuecke.some((b) => b && trifft(b, { von: bit, bis: bit }));
+    for (let bit = 0; bit < pin.breite; bit++) {
+      if (!offen(bit)) continue;
+      const von = bit;
+      while (offen(bit + 1)) bit++;
+      frei.push(zeile({ von, bis: bit }));
+    }
+  }
+  const anfang = (z: PinZeile) => stelleVon(z.schluessel).bereich?.von ?? 0;
+  return [...zeilen.map((z) => z.zeile), ...frei].sort(
+    (a, b) => anfang(a) - anfang(b),
+  );
+}
+
+/** Die Zeilen eines Ausgangs: je Stück eine, auch wenn mehrere Drähte abgehen. */
+function ausgangsZeilen(teil: Teil, pin: Pin): PinZeile[] {
+  const stuecke = new Map<string, PinZeile>();
+  for (const d of teil.draehte) {
+    if (d.pin !== pin.name || d.wert === null) continue;
+    const bereich = bereichAus(d.teil);
+    const schluessel = schluesselVon({ teil: teil.id, pin: pin.name, bereich });
+    stuecke.set(schluessel, {
+      schluessel,
+      text: pin.name + busteilVon(bereich, pin.breite),
+      breite: bereich ? weite(bereich) : pin.breite,
+    });
+  }
+  const ganz = schluesselVon({ teil: teil.id, pin: pin.name });
+  // Der ganze Pin bleibt greifbar, auch wenn erst ein Stück verdrahtet ist.
+  return [
+    stuecke.get(ganz) ?? {
+      schluessel: ganz,
+      text: pin.name,
+      breite: pin.breite,
+    },
+    ...[...stuecke.values()].filter((z) => z.schluessel !== ganz),
+  ];
+}
+
+/** Was wohin führt, oder was niemand kennt: Baustein oder sein Pin. */
+export function verdrahte(
   hdl: Hdl,
   signaturen: Signaturen,
-): { netzliste: Netzliste } | { unbekannt: string; pin?: string } {
-  const netze: Netz[] = [];
-  const nachName = new Map<string, Netz>();
-  const neu = (netz: Netz) => {
-    netze.push(netz);
-    return netz;
-  };
-  const netz = (name: string) => {
-    let da = nachName.get(name);
-    if (!da) {
-      const eingang = hdl.eingaenge.findIndex((p) => p.name === name);
-      da = neu({
-        name,
-        treiber: eingang < 0 ? null : { baustein: null, pin: eingang },
-        senken: [],
-      });
-      nachName.set(name, da);
-    }
-    return da;
-  };
-  const konstanten = new Map<string, Netz>();
-  const eingang = new Set(hdl.eingaenge.map((p) => p.name));
-  const ausgang = new Set(hdl.ausgaenge.map((p) => p.name));
-
-  const senken: (() => void)[] = [];
-  const bausteine: Netzliste["bausteine"] = [];
+): Verdrahtung | { unbekannt: string; pin?: string } {
+  const teile: Verdrahtung["teile"] = [];
   for (const teil of hdl.teile) {
     const signatur = signaturen.get(teil.name);
-    const pins = signatur && [...signatur.ein, ...signatur.aus];
-    if (!signatur || !pins) return { unbekannt: teil.name };
+    if (!signatur) return { unbekannt: teil.name };
+    const pins = [...signatur.ein, ...signatur.aus];
     const fremd = teil.draehte.find((d) => !pins.find(nameIst(d.pin)));
     if (fremd) return { unbekannt: teil.name, pin: fremd.pin };
-    const zeilen = (seite: Pin[], jeZeile: (d: Draht, i: number) => void) => {
-      const ergebnis: Pin[] = [];
-      for (const pin of seite) {
-        const belegt = teil.draehte.filter(
-          (d) => d.pin === pin.name && d.wert !== null,
-        );
-        for (const d of belegt) {
-          jeZeile(d, ergebnis.length);
-          const bus = d.busteil ? `=${d.wert}${d.busteil}` : "";
-          ergebnis.push({ ...pin, teil: d.teil + bus || undefined });
-        }
-        if (belegt.length === 0) ergebnis.push({ ...pin });
-      }
-      return ergebnis;
-    };
-    bausteine.push({
+    teile.push({
       id: teil.id,
       name: teil.name,
       getaktet: signatur.getaktet,
-      eingaenge: zeilen(signatur.ein, (d, i) => {
-        const wert = d.wert as string;
-        // Erst alle Treiber, dann die Senken.
-        senken.push(() => {
-          let ziel: Netz;
-          if (istKonstante(wert)) {
-            ziel =
-              konstanten.get(wert) ??
-              neu({
-                name: wert,
-                treiber: null,
-                senken: [],
-                konstante: wert === "true" ? 1 : 0,
-              });
-            konstanten.set(wert, ziel);
-          } else {
-            ziel = netz(wert);
-          }
-          ziel.senken.push({ baustein: teil.id, pin: i });
-        });
-      }),
-      ausgaenge: zeilen(signatur.aus, (d, i) => {
-        const wert = d.wert as string;
-        const von = { baustein: teil.id, pin: i };
-        // Teile eines Bus-Ausgangs und doppelte Treiber bekommen eine eigene
-        // Fahne statt einer Leitung, die es so nicht gibt.
-        const stueck =
-          eingang.has(wert) ||
-          (ausgang.has(wert) && treiber(hdl, signaturen, wert).length > 1) ||
-          nachName.get(wert)?.treiber;
-        if (stueck || d.busteil) {
-          neu({ name: wert + d.busteil, treiber: von, senken: [] });
-        } else {
-          netz(wert).treiber = von;
-        }
-      }),
+      ein: signatur.ein.flatMap((p) => eingangsZeilen(teil, p)),
+      aus: signatur.aus.flatMap((p) => ausgangsZeilen(teil, p)),
     });
   }
-  for (const senke of senken) senke();
-  hdl.ausgaenge.forEach((pin, i) => {
-    const von = treiber(hdl, signaturen, pin.name);
-    if (von.length === 1 && !von[0].draht.busteil) {
-      netz(pin.name).senken.push({ baustein: null, pin: i });
+
+  const netze: Verdrahtung["netze"] = hdl.eingaenge.map((p) => ({ ...p }));
+  /** Signalname → Netz und der Anschluss, der es treibt. */
+  const quellen = new Map(
+    hdl.eingaenge.map((p, netz) => [
+      p.name,
+      { netz, von: schluesselVon({ teil: null, pin: p.name }) },
+    ]),
+  );
+  const ausgaenge = new Set(hdl.ausgaenge.map((p) => p.name));
+  const verbindungen: Verbindung[] = [];
+  const zeileVon = (teil: Teil, d: Draht) =>
+    schluesselVon({ teil: teil.id, pin: d.pin, bereich: bereichAus(d.teil) });
+  const alle = hdl.teile.flatMap((teil, t) =>
+    teil.draehte.flatMap((d, draht) =>
+      d.wert === null ? [] : [{ teil, t, d, draht, wert: d.wert }],
+    ),
+  );
+  for (const { teil, t, d, draht, wert } of alle) {
+    if (!istAusgang(signaturen, teil, d.pin)) continue;
+    const von = zeileVon(teil, d);
+    const breite = teile[t].aus.find((z) => z.schluessel === von)?.breite ?? 1;
+    if (ausgaenge.has(wert)) {
+      verbindungen.push({
+        netz: netze.push({ name: wert, breite }) - 1,
+        von,
+        nach: schluesselVon({ teil: null, pin: wert }),
+        teil: teil.id,
+        draht,
+        busteil: d.busteil,
+      });
+    } else if (!quellen.has(wert)) {
+      quellen.set(wert, { netz: netze.push({ name: wert, breite }) - 1, von });
     }
-  });
-  return {
-    netzliste: {
-      eingaenge: hdl.eingaenge,
-      ausgaenge: hdl.ausgaenge,
-      bausteine,
-      netze,
-    },
+  }
+  for (const { teil, t, d, draht, wert } of alle) {
+    if (istAusgang(signaturen, teil, d.pin) || istKonstante(wert)) continue;
+    const nach = zeileVon(teil, d);
+    const quelle = quellen.get(wert);
+    if (!quelle) {
+      const zeile = teile[t].ein.find((z) => z.schluessel === nach);
+      if (zeile) zeile.ohneQuelle = wert;
+      continue;
+    }
+    verbindungen.push({
+      ...quelle,
+      nach,
+      teil: teil.id,
+      draht,
+      busteil: d.busteil,
+    });
+  }
+  return { teile, netze, verbindungen };
+}
+
+/**
+ * Gibt es eine Schleife, die über keinen getakteten Baustein führt? Was aus
+ * einem getakteten Baustein kommt, zählt nicht: Es trennt die Schleife auf.
+ */
+export function kombinatorischeSchleife(v: Verdrahtung): boolean {
+  const getaktet = new Set(v.teile.filter((t) => t.getaktet).map((t) => t.id));
+  const nach = new Map<string, string[]>();
+  for (const { von, nach: ziel } of v.verbindungen) {
+    const [a, b] = [stelleVon(von).teil, stelleVon(ziel).teil];
+    if (!a || !b || getaktet.has(a)) continue;
+    nach.set(a, [...(nach.get(a) ?? []), b]);
+  }
+  const zustand = new Map<string, "auf dem Pfad" | "fertig">();
+  const besuche = (id: string): boolean => {
+    const stand = zustand.get(id);
+    if (stand) return stand === "auf dem Pfad";
+    zustand.set(id, "auf dem Pfad");
+    const schleife = (nach.get(id) ?? []).some(besuche);
+    zustand.set(id, "fertig");
+    return schleife;
   };
+  return v.teile.some((t) => besuche(t.id));
 }
 
 const nameIst = (name: string) => (p: Pin) => p.name === name;
@@ -411,28 +547,77 @@ const leere = (text: string, d: Draht): Ersatz => ({
   neu: text[d.rhsVon - 1] === "=" ? " " : "",
 });
 
-/** Nimmt eine Verbindung samt Komma heraus. */
-function streiche(text: string, teil: Teil, d: Draht): Ersatz {
-  const i = teil.draehte.indexOf(d);
-  if (i > 0) return { von: teil.draehte[i - 1].rhsBis, bis: d.rhsBis, neu: "" };
-  return { von: d.von, bis: teil.draehte[1].von, neu: "" };
+/**
+ * Nimmt Verbindungen heraus, jede mit genau einem Komma. Kommentare bleiben,
+ * wo sie stehen. Mindestens eine Verbindung muss übrig bleiben.
+ */
+function streiche(
+  text: string,
+  { draehte }: Teil,
+  weg: ReadonlySet<Draht>,
+): Ersatz[] {
+  const raus = (von: number, bis: number): Ersatz => ({ von, bis, neu: "" });
+  const frei = (von: number, bis: number) => text.slice(von, bis).trim() === "";
+  const letzte = draehte.map((d) => weg.has(d)).lastIndexOf(false);
+  return draehte.flatMap((d, i) => {
+    if (!weg.has(d)) return [];
+    // In `a= /* später */ ,` steht der Kommentar vor der leeren Seite.
+    const ende = frei(d.gleich, d.rhsVon) ? d.rhsBis : d.gleich;
+    if (i < letzte) {
+      const komma = weiter(text, d.rhsBis);
+      const nach = draehte[i + 1].von;
+      const bis = frei(komma + 1, nach) ? nach : komma + 1;
+      return frei(ende, komma)
+        ? [raus(d.von, bis)]
+        : [raus(d.von, ende), raus(komma, bis)];
+    }
+    // Dahinter bleibt keine mehr: Das Komma davor geht mit.
+    const davor = draehte[i - 1].rhsBis;
+    const komma = weiter(text, davor);
+    const von = frei(davor, komma) ? davor : komma;
+    return frei(komma + 1, d.von)
+      ? [raus(von, ende)]
+      : [raus(von, komma + 1), raus(d.von, ende)];
+  });
 }
 
-/** Löst, was ein Ausgang schreibt: leer, wenn es sein einziger Draht ist. */
-const loese = (text: string, teil: Teil, d: Draht): Ersatz =>
-  teil.draehte.filter((e) => e.pin === d.pin).length > 1
-    ? streiche(text, teil, d)
-    : leere(text, d);
+/** Löst Drähte eines Bausteins; der letzte an einem Pin lässt ihn leer da. */
+function loese(text: string, teil: Teil, draehte: readonly Draht[]): Ersatz[] {
+  const weg = new Set(draehte);
+  const leeren: Ersatz[] = [];
+  for (const pin of new Set(draehte.map((d) => d.pin))) {
+    const alle = teil.draehte.filter((d) => d.pin === pin);
+    if (!alle.every((d) => weg.has(d))) continue;
+    weg.delete(alle[0]);
+    leeren.push(leere(text, alle[0]));
+  }
+  return [...leeren, ...streiche(text, teil, weg)];
+}
 
-/** Verbindet `pin` mit `wert`: füllt die leere Seite oder hängt an. */
+/** Schreibt eine ganze Verbindung neu; `pin` trägt seinen Busteil. */
+function schreibeUm(text: string, d: Draht, pin: string, wert: string): Ersatz {
+  const { bis } = fuelle(text, d, wert);
+  return { von: d.von, bis, neu: `${pin}=${wert}` };
+}
+
+/**
+ * Verbindet `pin` (mit `busteil`) mit `wert`: füllt die leere Seite oder hängt
+ * an.
+ */
 function anhaengen(
   text: string,
   teil: Teil,
-  pin: string,
+  name: string,
+  busteil: string,
   wert: string,
 ): Ersatz {
-  const offen = teil.draehte.find((d) => d.pin === pin && d.wert === null);
-  if (offen) return fuelle(text, offen, wert);
+  const pin = name + busteil;
+  const offen = teil.draehte.find((d) => d.pin === name && d.wert === null);
+  if (offen) {
+    return offen.teil === busteil
+      ? fuelle(text, offen, wert)
+      : schreibeUm(text, offen, pin, wert);
+  }
   const letzter = teil.draehte.at(-1);
   if (!letzter) {
     const zu = text.lastIndexOf(")", teil.bis);
@@ -450,15 +635,28 @@ function anhaengen(
   return { von: zu, bis: zu, neu: `${pin}=${wert}` };
 }
 
-/** Ein Senken-Pin bekommt genau ein Signal. */
+/** Jedes Bit eines Eingangs bekommt genau ein Signal: Der alte Draht weicht. */
 function setzeSenke(
   text: string,
   teil: Teil,
   pin: string,
+  busteil: string,
   wert: string,
-): Ersatz {
-  const da = teil.draehte.find((d) => d.pin === pin);
-  return da ? fuelle(text, da, wert) : anhaengen(text, teil, pin, wert);
+): Ersatz[] {
+  const neu = bereichAus(busteil);
+  const alte = teil.draehte.filter((d) => {
+    if (d.pin !== pin) return false;
+    const alt = bereichAus(d.teil);
+    return d.wert === null || !alt || !neu || trifft(alt, neu);
+  });
+  const [erster, ...rest] = alte;
+  if (!erster) return [anhaengen(text, teil, pin, busteil, wert)];
+  return [
+    erster.teil === busteil
+      ? fuelle(text, erster, wert)
+      : schreibeUm(text, erster, pin + busteil, wert),
+    ...streiche(text, teil, new Set(rest)),
+  ];
 }
 
 /** Alle Signalnamen, die schon vergeben sind. */
@@ -476,23 +674,44 @@ export function freierName(hdl: Hdl): string {
   return `w${n}`;
 }
 
-/** Ohne die leeren Seiten: Das versteht der Simulator. */
-const ohneLeere = (hdl: Hdl) =>
-  ersetze(
-    hdl.text,
-    hdl.teile
-      .filter((t) => t.draehte.some((d) => d.wert === null))
-      .map((t) => {
-        const voll = t.draehte
-          .filter((d) => d.wert !== null)
-          .map((d) => hdl.text.slice(d.von, d.rhsBis));
-        return {
-          von: t.von,
-          bis: t.bis,
-          neu: voll.length > 0 ? `${t.name}(${voll.join(", ")});` : "",
-        };
-      }),
+/** Bausteine, an denen noch kein einziger Draht hängt. */
+export const unverdrahtet = (hdl: Hdl): Teil[] =>
+  hdl.teile.filter((t) => t.draehte.every((d) => d.wert === null));
+
+/**
+ * Nimmt offene Pins (`b= `) aus dem Text. HDL kennt sie nicht: Ein Pin, an dem
+ * nichts hängt, wird dort einfach nicht genannt.
+ *
+ * - `"leerraum"` überschreibt sie samt unverdrahteten Bausteinen mit
+ *   Leerzeichen, für den Simulator: Alle Stellen im Text bleiben, wo sie sind.
+ * - `"weg"` streicht sie für die Datei. Unverdrahtete Bausteine und Kommentare
+ *   bleiben stehen.
+ */
+export function ohneOffene(hdl: Hdl, wie: "leerraum" | "weg"): string {
+  const { text } = hdl;
+  const leer = new Set(unverdrahtet(hdl));
+  const stellen = hdl.teile.flatMap((teil) => {
+    if (leer.has(teil)) {
+      return wie === "weg" ? [] : [{ von: teil.von, bis: teil.bis, neu: "" }];
+    }
+    const offen = teil.draehte.filter((d) => d.wert === null);
+    return streiche(text, teil, new Set(offen));
+  });
+  if (wie === "weg") return ersetze(text, stellen);
+  return ersetze(
+    text,
+    stellen.map((s) => ({
+      ...s,
+      neu: text.slice(s.von, s.bis).replace(/[^\n]/g, " "),
+    })),
   );
+}
+
+/** Der Text, mit dem auch eine halb fertige Schaltung schon rechnet. */
+export function rechenbar(text: string): string {
+  const gelesen = lies(text);
+  return gelesen.ok ? ohneOffene(gelesen.hdl, "leerraum") : text;
+}
 
 /** Rechnete der Chip im Kreis? Über getaktete Teile darf er das. */
 async function bildetSchleife(
@@ -502,12 +721,15 @@ async function bildetSchleife(
 ): Promise<boolean> {
   const gelesen = lies(text);
   if (!gelesen.ok) return false;
-  const netze = netzliste(gelesen.hdl, signaturen);
-  if ("netzliste" in netze && kombinatorischeSchleife(netze.netzliste)) {
-    return true;
-  }
+  const v = verdrahte(gelesen.hdl, signaturen);
+  if (!("unbekannt" in v) && kombinatorischeSchleife(v)) return true;
   // Der Simulator kennt den Takt je Pin und hat das letzte Wort.
-  const gebaut = await parse(ohneLeere(gelesen.hdl), ordner, undefined, fs);
+  const gebaut = await parse(
+    ohneOffene(gelesen.hdl, "leerraum"),
+    ordner,
+    undefined,
+    fs,
+  );
   if (isOk(gebaut)) {
     Ok(gebaut).remove();
     return false;
@@ -521,8 +743,9 @@ const nein = (grund: Grund): Verbunden => ({ art: "nein", grund });
 
 /**
  * Verbindet zwei Anschlüsse, die die Person beide genannt hat, in beliebiger
- * Reihenfolge. `name` ist der Name eines neuen Drahts von Bauteil zu Bauteil;
- * leer heißt `w1`, `w2`, ….
+ * Reihenfolge. Passen die Breiten nicht, fragt das Ergebnis nach den Bits. Ein
+ * neuer Draht von Bauteil zu Bauteil heißt `w1`, `w2`, …; umbenennen geht
+ * danach.
  */
 export async function verbinde(
   hdl: Hdl,
@@ -530,7 +753,7 @@ export async function verbinde(
   a: Stelle,
   b: Stelle,
   umgebung: Umgebung,
-  name?: string,
+  bits?: Bits,
 ): Promise<Verbunden> {
   const erst = anschluss(hdl, signaturen, a);
   const dann = anschluss(hdl, signaturen, b);
@@ -539,88 +762,139 @@ export async function verbinde(
     return nein(erst.quelle ? "zwei-quellen" : "zwei-senken");
   }
   const [von, nach] = erst.quelle ? [a, b] : [b, a];
+  const [breiteVon, breiteNach] = erst.quelle
+    ? [erst.breite, dann.breite]
+    : [dann.breite, erst.breite];
   if (von.teil === null && nach.teil === null) {
     return nein("nur-ueber-bauteil");
   }
-  if (erst.breite !== dann.breite) {
-    const breiten: [number, number] = erst.quelle
-      ? [erst.breite, dann.breite]
-      : [dann.breite, erst.breite];
-    return { art: "nein", grund: "breite", breiten };
+  const q = bits?.quelle ?? von.bereich ?? { von: 0, bis: breiteVon - 1 };
+  const z = bits?.ziel ?? nach.bereich ?? { von: 0, bis: breiteNach - 1 };
+  if (weite(q) !== weite(z)) {
+    return bits
+      ? nein("breite")
+      : {
+          art: "bits",
+          quelle: von,
+          ziel: nach,
+          breiten: [breiteVon, breiteNach],
+        };
   }
-  if (erst.breite > 1) return nein("bus");
+  const qTeil = busteilVon(q, breiteVon);
+  const zTeil = busteilVon(z, breiteNach);
 
   const { text } = hdl;
   const quelle = teilVon(hdl, von.teil);
   const senke = teilVon(hdl, nach.teil);
   const stellen: Ersatz[] = [];
   if (!senke) {
-    // Ziel ist ein Ausgang des Chips: Der alte Draht dorthin verschwindet.
+    // Ziel ist ein Ausgang des Chips: Was diese Bits bisher trieb, verschwindet.
     if (!quelle) return nein("nur-ueber-bauteil");
-    const bisher = treiber(hdl, signaturen, nach.pin);
-    const schon = bisher.some(
-      (t) => t.teil === quelle && t.draht.pin === von.pin,
-    );
-    if (schon && bisher.length === 1) return { art: "text", text };
-    for (const t of bisher) {
-      if (t.teil !== quelle || t.draht.pin !== von.pin) {
-        stellen.push(loese(text, t.teil, t.draht));
-      }
+    const bisher = treiber(hdl, signaturen, nach.pin).filter((t) => {
+      const alt = bereichAus(t.draht.busteil);
+      return !alt || trifft(alt, z);
+    });
+    const istDieser = (t: (typeof bisher)[number]) =>
+      t.teil === quelle &&
+      t.draht.pin === von.pin &&
+      t.draht.teil === qTeil &&
+      t.draht.busteil === zTeil;
+    if (bisher.length === 1 && istDieser(bisher[0])) {
+      return { art: "text", text };
     }
-    if (!schon) stellen.push(anhaengen(text, quelle, von.pin, nach.pin));
+    const alte = bisher.filter((t) => !istDieser(t));
+    if (alte.length === bisher.length) {
+      // Trieb derselbe Pin diese Bits schon, wird seine Verbindung zur neuen.
+      const i = alte.findIndex(
+        (t) => t.teil === quelle && t.draht.pin === von.pin,
+      );
+      const [eigener] = i < 0 ? [] : alte.splice(i, 1);
+      const wert = nach.pin + zTeil;
+      stellen.push(
+        eigener
+          ? schreibeUm(text, eigener.draht, von.pin + qTeil, wert)
+          : anhaengen(text, quelle, von.pin, qTeil, wert),
+      );
+    }
+    for (const teil of new Set(alte.map((t) => t.teil))) {
+      const draehte = alte.filter((t) => t.teil === teil).map((t) => t.draht);
+      stellen.push(...loese(text, teil, draehte));
+    }
   } else if (!quelle) {
-    stellen.push(setzeSenke(text, senke, nach.pin, von.pin));
+    stellen.push(...setzeSenke(text, senke, nach.pin, zTeil, von.pin + qTeil));
   } else {
     const ausgaenge = new Set(hdl.ausgaenge.map((p) => p.name));
     const vorhanden = quelle.draehte.find(
       (d) =>
         d.pin === von.pin &&
         d.wert !== null &&
-        d.teil === "" &&
+        busteilVon(bereichAus(d.teil), breiteVon) === qTeil &&
         !ausgaenge.has(d.wert),
     )?.wert;
-    let draht = vorhanden;
-    if (draht === undefined || draht === null) {
-      if (name === undefined) return { art: "name" };
-      draht = name.trim() || freierName(hdl);
-      if (
-        !/^[A-Za-z][A-Za-z0-9]*$/.test(draht) ||
-        istKonstante(draht) ||
-        vergeben(hdl).has(draht)
-      ) {
-        return nein("name");
-      }
-      stellen.push(anhaengen(text, quelle, von.pin, draht));
+    const draht = vorhanden ?? freierName(hdl);
+    if (!vorhanden) {
+      stellen.push(anhaengen(text, quelle, von.pin, qTeil, draht));
     }
-    stellen.push(setzeSenke(text, senke, nach.pin, draht));
+    stellen.push(...setzeSenke(text, senke, nach.pin, zTeil, draht));
   }
   const neu = ersetze(text, stellen);
   if (await bildetSchleife(neu, signaturen, umgebung)) return nein("schleife");
   return { art: "text", text: neu };
 }
 
-/** Entfernt den Draht, der an dieser Senke endet. */
+/** Legt einen Eingang eines Bausteins fest auf `false` oder `true`. */
+export function setzeKonstante(hdl: Hdl, senke: Stelle, wert: 0 | 1): string {
+  const teil = teilVon(hdl, senke.teil);
+  if (!teil) return hdl.text;
+  const busteil = senke.bereich
+    ? busteilVon(senke.bereich, Number.POSITIVE_INFINITY)
+    : "";
+  return ersetze(
+    hdl.text,
+    setzeSenke(hdl.text, teil, senke.pin, busteil, wert ? "true" : "false"),
+  );
+}
+
+/** Gibt einem inneren Draht einen neuen Namen, überall wo er steht. */
+export function benenneUm(
+  hdl: Hdl,
+  alt: string,
+  neu: string,
+): string | undefined {
+  if (neu === alt) return hdl.text;
+  if (
+    !/^[A-Za-z][A-Za-z0-9]*$/.test(neu) ||
+    istKonstante(neu) ||
+    vergeben(hdl).has(neu)
+  ) {
+    return undefined;
+  }
+  return ersetze(
+    hdl.text,
+    hdl.teile.flatMap((t) =>
+      t.draehte
+        .filter((d) => d.wert === alt)
+        .map((d) => ({ von: d.rhsVon, bis: d.rhsBis, neu: neu + d.busteil })),
+    ),
+  );
+}
+
+/** Entfernt genau einen Draht: Nummer `draht` am Baustein `id`. */
 export function entferneDraht(
   hdl: Hdl,
   signaturen: Signaturen,
-  senke: Stelle,
+  id: string,
+  draht: number,
 ): string {
-  const { text } = hdl;
-  const teil = teilVon(hdl, senke.teil);
-  if (!teil) {
-    return ersetze(
-      text,
-      treiber(hdl, signaturen, senke.pin).map((t) =>
-        loese(text, t.teil, t.draht),
-      ),
-    );
-  }
-  return ersetze(
-    text,
-    teil.draehte
-      .filter((d) => d.pin === senke.pin && d.wert !== null)
-      .map((d) => leere(text, d)),
-  );
+  const teil = teilVon(hdl, id);
+  const d = teil?.draehte[draht];
+  if (!teil || !d || d.wert === null) return hdl.text;
+  const ersatz =
+    // Ein Stück eines Busses und ein zweiter Draht am Ausgang gehen ganz.
+    d.teil !== "" || istAusgang(signaturen, teil, d.pin)
+      ? loese(hdl.text, teil, [d])
+      : [leere(hdl.text, d)];
+  return ersetze(hdl.text, ersatz);
 }
 
 /** Die Zeile(n) eines Bausteins, samt Zeilenende, wenn er allein steht. */

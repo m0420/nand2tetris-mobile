@@ -59,7 +59,12 @@ import { Geraete } from "./geraete/geraete";
 import { Haltepunkte, variablenVon } from "./haltepunkte";
 import { type Auswahl, WerkbankMenue } from "./menue";
 import { type Anschluss, Pins } from "./pins";
-import { lies as liesHdl } from "./schaltplan/modell";
+import {
+  lies as liesHdl,
+  ohneOffene,
+  rechenbar,
+  unverdrahtet,
+} from "./schaltplan/modell";
 import { Schaltplan, type SchaltplanGriff } from "./schaltplan/schaltplan";
 import { Takt, TaktTaste } from "./takt";
 import { Testansicht, type Testteil, zeilenEingaenge } from "./testansicht";
@@ -278,8 +283,10 @@ function HdlWerkbank({
         : undefined,
     [wartet, roh, state.files.hdl],
   );
-  const aktuell = useRef({ actions, ordner, chip });
-  aktuell.current = { actions, ordner, chip };
+  const hdlText = useRef(state.files.hdl);
+  hdlText.current = state.files.hdl;
+  const aktuell = useRef({ actions, ordner, chip, ansicht });
+  aktuell.current = { actions, ordner, chip, ansicht };
   const [uebersetzung] = useState(
     () =>
       new RuhigeUebersetzung<boolean>(
@@ -288,7 +295,10 @@ function HdlWerkbank({
             .catch(() => false)
             .then(() =>
               aktuell.current.actions.compileChip(
-                text,
+                // Im Schaltplan rechnet auch, was erst halb verdrahtet ist.
+                aktuell.current.ansicht === "schaltplan"
+                  ? rechenbar(text)
+                  : text,
                 aktuell.current.ordner,
                 aktuell.current.chip,
               ),
@@ -298,6 +308,14 @@ function HdlWerkbank({
         (stand) => setWartet(stand.art === "wartet"),
       ),
   );
+  // Offene Pins sind im Text ein Fehler und im Schaltplan keiner.
+  const { usingBuiltin } = state.controls;
+  useEffect(() => {
+    if (datei !== "da" || usingBuiltin) return;
+    if (rechenbar(hdlText.current) !== hdlText.current) {
+      uebersetzung.plane(hdlText.current, 0);
+    }
+  }, [uebersetzung, datei, ansicht, usingBuiltin]);
   // Eine andere Datei: Was für die alte wartet, gilt nicht mehr.
   useEffect(
     () => () => {
@@ -350,12 +368,35 @@ function HdlWerkbank({
     setWahl("test");
     if (stufe !== "gross") stelle("mittel");
   };
+  /**
+   * Getestet wird, was in der Datei steht, und dort sind offene Pins ein
+   * Fehler: Sie fallen weg. Einen Baustein ohne jeden Draht wirft niemand
+   * ungefragt hinaus.
+   */
+  const machFertig = (): boolean => {
+    const gelesen = liesHdl(state.files.hdl);
+    if (!gelesen.ok) return true;
+    const [lose] = unverdrahtet(gelesen.hdl);
+    if (lose) {
+      const { name } = lose;
+      stelle("klein");
+      schaltplanGriff.current?.melde(
+        t`\`${name}\` has no wires yet. Connect it or delete it, then test.`,
+      );
+      signal({ type: "compileError" });
+      return false;
+    }
+    const ohne = ohneOffene(gelesen.hdl, "weg");
+    if (ohne !== state.files.hdl) griff.current?.ersetze(ohne);
+    return true;
+  };
   const teste = (schritt: boolean) => {
     if (fehler) {
       stelle("klein");
       signal({ type: "compileError" });
       return;
     }
+    if (ansicht === "schaltplan" && !machFertig()) return;
     if (schritt) test.schritt();
     else void test.teste();
     zeigeTest();
@@ -473,7 +514,7 @@ function HdlWerkbank({
   const zuruecksetzen = async () => {
     if (!text) return;
     if (state.controls.usingBuiltin) await actions.toggleBuiltin();
-    eingaenge.loeseAlle();
+    eingaenge.alleAufNull();
     schreibe(text);
   };
 
@@ -564,12 +605,9 @@ function HdlWerkbank({
         format={eingaenge.format}
         onFormat={eingaenge.waehleFormat}
         onSetze={eingaenge.setze}
-        onDruecke={eingaenge.druecke}
-        onLasseLos={eingaenge.lasseLos}
-        onAbbruch={eingaenge.brichAb}
         onKippe={eingaenge.kippe}
         onKippeBit={eingaenge.kippeBit}
-        onLoesen={eingaenge.loeseAlle}
+        onAlleAufNull={eingaenge.alleAufNull}
         takt={
           getaktet ? (
             <Takt {...taktTaste} onZuruecksetzen={taktZurueck} />
@@ -663,10 +701,6 @@ function HdlWerkbank({
               editor={griff}
               onZumFehler={zumFehler}
               onImText={markiere}
-              onBusEingang={() => {
-                setWahl("pins");
-                stelle("mittel");
-              }}
               teststaende={teststaende}
               takt={getaktet ? <TaktTaste {...taktTaste} /> : undefined}
             />

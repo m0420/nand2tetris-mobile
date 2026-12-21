@@ -1,197 +1,160 @@
-// Die Zeichnung des Schaltplans (kapitel-1.md 2.4): Raster, Bausteine, Drähte,
-// Anschlüsse, Lupe und die Eingangstaster darüber. Sie rechnet nichts: Lagen und
-// Führung kommen fertig herein, Zeiger gehen als Punkte auf der Fläche hinaus.
+// Die Zeichnung des Schaltplans (kapitel-1.md 2.4): Bausteine auf einer Fläche,
+// die sich schieben und zoomen lässt, und am Rand die Ein- und Ausgänge des
+// Chips als Kacheln, die immer stehen bleiben.
+//
+// React rendert, WAS da ist; WO es ist, malt `male` direkt ins DOM. Schieben,
+// Zoomen und Ziehen rendern darum nichts. Zeiger gehen als Punkte hinaus.
 import { useLingui } from "@lingui/react/macro";
 import {
   type CSSProperties,
   type PointerEvent,
   type ReactNode,
   type Ref,
+  type RefObject,
   useEffect,
   useId,
   useImperativeHandle,
+  useLayoutEffect,
   useRef,
 } from "react";
 import { useGeste } from "../ebenen/use_geste";
 import { touch } from "../theme/touch";
-import { EingangsTaste } from "./eingangs_taste";
+import { bausteinform } from "./bausteinform";
+import { karteAttr } from "./karte";
+import {
+  bitsBreite,
+  type Flaeche,
+  type Kachel,
+  type Kasten,
+  masse,
+  type Ortsplan,
+  ortsplan,
+  type PinBild,
+  type Punkt,
+  pinHoehe,
+  SCHIENE,
+  type Stand,
+  type Szene,
+  schiene,
+  schildBreite,
+  type TeilBild,
+  ZEICHEN,
+} from "./leitung";
 import stil from "./schaltbild.module.css";
+import { abstandZu, abzweige, fuehre, type Strecke, type Weg } from "./wege";
 
-export interface Punkt {
-  x: number;
-  y: number;
-}
-
-interface Kasten extends Punkt {
-  breite: number;
-  hoehe: number;
-}
-
-export interface Anschlusspunkt extends Punkt {
-  name: string;
-  netz: number | null;
-}
-
-interface Schild {
+/** Eine Leitung von einem Pin zu einem anderen. */
+export interface LeitungBild {
+  /** Eindeutig im Bild. */
+  id: string;
+  /** Leitungen eines Netzes führen dasselbe Signal. */
   netz: number;
-  text: string;
-  kasten: Kasten;
-}
-
-/** Passt strukturell auf `Bild` aus der Leitungsführung. */
-export interface Zeichnung {
-  bausteine: (Kasten & {
-    id: string;
-    name: string;
-    pins: (Anschlusspunkt & { seite: "links" | "rechts"; breite: number })[];
-  })[];
-  anschluesse: (Kasten & {
-    art: "eingang" | "ausgang";
-    pin: Anschlusspunkt & { breite: number };
-  })[];
-  segmente: { netz: number; von: Punkt; bis: Punkt }[];
-  punkte: (Punkt & { netz: number })[];
-  farben: (number | null)[];
-  schilder: Schild[];
-  fahnen: Schild[];
-  konstanten: Schild[];
-  marken: { text: string; kasten: Kasten }[];
-}
-
-/** Wie ein Netz aussieht. `wert: null`: ohne Simulation. */
-export interface Netzbild {
-  wert: 0 | 1 | null;
-  bus: boolean;
+  von: string;
+  nach: string;
+  /** Fehlt ohne Simulation und bei Bussen. */
+  wert?: 0 | 1;
+  bus?: boolean;
   /** Stufen hinter den Eingängen, für die Verzögerung der Signale. */
   tiefe: number;
+  /** Welche Bits, z. B. `[0..7]`; steht am Ziel. */
+  text?: string;
 }
 
-export interface Taster {
-  name: string;
-  wert: number;
-  fest: boolean;
-  breite: number;
-  onDruecke: () => void;
-  onLasseLos: () => void;
-  onAbbruch: () => void;
-  onKippe: () => void;
-  /** Ein Bus stellt sich im Reiter „Pins“. */
-  onBus: () => void;
-}
-
-export const pinSchluessel = (teil: string | null, pin: string) =>
-  `${teil ?? ""}:${pin}`;
-
-/** Schlüssel eines Rahmenpins, wie `Bild.rahmen` ihn führt: `ein:a`, `aus:out`. */
-export const rahmenSchluessel = (a: {
-  art: "eingang" | "ausgang";
-  pin: { name: string };
-}) => `${a.art === "eingang" ? "ein" : "aus"}:${a.pin.name}`;
-
-export type Sicht = Punkt & { zoom: number };
-
-/**
- * Was Gesten ohne React-Render ändern (f-feinschliff.md F1): Ein `pointermove`
- * schreibt direkt ins DOM, gerendert wird erst bei einem Zustandswechsel.
- */
 export interface SchaltbildGriff {
-  /** Zeigt die Sicht sofort: Zeichnung, Raster und Taster. */
-  sicht(s: Sicht): void;
-  /** Verschiebt Baustein `id` oder Rahmenpin `ein:a` sofort um `d` (Welt). */
-  versatz(schluessel: string, d: Punkt): void;
-  /** Lässt ihn federnd an seinen Platz gleiten, auf Wunsch von `von` aus. */
-  setze(schluessel: string, von?: Punkt): void;
+  /** Malt den Stand sofort, ohne Render. */
+  male(): void;
+  /** Wo beim letzten Malen alles war. */
+  plan(): Ortsplan | undefined;
+  /** Die Leitung unter einem Punkt der Fläche. */
+  leitungBei(p: Punkt): string | undefined;
 }
 
 /** „Nand“, bei mehreren gleichen „Nand 2“: für VoiceOver und die Liste. */
 export function bausteinName(
-  bausteine: readonly { id: string; name: string }[],
+  teile: readonly { id: string; name: string }[],
   id: string,
 ): string {
-  const name = bausteine.find((b) => b.id === id)?.name ?? "";
-  const gleiche = bausteine.filter((b) => b.name === name);
+  const name = teile.find((b) => b.id === id)?.name ?? "";
+  const gleiche = teile.filter((b) => b.name === name);
   return gleiche.length > 1
     ? `${name} ${gleiche.findIndex((b) => b.id === id) + 1}`
     : name;
 }
 
-export interface SchaltbildProps {
-  zeichnung: Zeichnung;
-  sicht: Sicht;
+export interface SchaltbildProps extends Szene {
+  leitungen: readonly LeitungBild[];
+  stand: RefObject<Stand>;
   /** Nur zum Ansehen (Spickzettel): Teile und Pins sind keine Schaltflächen. */
   statisch?: boolean;
   griff?: Ref<SchaltbildGriff>;
-  netze: readonly Netzbild[];
-  /** Werte der Chip-Ausgänge; fehlt einer, gilt „ohne Simulation“. */
-  ausgaenge: ReadonlyMap<string, number>;
-  taster: readonly Taster[];
-  /** Schriftgröße der Beschriftungen in Weltkoordinaten. */
-  schrift: number;
-  /** Anschluss, von dem gerade verdrahtet wird, und der gefangene. */
+  /** Pin, von dem gerade verbunden wird, und der, auf dem der Finger steht. */
   gewaehlt?: string;
   gefangen?: string;
-  /** Hervorgehobenes Netz. */
+  /** Hervorgehobenes Netz und darin die eine Leitung, die gemeint ist. */
   netz?: number;
-  /** Wert eines inneren Drahts, als Zahl am Tipp-Punkt. */
-  wertMarke?: Punkt & { text: string };
-  gummi?: { von: Punkt; nach: Punkt };
-  /** Gewählter Baustein; die Leiste zeigt seine Aktionen. */
+  leitung?: string;
+  /** Gewählter Baustein; der Ring zeigt seine Aktionen. */
   teil?: string;
-  /**
-   * Was ein Finger gerade zieht, Baustein-ID oder Rahmenpin `ein:a`: Es hebt
-   * sich ab, und gestrichelt zeigt sich, wo es landet.
-   */
+  /** Baustein oder Kachel, die ein Finger gerade trägt. */
   gehoben?: string;
   /** Eben hinzugefügt: kurz hervorgehoben. */
   neu?: string;
-  lupe?: { finger: Punkt; ort: Punkt };
+  /** Der Name des Pins über dem Finger, solange er zieht. */
+  sprechblase?: string;
   gesperrt?: boolean;
-  /** Hinweiszeile über der Fläche und Leiste darunter. */
+  /** Zeile über der Fläche und Leiste darunter. */
   hinweis?: ReactNode;
   leiste?: ReactNode;
+  /** In der Mitte der leeren Fläche. */
+  leer?: ReactNode;
+  /** Schwebt unten über der Zeichnung und verschiebt sie nicht. */
+  meldung?: ReactNode;
   /** Über der Zeichnung, in Punkten der Fläche: der Aktionsring. */
   ueber?: ReactNode;
-  onGroesse?: (breite: number, hoehe: number) => void;
-  /** `rahmen`: Der Finger hat einen Taster gegriffen und zieht ihn. */
-  onAb?: (finger: number, punkt: Punkt, rahmen?: string) => void;
-  onZug?: (finger: number, punkt: Punkt) => void;
+  onGroesse?: (flaeche: Flaeche) => void;
+  onAb?: (finger: number, punkt: Punkt) => void;
+  onZug?: (finger: number, punkt: Punkt, zeit: number) => void;
   onAuf?: (finger: number, punkt: Punkt, zeit: number) => void;
   onAbbruch?: (finger: number) => void;
-  /** Langer Druck auf einen Baustein, ohne dass der Finger losgelassen hat. */
-  onLang?: (id: string) => void;
-  /** VoiceOver öffnet das Menü eines Bausteins. */
-  onBausteinMenue?: (id: string) => void;
-  /** VoiceOver wählt einen Anschluss. */
+  /** Langer Druck, ohne dass der Finger losgelassen hat. */
+  onLang?: () => void;
+  /** Ein Eingang wurde ohne Finger auf der Fläche betätigt (VoiceOver). */
+  onEingang?: (name: string) => void;
+  onBaustein?: (id: string) => void;
   onPin?: (schluessel: string) => void;
 }
 
-/** Kürzt mit „…“, was breiter als `breite` würde (Näherung je Zeichen). */
-const kuerze = (text: string, breite: number, schrift: number) => {
-  const zeichen = Math.max(2, Math.floor(breite / (schrift * 0.55)));
-  return text.length <= zeichen ? text : `${text.slice(0, zeichen - 1)}…`;
+/** Kürzt mit „…“, was mehr als `platz` pt bräuchte (Näherung je Zeichen). */
+const kuerze = (text: string, platz: number, zeichen = ZEICHEN) => {
+  const n = Math.max(2, Math.floor(platz / zeichen));
+  return text.length <= n ? text : `${text.slice(0, n - 1)}…`;
 };
 
+const SCHILD_HOEHE = 22;
+const RASTER = 24;
+
 export function Schaltbild({
-  zeichnung,
-  sicht,
+  teile,
+  ein,
+  aus,
+  faktor,
+  leitungen,
+  stand,
   statisch,
   griff,
-  netze,
-  ausgaenge,
-  taster,
-  schrift,
   gewaehlt,
   gefangen,
   netz,
-  wertMarke,
-  gummi,
+  leitung: gemeint,
   teil: auswahl,
   gehoben,
   neu,
-  lupe,
+  sprechblase,
   gesperrt,
   hinweis,
   leiste,
+  leer,
+  meldung,
   ueber,
   onGroesse,
   onAb,
@@ -199,22 +162,192 @@ export function Schaltbild({
   onAuf,
   onAbbruch,
   onLang,
-  onBausteinMenue,
+  onEingang,
+  onBaustein,
   onPin,
 }: SchaltbildProps) {
   const { t } = useLingui();
   const id = useId();
   const flaeche = useRef<HTMLDivElement>(null);
-  const bildRef = useRef<SVGGElement>(null);
-  const musterRef = useRef<SVGPatternElement>(null);
+  const groesse = useRef<Flaeche>({ breite: 0, hoehe: 0 });
+  const gemalt = useRef<{ plan: Ortsplan; wege: Map<string, Weg> }>(undefined);
+  /** Je `data-mal` die Elemente, die sich mit ihm bewegen. */
+  const elemente = useRef(new Map<string, Element[]>());
+
+  const netze = new Map<number, LeitungBild[]>();
+  for (const l of leitungen) {
+    netze.set(l.netz, [...(netze.get(l.netz) ?? []), l]);
+  }
+  const kacheln = new Set([...ein, ...aus].map((k) => k.schluessel));
+  /** Zu welchem Baustein ein Pin gehört. */
+  const besitzer = new Map(
+    teile.flatMap((b) =>
+      [...b.ein, ...b.aus].map((p) => [p.schluessel, b.id] as const),
+    ),
+  );
+
+  const male = () => {
+    const el = flaeche.current;
+    const { breite } = groesse.current;
+    if (!el || breite === 0) return;
+    const { sicht, gummi } = stand.current;
+    const plan = ortsplan(
+      { teile, ein, aus, faktor },
+      stand.current,
+      groesse.current,
+    );
+    const mal = (
+      schluessel: string,
+      attribute: Record<string, string | number>,
+    ) => {
+      for (const e of elemente.current.get(schluessel) ?? []) {
+        for (const [name, wert] of Object.entries(attribute)) {
+          e.setAttribute(name, String(wert));
+        }
+      }
+    };
+    mal("raster", {
+      x: sicht.x,
+      y: sicht.y,
+      width: RASTER * sicht.zoom,
+      height: RASTER * sicht.zoom,
+    });
+    for (const [teilId, k] of plan.kaesten) {
+      mal(`teil:${teilId}`, {
+        transform: `translate(${k.x} ${k.y}) scale(${sicht.zoom})`,
+      });
+    }
+    // Was zum Baustein gehört, schrumpft mit ihm; sonst verdeckten die Pins
+    // beim Herauszoomen ihre Namen.
+    const klein = Math.min(1, sicht.zoom);
+    for (const [schluessel, o] of plan.orte) {
+      const aktiv = schluessel === gewaehlt || schluessel === gefangen;
+      mal(`pin:${schluessel}`, {
+        cx: o.x,
+        cy: o.y,
+        r:
+          (touch[aktiv ? "pin-dot-active" : "pin-dot"] / 2) *
+          (kacheln.has(schluessel) || aktiv ? 1 : klein),
+      });
+      mal(`treffer:${schluessel}`, { cx: o.x, cy: o.y });
+      // Neben der Kachel: Die gehört dem Schalten.
+      mal(`ziel:${schluessel}`, {
+        cx: o.x + o.richtung * (touch["pin-hit"] / 2 - 2),
+        cy: o.y,
+      });
+    }
+    el.style.setProperty("--klein", String(klein));
+    el.style.setProperty("--duenn", String(Math.max(0.65, klein)));
+    for (const [schluessel, k] of plan.kacheln) {
+      for (const e of elemente.current.get(`kachel:${schluessel}`) ?? []) {
+        const { style } = e as HTMLElement;
+        style.setProperty("--oben", `${k.oben}px`);
+        style.setProperty("--hoehe", `${k.hoehe}px`);
+      }
+    }
+    const strecken = leitungen.flatMap((l): Strecke[] => {
+      const a = plan.orte.get(l.von);
+      const b = plan.orte.get(l.nach);
+      return a && b
+        ? [
+            {
+              id: l.id,
+              netz: l.netz,
+              a,
+              b,
+              von: besitzer.get(l.von),
+              nach: besitzer.get(l.nach),
+              schild: l.text ? bitsBreite(l.text) : 0,
+            },
+          ]
+        : [];
+    });
+    // Schilder (`0`, `1`) stehen vor ihrem Pin; Leitungen laufen um sie herum.
+    const imWeg = new Map<string, Kasten>(plan.kaesten);
+    for (const b of teile) {
+      for (const p of b.ein) {
+        const o = plan.orte.get(p.schluessel);
+        if (p.schild === undefined || !o) continue;
+        const breite = (schildBreite(p.schild) + 12) * sicht.zoom;
+        const hoehe = SCHILD_HOEHE * sicht.zoom;
+        imWeg.set(p.schluessel, {
+          x: o.x - breite,
+          y: o.y - hoehe / 2,
+          breite,
+          hoehe,
+        });
+      }
+    }
+    const wege = fuehre(strecken, imWeg, sicht.zoom, gehoben);
+    for (const [leitungId, weg] of wege) {
+      mal(`leitung:${leitungId}`, { d: weg.d });
+      const ziel = weg.punkte[weg.punkte.length - 1];
+      mal(`bits:${leitungId}`, {
+        x: ziel.x - 8 * klein,
+        y: ziel.y,
+        "font-size": 12 * faktor * klein,
+      });
+    }
+    for (const [n, liste] of netze) {
+      const punkte = abzweige(liste.flatMap((l) => wege.get(l.id) ?? []));
+      mal(`knoten:${n}`, {
+        d: punkte.map((p) => `M${p.x} ${p.y}h0.01`).join(""),
+      });
+    }
+    const von = gummi && plan.orte.get(gummi.von);
+    mal("gummi", {
+      d: von ? `M${von.x} ${von.y}L${gummi.nach.x} ${gummi.nach.y}` : "",
+    });
+    if (gummi) {
+      // Über dem Finger; am oberen Rand darunter, seitlich immer im Bild.
+      const y = gummi.nach.y < 96 ? gummi.nach.y + 56 : gummi.nach.y - 72;
+      for (const e of elemente.current.get("blase") ?? []) {
+        const { style, offsetWidth } = e as HTMLElement;
+        const halb = offsetWidth / 2 + 8;
+        const x = Math.max(halb, Math.min(breite - halb, gummi.nach.x));
+        style.setProperty("--x", `${x}px`);
+        style.setProperty("--y", `${y}px`);
+      }
+    }
+    // Unter 13 pt schrumpft die Schrift langsamer als die Zeichnung.
+    mal("schrift", {
+      "font-size": 13 * faktor * Math.max(1, Math.min(1.3, 0.8 / sicht.zoom)),
+    });
+    const rollen = [ein, aus].some(
+      (k) => schiene(k.length, groesse.current.hoehe).weg > 0,
+    );
+    el.toggleAttribute("data-rollt-hoch", rollen);
+    el.dataset.zoom = String(Math.round(sicht.zoom * 100));
+    el.dataset.sicht = `${Math.round(sicht.x)},${Math.round(sicht.y)},${sicht.zoom}`;
+    gemalt.current = { plan, wege };
+  };
+  const maleRef = useRef(male);
+  maleRef.current = male;
+
+  // Nach jedem Render steht alles an seinem Ort, bevor es jemand sieht.
+  useLayoutEffect(() => {
+    const alle = new Map<string, Element[]>();
+    for (const e of flaeche.current?.querySelectorAll("[data-mal]") ?? []) {
+      const schluessel = e.getAttribute("data-mal") ?? "";
+      alle.set(schluessel, [...(alle.get(schluessel) ?? []), e]);
+    }
+    elemente.current = alle;
+    male();
+  });
+
   const melde = useRef(onGroesse);
   melde.current = onGroesse;
-
-  useEffect(() => {
+  useLayoutEffect(() => {
     const element = flaeche.current;
     if (!element) return;
-    const miss = () =>
-      melde.current?.(element.clientWidth, element.clientHeight);
+    const miss = () => {
+      groesse.current = {
+        breite: element.clientWidth,
+        hoehe: element.clientHeight,
+      };
+      melde.current?.(groesse.current);
+      maleRef.current();
+    };
     miss();
     if (!window.ResizeObserver) return;
     const beobachter = new ResizeObserver(miss);
@@ -223,10 +356,10 @@ export function Schaltbild({
   }, []);
 
   // Sonst wählt iOS beim Halten und Ziehen Text aus oder zeigt seine Lupe. Nur
-  // nativ und nicht passiv geht das; die Taster brauchen ihre Klicks.
+  // nativ und nicht passiv geht das; der Ring und die Meldung brauchen Klicks.
   useEffect(() => {
     const element = flaeche.current;
-    if (!element) return;
+    if (!element || statisch) return;
     const halte = (e: TouchEvent) => {
       if (e.target instanceof Element && e.target.closest("[data-eigen]")) {
         return;
@@ -235,66 +368,35 @@ export function Schaltbild({
     };
     element.addEventListener("touchstart", halte, { passive: false });
     return () => element.removeEventListener("touchstart", halte);
-  }, []);
+  }, [statisch]);
 
   const langer = useGeste(
-    (ziel) => ziel.closest("[data-teil]") !== null,
-    (ausgang, ziel) => {
-      const teil = ziel.closest<SVGElement>("[data-teil]")?.dataset.teil;
-      if (ausgang.art === "langerDruck" && teil) onLang?.(teil);
+    () => true,
+    (ausgang) => {
+      if (ausgang.art === "langerDruck") onLang?.();
     },
   );
 
-  useImperativeHandle(griff, () => {
-    const alle = (schluessel: string) =>
-      flaeche.current?.querySelectorAll<HTMLElement | SVGElement>(
-        `[data-zug="${CSS.escape(schluessel)}"]`,
-      ) ?? [];
-    const lege = (el: HTMLElement | SVGElement, d: Punkt) => {
-      el.style.setProperty("--zug-x", `${d.x}px`);
-      el.style.setProperty("--zug-y", `${d.y}px`);
-    };
-    return {
-      sicht(s) {
-        bildRef.current?.setAttribute(
-          "transform",
-          `translate(${s.x} ${s.y}) scale(${s.zoom})`,
-        );
-        const muster = musterRef.current;
-        if (muster) {
-          muster.setAttribute("x", String(s.x));
-          muster.setAttribute("y", String(s.y));
-          muster.setAttribute("width", String(RASTER * s.zoom));
-          muster.setAttribute("height", String(RASTER * s.zoom));
-        }
-        const el = flaeche.current;
-        if (!el) return;
-        for (const [name, wert] of Object.entries(sichtStil(s))) {
-          el.style.setProperty(name, wert);
-        }
-        el.dataset.zoom = String(Math.round(s.zoom * 100));
-        el.dataset.sicht = sichtText(s);
-      },
-      versatz(schluessel, d) {
-        for (const el of alle(schluessel)) {
-          el.dataset.zieht = "";
-          lege(el, d);
-        }
-      },
-      setze(schluessel, von) {
-        for (const el of alle(schluessel)) {
-          if (von) {
-            el.dataset.zieht = "";
-            lege(el, von);
+  useImperativeHandle(
+    griff,
+    () => ({
+      male: () => maleRef.current(),
+      plan: () => gemalt.current?.plan,
+      leitungBei(p) {
+        let beste: string | undefined;
+        let weite = touch["wire-hit"] / 2;
+        for (const [schluessel, weg] of gemalt.current?.wege ?? []) {
+          const d = abstandZu(weg, p);
+          if (d <= weite) {
+            weite = d;
+            beste = schluessel;
           }
-          // Erst steht der Versatz, dann gleitet er weg (R5).
-          el.getBoundingClientRect();
-          delete el.dataset.zieht;
-          lege(el, { x: 0, y: 0 });
         }
+        return beste;
       },
-    };
-  }, []);
+    }),
+    [],
+  );
 
   const punkt = (e: PointerEvent): Punkt => {
     const rand = flaeche.current?.getBoundingClientRect();
@@ -303,189 +405,237 @@ export function Schaltbild({
       y: e.clientY - (rand?.top ?? 0),
     };
   };
-  // Die Taster bedienen sich selbst.
-  const eigen = (e: PointerEvent) =>
-    e.target instanceof Element && e.target.closest("[data-eigen]") !== null;
+  const fremd = (e: PointerEvent) =>
+    statisch ||
+    (e.target instanceof Element && e.target.closest("[data-eigen]") !== null);
 
-  const delay = (n: number): CSSProperties => ({
-    transitionDelay: `calc(min(${netze[n]?.tiefe ?? 0} * var(--dauer-signal-step), var(--dauer-signal-max)))`,
+  // --- Leitungen -----------------------------------------------------------
+  const verzoegert = (tiefe: number): CSSProperties => ({
+    transitionDelay: `calc(min(${tiefe} * var(--dauer-signal-step), var(--dauer-signal-max)))`,
   });
-  const art = (n: number | null) => {
-    const bild = n === null ? undefined : netze[n];
-    return {
-      "data-wert": bild && !bild.bus ? (bild.wert ?? undefined) : undefined,
-      "data-farbe": n === null ? undefined : (zeichnung.farben[n] ?? undefined),
-      "data-bus": bild?.bus || undefined,
-      "data-hervor": (n !== null && n === netz) || undefined,
-    };
-  };
-  const linie = (n: number | null, von: Punkt, bis: Punkt, key: string) => (
-    <line
-      key={key}
-      className={stil.draht}
-      {...art(n)}
-      style={n === null ? undefined : delay(n)}
-      x1={von.x}
-      y1={von.y}
-      x2={bis.x}
-      y2={bis.y}
-    />
+  // Das hervorgehobene Netz liegt oben, sonst eins über dem anderen: Der Hof
+  // um jede Leitung trennt sie, wo sie sich kreuzen.
+  const geordnet = [...netze].sort(
+    ([a], [b]) => Number(a === netz) - Number(b === netz),
   );
-  const text = (
-    x: number,
-    y: number,
-    inhalt: string,
-    anker: "start" | "middle" | "end",
-    klasse = stil.text,
-    groesse = schrift,
-  ) => (
-    <text
-      className={klasse}
-      x={x}
-      y={y}
-      textAnchor={anker}
-      dominantBaseline="central"
-      fontSize={groesse}
-      aria-hidden="true"
-    >
-      {inhalt}
-    </text>
-  );
-  const pin = (teil: string | null, p: Anschlusspunkt, name: string) => {
-    const schluessel = pinSchluessel(teil, p.name);
-    const aktiv = schluessel === gewaehlt || schluessel === gefangen;
+
+  // --- Pins ----------------------------------------------------------------
+  const pin = (
+    p: { schluessel: string; belegt: boolean },
+    name: string,
+    anKachel = false,
+  ) => {
+    const aktiv = p.schluessel === gewaehlt || p.schluessel === gefangen;
     return (
-      <g key={schluessel + p.y}>
+      <g key={p.schluessel}>
         <circle
           className={stil.pin}
-          data-belegt={p.netz !== null || undefined}
+          data-mal={`pin:${p.schluessel}`}
+          data-belegt={p.belegt || undefined}
           data-aktiv={aktiv || undefined}
-          cx={p.x}
-          cy={p.y}
-          r={(aktiv ? touch["pin-dot-active"] : touch["pin-dot"]) / 2}
         />
         {!statisch && (
           <circle
             className={stil.treffer}
+            data-mal={`${anKachel ? "ziel" : "treffer"}:${p.schluessel}`}
             role="button"
             tabIndex={0}
             aria-label={name}
-            aria-pressed={schluessel === gewaehlt}
-            cx={p.x}
-            cy={p.y}
-            r={touch["pin-hit"] / 2 / sicht.zoom}
+            aria-pressed={p.schluessel === gewaehlt}
+            r={touch["pin-hit"] / 2}
             // Finger und Maus laufen über die Fläche; das hier ist VoiceOver.
-            onClick={(e) => e.detail === 0 && onPin?.(schluessel)}
+            onClick={(e) => e.detail === 0 && onPin?.(p.schluessel)}
           />
         )}
       </g>
     );
   };
 
-  const schild = (s: Schild, klasse: string, key: string) => (
-    <g key={key} data-netz={s.netz}>
-      <rect
-        className={klasse}
-        {...art(s.netz)}
-        x={s.kasten.x}
-        y={s.kasten.y}
-        width={s.kasten.breite}
-        height={s.kasten.hoehe}
-        rx={4}
-      />
-      {text(
-        s.kasten.x + s.kasten.breite / 2,
-        s.kasten.y + s.kasten.hoehe / 2,
-        kuerze(s.text, s.kasten.breite, schrift),
-        "middle",
-      )}
-    </g>
-  );
+  const belegte = new Set(leitungen.flatMap((l) => [l.von, l.nach]));
 
-  const bausteine = zeichnung.bausteine;
-  const io = touch["io-size"] / 2;
-  const mitte = (a: Zeichnung["anschluesse"][number]) =>
-    a.pin.x + (a.art === "eingang" ? -1 : 1) * touch["io-stub"];
-  const raster = RASTER * sicht.zoom;
-  /** Ein Taster, den ein Finger über `drag-slop` hinaus zieht, wird gezogen. */
-  const tasterZug = useRef<{ finger: number; start: Punkt; los: boolean }>(
-    undefined,
-  );
-
-  /** Ein Rahmenpin mit Stummel, Lampe und Pin; er verschiebt sich als Ganzes. */
-  const rahmenpin = (a: Zeichnung["anschluesse"][number]) => {
-    const schluessel = rahmenSchluessel(a);
-    const wert = ausgaenge.get(a.pin.name);
-    const x = mitte(a);
-    return (
-      <g
-        key={schluessel}
-        className={stil.zug}
-        data-zug={statisch ? undefined : schluessel}
-        data-gehoben={schluessel === gehoben || undefined}
-      >
-        {linie(a.pin.netz, a.pin, { x, y: a.pin.y }, "stummel")}
-        {a.art === "ausgang" && (
-          <g
-            className={stil.koerper}
-            role="img"
-            aria-label={
-              wert === undefined
-                ? t`Output ${a.pin.name}`
-                : t`Output ${a.pin.name}, value ${wert}`
-            }
+  // --- Bausteine -----------------------------------------------------------
+  const baustein = (b: TeilBild) => {
+    const { breite, hoehe } = masse(b, faktor);
+    const form = bausteinform(b.name, { breite, hoehe });
+    const beschriftung = (p: PinBild, i: number, n: number, links: boolean) => {
+      const y = pinHoehe(b, i, n);
+      return (
+        <g key={p.schluessel}>
+          <text
+            className={stil.text}
+            x={links ? form.textLinks : breite - form.textRechts}
+            y={!links && form.ausUnten ? y + 16 : y}
+            textAnchor={links ? "start" : "end"}
+            dominantBaseline="central"
+            aria-hidden="true"
           >
-            <circle
-              className={stil.ausgang}
-              data-wert={a.pin.breite > 1 ? undefined : wert}
-              cx={x}
-              cy={a.pin.y}
-              r={io}
+            {p.text}
+          </text>
+          {links && form.hinein > 0 && (
+            <line
+              className={stil.umriss}
+              x1={0}
+              y1={y}
+              x2={form.hinein - 3}
+              y2={y}
             />
-            {text(
-              x,
-              a.pin.y - schrift / 2,
-              kuerze(a.pin.name, 2 * io, schrift),
-              "middle",
-            )}
-            {text(
-              x,
-              a.pin.y + schrift / 2,
-              kuerze(String(wert ?? "–"), 2 * io, schrift),
-              "middle",
-              stil.name,
-            )}
-          </g>
-        )}
-        {pin(
-          null,
-          a.pin,
-          a.art === "eingang"
-            ? t`Input ${a.pin.name}, connection`
-            : t`Output ${a.pin.name}, connection`,
-        )}
+          )}
+          {p.schild !== undefined && (
+            <g data-lose={p.lose || undefined}>
+              <line className={stil.stummel} x1={-14} y1={y} x2={0} y2={y} />
+              <rect
+                className={stil.schild}
+                x={-12 - schildBreite(p.schild)}
+                y={y - SCHILD_HOEHE / 2}
+                width={schildBreite(p.schild)}
+                height={SCHILD_HOEHE}
+                rx={SCHILD_HOEHE / 2}
+              />
+              <text
+                className={stil.text}
+                x={-12 - schildBreite(p.schild) / 2}
+                y={y}
+                textAnchor="middle"
+                dominantBaseline="central"
+                aria-hidden="true"
+              >
+                {p.schild}
+              </text>
+            </g>
+          )}
+        </g>
+      );
+    };
+    return (
+      <g key={b.id} data-mal={`teil:${b.id}`}>
+        <g
+          className={stil.koerper}
+          data-gehoben={b.id === gehoben || undefined}
+          data-gewaehlt={b.id === auswahl || b.id === neu || undefined}
+          filter={b.id === gehoben ? `url(#${id}-schatten)` : undefined}
+        >
+          <rect
+            className={stil.teil}
+            data-teil={b.id}
+            {...(statisch
+              ? {}
+              : {
+                  role: "button",
+                  tabIndex: 0,
+                  "aria-pressed": b.id === auswahl,
+                  "aria-label": t`Part ${bausteinName(teile, b.id)}`,
+                  onClick: (e: { detail: number }) =>
+                    e.detail === 0 && onBaustein?.(b.id),
+                })}
+            width={breite}
+            height={hoehe}
+            rx={8}
+          />
+          {form.stapel && (
+            <path
+              className={stil.umriss}
+              d={form.umriss}
+              transform="translate(4 -4)"
+            />
+          )}
+          <path className={stil.umriss} d={form.umriss} />
+          {form.linien && <path className={stil.linie} d={form.linien} />}
+          {form.zeichen && (
+            <text
+              className={stil.zeichen}
+              fontSize="1.2em"
+              x={breite / 2}
+              y={touch["part-head"] + (hoehe - touch["part-head"]) / 2 - 2}
+              dominantBaseline="central"
+              textAnchor="middle"
+              aria-hidden="true"
+            >
+              {form.zeichen}
+            </text>
+          )}
+          <text
+            className={stil.name}
+            fontSize="1.15em"
+            x={breite / 2}
+            y={touch["part-head"] / 2 - (form.stapel ? 3 : 0)}
+            textAnchor="middle"
+            dominantBaseline="central"
+            aria-hidden="true"
+          >
+            {kuerze(b.name, breite - 8, ZEICHEN * 1.15 * faktor)}
+          </text>
+          {b.ein.map((p, i) => beschriftung(p, i, b.ein.length, true))}
+          {b.aus.map((p, i) => beschriftung(p, i, b.aus.length, false))}
+        </g>
       </g>
     );
   };
-  /** Wo das Gezogene landet: sein Kasten, gestrichelt. */
-  const platz = () => {
-    if (!gehoben) return null;
-    const b =
-      bausteine.find((k) => k.id === gehoben) ??
-      zeichnung.anschluesse.find((a) => rahmenSchluessel(a) === gehoben);
-    return (
-      b && (
-        <rect
-          className={stil.platz}
-          x={b.x}
-          y={b.y}
-          width={b.breite}
-          height={b.hoehe}
-          rx={6}
-        />
-      )
+
+  const pinsVon = (b: TeilBild) =>
+    [...b.ein, ...b.aus].map((p) =>
+      pin(p, `${bausteinName(teile, b.id)}.${p.text}`),
     );
-  };
+  // Was der Finger trägt, liegt mit seinen Pins über allem anderen.
+  const oben = teile.find((b) => b.id === gehoben);
+  const liegende = teile.filter((b) => b !== oben);
+
+  // --- Kacheln -------------------------------------------------------------
+  const zahl = (k: Kachel) => (k.breite > 1 ? k.text : k.wert) ?? "–";
+  const wertAttr = (k: Kachel) =>
+    k.breite > 1 || k.wert === undefined ? undefined : k.wert ? 1 : 0;
+  const eingang = (k: Kachel) => (
+    <button
+      key={k.schluessel}
+      type="button"
+      className={stil.kachel}
+      data-seite="ein"
+      data-mal={`kachel:${k.schluessel}`}
+      data-kachel={k.schluessel}
+      data-wert={wertAttr(k)}
+      data-gehoben={k.schluessel === gehoben || undefined}
+      aria-label={k.breite > 1 ? t`Bus ${k.name}, value ${zahl(k)}` : k.name}
+      aria-pressed={k.breite > 1 ? undefined : !!k.wert}
+      // Auf der Fläche entscheidet die Geste; hier kommen VoiceOver, Tastatur
+      // und der Spickzettel an, wo die Fläche keine Gesten kennt.
+      onClick={(e) => (statisch || e.detail === 0) && onEingang?.(k.name)}
+    >
+      <span className={stil.kachelName}>{kuerze(k.name, 48)}</span>
+      {k.breite > 1 ? (
+        <span className={stil.zahl}>{zahl(k)}</span>
+      ) : (
+        <span className={stil.stellen} aria-hidden="true">
+          <span data-an={!k.wert || undefined}>0</span>
+          <span data-an={!!k.wert || undefined}>1</span>
+        </span>
+      )}
+    </button>
+  );
+  const ausgang = (k: Kachel, tiefe: number) => (
+    <div
+      key={k.schluessel}
+      className={stil.kachel}
+      data-seite="aus"
+      data-mal={`kachel:${k.schluessel}`}
+      data-kachel={k.schluessel}
+      data-wert={wertAttr(k)}
+      data-gehoben={k.schluessel === gehoben || undefined}
+      role="img"
+      aria-label={
+        k.wert === undefined
+          ? t`Output ${k.name}`
+          : t`Output ${k.name}, value ${zahl(k)}`
+      }
+      style={verzoegert(tiefe)}
+    >
+      <span className={stil.kachelName}>{kuerze(k.name, 48)}</span>
+      <span className={stil.zahl}>{zahl(k)}</span>
+    </div>
+  );
+  const tiefeAn = (schluessel: string) =>
+    Math.max(
+      0,
+      ...leitungen.filter((l) => l.nach === schluessel).map((l) => l.tiefe),
+    );
 
   return (
     <div className={stil.schaltplan}>
@@ -494,35 +644,40 @@ export function Schaltbild({
         ref={flaeche}
         className={stil.flaeche}
         data-testid="schaltplan"
-        data-zoom={Math.round(sicht.zoom * 100)}
-        data-sicht={sichtText(sicht)}
         data-gesperrt={gesperrt || undefined}
-        style={sichtStil(sicht) as CSSProperties}
+        data-verbindet={gewaehlt !== undefined || undefined}
+        data-gedimmt={ueber ? "" : undefined}
+        style={{ "--schiene": `${SCHIENE}px` } as CSSProperties}
         {...(statisch ? {} : langer)}
         onPointerDown={(e) => {
-          if (statisch || eigen(e) || e.button !== 0) return;
+          if (fremd(e) || e.button !== 0) return;
           langer.onPointerDown(e);
           // Das Ziehen darf die Fläche verlassen.
           e.currentTarget.setPointerCapture?.(e.pointerId);
           onAb?.(e.pointerId, punkt(e));
         }}
         onPointerMove={(e) => {
-          if (statisch || eigen(e)) return;
+          if (fremd(e)) return;
           langer.onPointerMove(e);
-          onZug?.(e.pointerId, punkt(e));
+          onZug?.(e.pointerId, punkt(e), e.timeStamp);
         }}
         onPointerUp={(e) => {
-          if (statisch || eigen(e)) return;
+          if (fremd(e)) return;
           langer.onPointerUp(e);
           onAuf?.(e.pointerId, punkt(e), e.timeStamp);
         }}
         onPointerCancel={(e) => {
-          if (statisch || eigen(e)) return;
+          if (fremd(e)) return;
           langer.onPointerCancel();
           onAbbruch?.(e.pointerId);
         }}
       >
-        <svg className={stil.bild} role="group" aria-label={t`Schematic`}>
+        <svg
+          className={stil.bild}
+          data-mal="schrift"
+          role="group"
+          aria-label={t`Schematic`}
+        >
           <defs>
             <filter
               id={`${id}-schatten`}
@@ -539,254 +694,115 @@ export function Schaltbild({
               />
             </filter>
             <pattern
-              ref={musterRef}
+              data-mal="raster"
               id={`${id}-raster`}
               patternUnits="userSpaceOnUse"
-              x={sicht.x}
-              y={sicht.y}
-              width={raster}
-              height={raster}
+              width={RASTER}
+              height={RASTER}
             >
               <circle className={stil.raster} cx={1} cy={1} r={1} />
             </pattern>
           </defs>
           <rect width="100%" height="100%" fill={`url(#${id}-raster)`} />
-          <g
-            ref={bildRef}
-            id={`${id}-bild`}
-            transform={`translate(${sicht.x} ${sicht.y}) scale(${sicht.zoom})`}
-          >
-            {zeichnung.segmente.map((s, i) =>
-              linie(s.netz, s.von, s.bis, `s${i}`),
-            )}
-            {zeichnung.punkte.map((p) => (
-              <circle
-                key={`p${p.x},${p.y}`}
-                className={stil.abzweig}
-                {...art(p.netz)}
-                cx={p.x}
-                cy={p.y}
-                r={3}
-              />
-            ))}
-            {platz()}
-            {bausteine.map((b) => (
-              <g
-                key={b.id}
-                className={stil.zug}
-                data-zug={statisch ? undefined : b.id}
-                data-gehoben={b.id === gehoben || undefined}
-              >
-                <g
-                  className={stil.koerper}
-                  data-neu={b.id === neu || undefined}
-                  filter={b.id === gehoben ? `url(#${id}-schatten)` : undefined}
-                >
-                  <rect
-                    className={stil.teil}
-                    data-teil={b.id}
-                    data-gewaehlt={b.id === auswahl || undefined}
-                    {...(statisch
-                      ? {}
-                      : {
-                          role: "button",
-                          tabIndex: 0,
-                          "aria-pressed": b.id === auswahl,
-                          "aria-label": t`Part ${bausteinName(bausteine, b.id)}`,
-                          onClick: (e: { detail: number }) =>
-                            e.detail === 0 && onBausteinMenue?.(b.id),
-                        })}
-                    x={b.x}
-                    y={b.y}
-                    width={b.breite}
-                    height={b.hoehe}
-                    rx={6}
-                  />
-                  {text(
-                    b.x + b.breite / 2,
-                    b.y + schrift * 0.9,
-                    kuerze(b.name, b.breite - 8, schrift * 1.25),
-                    "middle",
-                    stil.name,
-                    schrift * 1.25,
-                  )}
-                  {b.pins.map((p) => (
-                    <g key={`${p.seite}${p.y}`}>
-                      {text(
-                        p.seite === "links" ? p.x + 8 : p.x - 8,
-                        p.y,
-                        kuerze(p.name, b.breite / 2 - 8, schrift),
-                        p.seite === "links" ? "start" : "end",
-                      )}
-                    </g>
-                  ))}
-                </g>
-                {b.pins.map((p) =>
-                  pin(b.id, p, `${bausteinName(bausteine, b.id)}.${p.name}`),
-                )}
-              </g>
-            ))}
-            {zeichnung.anschluesse.map(rahmenpin)}
-            {zeichnung.marken.map((m) => (
-              <g key={`m${m.kasten.x},${m.kasten.y}`}>
-                {text(
-                  m.kasten.x + m.kasten.breite / 2,
-                  m.kasten.y + m.kasten.hoehe / 2,
-                  m.text,
-                  "middle",
-                )}
-              </g>
-            ))}
-            {zeichnung.schilder.map((s, i) => schild(s, stil.schild, `n${i}`))}
-            {zeichnung.fahnen.map((s, i) => schild(s, stil.fahne, `f${i}`))}
-            {zeichnung.konstanten.map((s, i) =>
-              schild(s, stil.schild, `k${i}`),
-            )}
-            {gummi && (
-              <line
-                className={stil.gummi}
-                x1={gummi.von.x}
-                y1={gummi.von.y}
-                x2={gummi.nach.x}
-                y2={gummi.nach.y}
-              />
-            )}
-            {wertMarke && (
-              <g role="status">
-                <rect
-                  className={stil.schild}
-                  x={wertMarke.x - 12}
-                  y={wertMarke.y - 28}
-                  width={24}
-                  height={20}
-                  rx={4}
+          {geordnet.map(([n, liste]) => (
+            <g key={n} data-hervor={n === netz || undefined}>
+              {liste.map((l) => (
+                <path
+                  key={l.id}
+                  className={stil.hof}
+                  data-mal={`leitung:${l.id}`}
+                  data-gemeint={l.id === gemeint || undefined}
                 />
+              ))}
+              {liste.map((l) => (
+                <path
+                  key={l.id}
+                  className={stil.draht}
+                  data-mal={`leitung:${l.id}`}
+                  data-wert={l.wert}
+                  data-bus={l.bus || undefined}
+                  style={verzoegert(l.tiefe)}
+                />
+              ))}
+              {liste.length > 1 && (
+                <path
+                  className={stil.knoten}
+                  data-mal={`knoten:${n}`}
+                  data-wert={liste[0].wert}
+                  data-bus={liste[0].bus || undefined}
+                  style={verzoegert(liste[0].tiefe)}
+                />
+              )}
+            </g>
+          ))}
+          {liegende.map(baustein)}
+          {leitungen.map(
+            (l) =>
+              l.text && (
                 <text
-                  className={stil.name}
-                  x={wertMarke.x}
-                  y={wertMarke.y - 18}
-                  textAnchor="middle"
+                  key={l.id}
+                  className={stil.bits}
+                  data-mal={`bits:${l.id}`}
+                  textAnchor="end"
                   dominantBaseline="central"
-                  fontSize={schrift}
+                  aria-hidden="true"
                 >
-                  {wertMarke.text}
+                  {l.text}
                 </text>
-              </g>
-            )}
-          </g>
-          {lupe && (
-            <g aria-hidden="true">
-              <clipPath id={`${id}-lupe`}>
-                <circle
-                  cx={lupe.ort.x}
-                  cy={lupe.ort.y}
-                  r={touch["loupe-size"] / 2}
-                />
-              </clipPath>
-              <g clipPath={`url(#${id}-lupe)`}>
-                <rect className={stil.glas} width="100%" height="100%" />
-                <use
-                  href={`#${id}-bild`}
-                  transform={`translate(${lupe.ort.x} ${lupe.ort.y}) scale(${touch["loupe-zoom"]}) translate(${-lupe.finger.x} ${-lupe.finger.y})`}
-                />
-              </g>
-              <circle
-                className={stil.ring}
-                cx={lupe.ort.x}
-                cy={lupe.ort.y}
-                r={touch["loupe-size"] / 2}
-              />
+              ),
+          )}
+          {liegende.flatMap(pinsVon)}
+          {oben && (
+            <g>
+              {baustein(oben)}
+              {pinsVon(oben)}
             </g>
           )}
+          <path className={stil.gummi} data-mal="gummi" />
         </svg>
-        {zeichnung.anschluesse
-          .filter((a) => a.art === "eingang")
-          .map((a) => {
-            const taste = taster.find((e) => e.name === a.pin.name);
-            if (!taste) return null;
-            const schluessel = rahmenSchluessel(a);
-            // Ein Druck bleibt ein Druck, bis der Finger zieht: Dann gleitet
-            // der Eingang am Rand entlang, und der Druck zählt nicht.
-            const zieht = (e: PointerEvent) => {
-              const z = tasterZug.current;
-              if (statisch || !z || z.finger !== e.pointerId) return false;
-              if (!z.los) {
-                const p = punkt(e);
-                if (
-                  Math.hypot(p.x - z.start.x, p.y - z.start.y) <=
-                  touch["drag-slop"]
-                ) {
-                  return false;
-                }
-                z.los = true;
-                taste.onAbbruch();
-                onAb?.(e.pointerId, z.start, schluessel);
-              }
-              return true;
-            };
-            return (
-              <div
-                key={a.pin.name}
-                className={`${stil.taster} ${stil.zug}`}
-                data-eigen=""
-                data-zug={statisch ? undefined : schluessel}
-                data-gehoben={schluessel === gehoben || undefined}
-                style={
-                  {
-                    "--welt-x": `${mitte(a)}px`,
-                    "--welt-y": `${a.pin.y}px`,
-                  } as CSSProperties
-                }
-                onPointerDown={(e) => {
-                  if (e.button !== 0) return;
-                  tasterZug.current = {
-                    finger: e.pointerId,
-                    start: punkt(e),
-                    los: false,
-                  };
-                }}
-                onPointerMove={(e) => {
-                  if (zieht(e)) onZug?.(e.pointerId, punkt(e));
-                }}
-                onPointerUp={(e) => {
-                  const z = tasterZug.current;
-                  tasterZug.current = undefined;
-                  if (z?.los && z.finger === e.pointerId) {
-                    onAuf?.(e.pointerId, punkt(e), e.timeStamp);
-                  }
-                }}
-                onPointerCancel={(e) => {
-                  const z = tasterZug.current;
-                  tasterZug.current = undefined;
-                  if (z?.los && z.finger === e.pointerId)
-                    onAbbruch?.(e.pointerId);
-                }}
-              >
-                {taste.breite > 1 ? (
-                  <button
-                    type="button"
-                    className={stil.bus}
-                    aria-label={t`Set bus ${taste.name} in Pins`}
-                    onClick={taste.onBus}
-                  >
-                    <span>{taste.name}</span>
-                    <span>{taste.wert}</span>
-                  </button>
-                ) : (
-                  <EingangsTaste
-                    name={taste.name}
-                    wert={taste.wert}
-                    fest={taste.fest}
-                    onDruecke={taste.onDruecke}
-                    onLasseLos={taste.onLasseLos}
-                    onAbbruch={taste.onAbbruch}
-                    onKippe={taste.onKippe}
-                    rund
-                  />
-                )}
-              </div>
-            );
-          })}
+        {/* Über der Zeichnung: Was hinausgeschoben ist, verschwindet darunter. */}
+        <div className={stil.schiene} data-seite="ein" />
+        <div className={stil.schiene} data-seite="aus" />
+        {ein.map(eingang)}
+        {aus.map((k) => ausgang(k, tiefeAn(k.schluessel)))}
+        <svg className={stil.kachelPins} role="group">
+          <title>{t`Inputs and outputs`}</title>
+          {ein.map((k) =>
+            pin(
+              { schluessel: k.schluessel, belegt: belegte.has(k.schluessel) },
+              t`Input ${k.name}, connection`,
+              true,
+            ),
+          )}
+          {aus.map((k) =>
+            pin(
+              { schluessel: k.schluessel, belegt: belegte.has(k.schluessel) },
+              t`Output ${k.name}, connection`,
+              true,
+            ),
+          )}
+        </svg>
+        {leer && <div className={stil.leer}>{leer}</div>}
+        {sprechblase && (
+          <div
+            className={stil.blase}
+            data-mal="blase"
+            aria-hidden="true"
+            // Wächst wie die Zeichnung, höchstens 1,35-fach.
+            style={{ fontSize: 15 * faktor, lineHeight: 1.4 }}
+          >
+            {sprechblase}
+          </div>
+        )}
+        {meldung && (
+          <div
+            {...karteAttr("hinweis", { zusatz: stil.meldung })}
+            data-eigen=""
+            role="status"
+          >
+            {meldung}
+          </div>
+        )}
         {ueber && (
           <div className={stil.ueber} data-eigen="">
             {ueber}
@@ -797,18 +813,3 @@ export function Schaltbild({
     </div>
   );
 }
-
-/** Rasterweite der Zeichnung in Weltkoordinaten (`geometrie.ts`). */
-const RASTER = 16;
-
-const sichtText = (s: Sicht) =>
-  `${Math.round(s.x)},${Math.round(s.y)},${s.zoom}`;
-
-/** Die Sicht als CSS-Variablen: Danach richten sich die Taster aus. */
-const sichtStil = (s: Sicht): Record<string, string> => ({
-  "--sicht-x": `${s.x}px`,
-  "--sicht-y": `${s.y}px`,
-  "--sicht-zoom": String(s.zoom),
-  // Bei jedem Zoom mindestens 44 pt.
-  "--taster": `${Math.max(touch["target-min"], touch["io-size"] * s.zoom)}px`,
-});

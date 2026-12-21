@@ -30,12 +30,9 @@ export interface PinsProps {
   onFormat: (format: Format) => void;
   /** Stellt einen Bus auf einen Wert. */
   onSetze: (pin: string, wert: number) => void;
-  onDruecke: (pin: string) => void;
-  onLasseLos: (pin: string) => void;
-  onAbbruch: (pin: string) => void;
   onKippe: (pin: string) => void;
   onKippeBit: (pin: string, bit: number) => void;
-  onLoesen: () => void;
+  onAlleAufNull: () => void;
   /** „Zurücksetzen“ und „Takt“, nur bei getakteten Chips. */
   takt?: ReactNode;
   /** Weitere Abschnitte am Ende: die Bauteile. */
@@ -51,19 +48,15 @@ export function Pins({
   format,
   onFormat,
   onSetze,
-  onDruecke,
-  onLasseLos,
-  onAbbruch,
   onKippe,
   onKippeBit,
-  onLoesen,
+  onAlleAufNull,
   takt,
   children,
 }: PinsProps) {
   const { t } = useLingui();
   const [innenOffen, setInnenOffen] = useState(false);
   const [zahlFuer, setZahlFuer] = useState<string>();
-  const festgestellt = Object.keys(fest).length;
   const schmal = eingaenge.filter((pin) => pin.breite === 1);
   const mitBussen = [...eingaenge, ...ausgaenge, ...innere].some(
     (pin) => pin.breite > 1,
@@ -101,15 +94,16 @@ export function Pins({
         </Kopfzeile>
       )}
       <Stapel abstand="4">
-        {/* Ein Taster darf unter dem Daumen nicht wegrücken, wenn er
-            feststellt: Der zweite Tipp träfe sonst „Lösen“. */}
         <Kopfzeile>
           <Text art="group" als="h3" farbe="ink-2">{t`Inputs`}</Text>
-          {festgestellt > 0 && (
-            <Knopf variante="still" onDruck={onLoesen}>
-              {t`↺ Release inputs ${festgestellt}`}
-            </Knopf>
-          )}
+          {/* Immer da: Kein Schalter rückt unter dem Daumen weg. */}
+          <Knopf
+            variante="still"
+            deaktiviert={Object.keys(fest).length === 0}
+            onDruck={onAlleAufNull}
+          >
+            {t`All to 0`}
+          </Knopf>
         </Kopfzeile>
         {schmal.length > 0 && (
           <Reihe umbruch abstand="4">
@@ -118,10 +112,6 @@ export function Pins({
                 key={name}
                 name={name}
                 wert={wert}
-                fest={name in fest}
-                onDruecke={() => onDruecke(name)}
-                onLasseLos={() => onLasseLos(name)}
-                onAbbruch={() => onAbbruch(name)}
                 onKippe={() => onKippe(name)}
               />
             ))}

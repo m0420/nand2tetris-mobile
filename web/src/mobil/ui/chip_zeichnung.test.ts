@@ -1,114 +1,54 @@
 import { describe, expect, it } from "vitest";
-import { touch } from "../theme/touch";
-import { type ChipPin, chipZeichnung, passeEin } from "./chip_zeichnung";
+import { chipZeichnung } from "./chip_zeichnung";
+import { ortsplan } from "./leitung";
+import { fuehre } from "./wege";
 
-const bit = (name: string, wert = 0): ChipPin => ({ name, breite: 1, wert });
+const pin = (name: string, wert = 0, breite = 1) => ({ name, wert, breite });
+const FLAECHE = { breite: 340, hoehe: 176 };
 
 describe("chipZeichnung", () => {
-  const nand = chipZeichnung("Nand", [bit("a", 1), bit("b", 1)], [bit("out")]);
-  const { zeichnung } = nand;
-  const [baustein] = zeichnung.bausteine;
-
-  it("zeichnet einen Baustein mit den Eingängen links und dem Ausgang rechts", () => {
-    expect(zeichnung.bausteine).toHaveLength(1);
-    expect(baustein.pins.map((p) => [p.name, p.seite])).toEqual([
-      ["a", "links"],
-      ["b", "links"],
-      ["out", "rechts"],
-    ]);
-    expect(zeichnung.anschluesse.map((a) => [a.art, a.pin.name])).toEqual([
-      ["eingang", "a"],
-      ["eingang", "b"],
-      ["ausgang", "out"],
-    ]);
-    const { x, breite } = baustein;
-    for (const p of baustein.pins) {
-      expect(p.x).toBe(p.seite === "links" ? x : x + breite);
-    }
-    // Der Ausgang liegt mittig zwischen den Eingängen.
-    const [a, b, out] = baustein.pins;
-    expect(out.y).toBe((a.y + b.y) / 2);
-  });
-
-  it("verbindet jeden Anschluss mit seinem Pin, und keine Leitung ragt in den Baustein", () => {
-    const { x, y, breite, hoehe } = baustein;
-    const innen = (px: number, py: number) =>
-      px > x && px < x + breite && py > y && py < y + hoehe;
-    // Je Anschluss ein Stummel; mehr Leitungen gibt es nicht.
-    const stummel = zeichnung.anschluesse.map((a) => ({
-      von: a.pin,
-      bis: {
-        x: a.pin.x + (a.art === "eingang" ? -1 : 1) * touch["io-stub"],
-        y: a.pin.y,
-      },
-    }));
-    expect(zeichnung.segmente).toHaveLength(0);
-    expect(stummel).toHaveLength(3);
-    for (const { von, bis } of stummel) {
-      expect(innen(von.x, von.y)).toBe(false);
-      expect(innen(bis.x, bis.y)).toBe(false);
-      expect(innen((von.x + bis.x) / 2, (von.y + bis.y) / 2)).toBe(false);
-    }
-    // Jeder Anschluss liegt auf dem Pin des Bausteins: ein Punkt, nicht zwei.
-    for (const a of zeichnung.anschluesse) {
-      const pin = baustein.pins.find((p) => p.name === a.pin.name);
-      expect(pin?.netz).toBe(a.pin.netz);
-      expect(pin?.x).toBe(a.pin.x);
-      expect(pin?.y).toBe(a.pin.y);
-    }
-  });
-
-  it("zeigt die Werte und lässt das Signal von links nach rechts laufen", () => {
-    expect(nand.netze).toEqual([
-      { wert: 1, bus: false, tiefe: 0 },
-      { wert: 1, bus: false, tiefe: 0 },
-      { wert: 0, bus: false, tiefe: 1 },
-    ]);
-    expect(nand.ausgaenge.get("out")).toBe(0);
-    expect(zeichnung.farben).toHaveLength(3);
-  });
-
-  it("zeichnet einen Chip mit einem Eingang und einem Ausgang", () => {
-    const dff = chipZeichnung("DFF", [bit("in", 1)], [bit("out")]);
-    const [b] = dff.zeichnung.bausteine;
-    // Beide Pins liegen auf einer Höhe, unter dem Namen des Bausteins.
-    const [ein, aus] = b.pins;
-    expect(ein.y).toBe(aus.y);
-    expect(ein.y).toBeGreaterThan(b.y);
-    expect(ein.y).toBeLessThan(b.y + b.hoehe);
-    expect(b.hoehe).toBeLessThan(baustein.hoehe);
-  });
-
-  it("zeigt einen Bus ohne Wert", () => {
-    const bus = chipZeichnung("Probe", [{ name: "x", breite: 4, wert: 5 }], []);
-    expect(bus.netze[0]).toEqual({ wert: null, bus: true, tiefe: 0 });
-  });
-});
-
-describe("passeEin", () => {
-  const { zeichnung } = chipZeichnung(
-    "Nand",
-    [bit("a"), bit("b")],
-    [bit("out")],
+  const { szene, leitungen, stand } = chipZeichnung(
+    "Mux",
+    [pin("a", 1), pin("b"), pin("sel", 1)],
+    [pin("out", 1)],
+    FLAECHE,
   );
-  const kaesten = [...zeichnung.bausteine, ...zeichnung.anschluesse];
-  const rechts = Math.max(...kaesten.map((k) => k.x + k.breite));
-  const unten = Math.max(...kaesten.map((k) => k.y + k.hoehe));
+  const plan = ortsplan(szene, stand, FLAECHE);
 
-  it("zeigt das ganze Symbol, wo es in 100 % passt, und zentriert es", () => {
-    const sicht = passeEin(zeichnung, { breite: 400, hoehe: 200 });
-    expect(sicht.zoom).toBe(1);
-    expect(sicht.x).toBeGreaterThan(0);
-    expect(rechts + sicht.x).toBeLessThanOrEqual(400);
-    expect(unten + sicht.y).toBeLessThanOrEqual(200);
+  it("stellt den Baustein mittig zwischen seine Anschlüsse", () => {
+    const k = plan.kaesten.get("chip");
+    if (!k) throw new Error("kein Baustein");
+    expect(k.x + k.breite / 2).toBeCloseTo(FLAECHE.breite / 2, 0);
+    expect(k.y).toBeGreaterThanOrEqual(0);
+    expect(k.y + k.hoehe).toBeLessThanOrEqual(FLAECHE.hoehe);
   });
 
-  it("verkleinert es, wo es breiter ist, aber nicht unter 50 %", () => {
-    const eng = passeEin(zeichnung, { breite: 240, hoehe: 200 });
-    expect(eng.zoom).toBeLessThan(1);
-    expect((rechts + 0) * eng.zoom + eng.x).toBeLessThanOrEqual(240);
-    expect(passeEin(zeichnung, { breite: 40, hoehe: 40 }).zoom).toBe(
-      touch["zoom-min"],
-    );
+  it("verbindet jeden Anschluss genau einmal, der Ausgang eine Stufe später", () => {
+    expect(leitungen.map((l) => [l.id, l.wert, l.tiefe])).toEqual([
+      ["a", 1, 0],
+      ["b", 0, 0],
+      ["sel", 1, 0],
+      ["out", 1, 1],
+    ]);
+  });
+
+  it("führt keine Leitung durch den Baustein", () => {
+    const k = plan.kaesten.get("chip");
+    for (const l of leitungen) {
+      const [von, nach] = [plan.orte.get(l.von), plan.orte.get(l.nach)];
+      if (!k || !von || !nach) throw new Error(l.id);
+      const strecke = { id: l.id, netz: l.netz, a: von, b: nach };
+      for (const p of fuehre([strecke], new Map()).get(l.id)?.punkte ?? []) {
+        expect(p.x <= k.x + 0.5 || p.x >= k.x + k.breite - 0.5, l.id).toBe(
+          true,
+        );
+      }
+    }
+  });
+
+  it("gibt einem Bus keine Farbe", () => {
+    const bus = chipZeichnung("Not16", [pin("in", 5, 16)], [], FLAECHE);
+    expect(bus.leitungen[0]).toMatchObject({ bus: true, wert: undefined });
+    expect(bus.szene.ein[0].text).toBe("5");
   });
 });

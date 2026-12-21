@@ -18,7 +18,7 @@ const taster = (blatt: Locator, name: string) =>
 const lampe = (blatt: Locator, wert: number) =>
   blatt.getByRole("img", { name: `Output out, value ${wert}` });
 const drahte = (blatt: Locator, wert: number) =>
-  blatt.locator(`svg line[data-wert="${wert}"]`);
+  blatt.locator(`svg path[data-wert="${wert}"]`);
 
 test("Spickzettel Zeile: ein Tipp setzt die Eingänge, ein Taster markiert die Zeile", async ({
   page,
@@ -53,7 +53,7 @@ test("Spickzettel Zeile: das Signal läuft eine Stufe, 70 ms, vom Eingang zum Au
 }) => {
   const nand = await oeffne(page, "01", "Nand");
   const verzoegerungen = await nand
-    .locator("svg line.draht, svg line[data-wert]")
+    .locator("svg path[data-wert]")
     .evaluateAll((linien) =>
       linien.map((l) => getComputedStyle(l).transitionDelay),
     );
@@ -92,7 +92,7 @@ async function pruefeSymbol(page: Page, blatt: Locator, ausgang: string) {
   const teile = [
     blatt.locator("svg rect[data-teil]"),
     blatt.getByRole("img", { name: new RegExp(`^Output ${ausgang}`) }),
-    blatt.locator("[data-eigen]").first(),
+    blatt.locator("button[data-kachel]").first(),
   ];
   for (const teil of teile) {
     const b = await teil.boundingBox();
@@ -110,31 +110,19 @@ async function pruefeSymbol(page: Page, blatt: Locator, ausgang: string) {
   expect(f.y).toBeGreaterThanOrEqual(0);
   expect(f.y + f.height).toBeLessThanOrEqual(ansicht?.height ?? 0);
   expect(f.x + f.width).toBeLessThanOrEqual(ansicht?.width ?? 0);
-  // Keine Leitung ragt in den Baustein: Ihre x-Spanne liegt links oder rechts.
+  // Keine Leitung ragt in den Baustein.
   const ueberlappt = await blatt.evaluate((wurzel) => {
-    const rect = wurzel.querySelector<SVGRectElement>("rect[data-teil]");
+    const rect = wurzel.querySelector("rect[data-teil]");
     if (!rect) return ["kein Baustein"];
-    const x0 = rect.x.baseVal.value;
-    const x1 = x0 + rect.width.baseVal.value;
-    return [...wurzel.querySelectorAll<SVGLineElement>("svg line")]
+    const r = rect.getBoundingClientRect();
+    return [...wurzel.querySelectorAll<SVGPathElement>("path[data-wert]")]
       .filter((l) => {
-        const [a, b] = [l.x1.baseVal.value, l.x2.baseVal.value];
-        return Math.max(a, b) > x0 + 0.5 && Math.min(a, b) < x1 - 0.5;
+        const b = l.getBoundingClientRect();
+        return b.right > r.left + 1 && b.left < r.right - 1;
       })
-      .map((l) => `${l.x1.baseVal.value}→${l.x2.baseVal.value}`);
+      .map((l) => l.getAttribute("d"));
   });
   expect(ueberlappt, "Leitungen im Baustein").toEqual([]);
-  // Am Ausgang liegt genau ein Punkt, nicht zwei hintereinander.
-  const punkte = await blatt.evaluate((wurzel) => {
-    const rect = wurzel.querySelector<SVGRectElement>("rect[data-teil]");
-    if (!rect) return [];
-    const rechts = rect.x.baseVal.value + rect.width.baseVal.value;
-    const lage = [...wurzel.querySelectorAll<SVGCircleElement>("svg circle[data-belegt]")]
-      .filter((c) => c.cx.baseVal.value > rechts - 0.5)
-      .map((c) => `${c.cx.baseVal.value},${c.cy.baseVal.value}`);
-    return [...new Set(lage)];
-  });
-  expect(punkte, "Punkte am Ausgang").toHaveLength(1);
   // Bedienbar sind nur die Eingangstaster: Bauteil und Pins sind keine Knöpfe.
   const rollen = await blatt.getByTestId("schaltplan").evaluate((flaeche) =>
     [
@@ -142,15 +130,11 @@ async function pruefeSymbol(page: Page, blatt: Locator, ausgang: string) {
         "button, [role='button'], [role='switch']",
       ),
     ]
-      .filter((e) => e.closest("[data-eigen]") === null)
+      .filter((e) => !e.matches("button[data-kachel]"))
       .map((e) => e.getAttribute("aria-label") ?? e.tagName),
   );
-  expect(rollen, "Knöpfe im Symbol außer den Tastern").toEqual([]);
-  // Die Taster sind da: je Eingang einer.
-  const taster = await blatt
-    .getByTestId("schaltplan")
-    .locator("[data-eigen] button, [data-eigen] [role='button'], [data-eigen] [role='switch']")
-    .count();
+  expect(rollen, "Knöpfe im Symbol außer den Eingängen").toEqual([]);
+  const taster = await blatt.locator("button[data-kachel]").count();
   expect(taster, "Eingangstaster").toBeGreaterThan(0);
 }
 

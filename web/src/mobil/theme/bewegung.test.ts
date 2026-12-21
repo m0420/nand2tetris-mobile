@@ -43,12 +43,6 @@ const AUSNAHMEN: Ausnahme[] = [
     grund: "Signalfluss: Farbe, mindestens 80 ms je Stufe (R3)",
   },
   {
-    datei: "src/mobil/ui/schaltbild.module.css",
-    art: "Eigenschaft",
-    name: "fill",
-    grund: "Signalfluss: Farbe, mindestens 80 ms je Stufe (R3)",
-  },
-  {
     datei: "src/mobil/ui/busleitung.module.css",
     art: "Dauer",
     name: "celebrate",

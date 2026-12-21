@@ -28,13 +28,8 @@ Die App folgt der Systemeinstellung. Hell ist „Tagesausgabe“ (Papier), dunke
 | `--blue` | `#2350C8` | `#86A8FF` | Akzent (Tint), Knöpfe, gebaute Chips, Bauteilnamen im Code |
 | `--blue-wash` | `#E3EAFB` | `#1F2A48` | ausgewählter Zustand, Segment aktiv |
 | `--on-blue` | `#FFFDF8` | `#0F1116` | Text auf Blau |
-| `--signal-1` | = `--blue` | = `--blue` | Draht/Pin führt 1 (3 pt) |
-| `--signal-0` | `#7D838F` | `#6E7483` | Draht/Pin führt 0 (1,5 pt) |
-| `--wire-1` | `#955FE2` | `#8054C8` | Kennfarbe 1 im Schaltplan (Violett) |
-| `--wire-2` | `#079587` | `#25EDF8` | Kennfarbe 2 (Türkis) |
-| `--wire-3` | `#730B4C` | `#F26F98` | Kennfarbe 3 (Beere/Pink) |
-| `--wire-4` | `#91910E` | `#CEDB50` | Kennfarbe 4 (helles Oliv) |
-| `--wire-5` | `#4A4B0F` | `#6F7125` | Kennfarbe 5 (dunkles Oliv) |
+| `--signal-1` | = `--blue` | = `--blue` | Draht/Pin führt 1 (im Schaltplan 4 pt) |
+| `--signal-0` | `#7D838F` | `#6E7483` | Draht/Pin führt 0 (im Schaltplan 3 pt) |
 | `--green` | `#1A6F40` | `#5BCB8A` | Test bestanden, Haken |
 | `--green-wash` | `#E2F2E7` | `#16301F` | Hintergrund grüner Testzeilen |
 | `--coral` | `#B23F2C` | `#FF8C76` | „Korrekturstift“: Abweichung, Randnotiz, Wellenlinie |
@@ -49,7 +44,7 @@ Regeln:
 - Koralle statt Signalrot: Abweichungen sollen auffallen, nicht erschrecken.
 - Bedeutung nie nur über Farbe: 1 ist zusätzlich dicker, Abweichungen tragen „soll“, Status trägt Haken oder Punkt.
 
-Kennfarben (`--wire-1` bis `--wire-5`): Nur Leitungen, die sich kreuzen, bekommen eine; sie tragen dazu an beiden Enden ihren Netznamen. Alle anderen Leitungen bleiben ungefärbt. Keine ist Blau, Grün, Koralle oder Gold. In der Simulation behält eine gefärbte Leitung ihre Kennfarbe, den Wert zeigt die Stärke (1 = 3 pt, volle Farbe; 0 = 1,5 pt, Farbe auf 45 %). `kontrast.mjs` verlangt je zwei Kennfarben mit CIEDE2000 mindestens 15, auch unter Deuteranopie- und Protanopie-Simulation.
+Leitungen tragen nur ihren Wert als Farbe, keine Kennfarbe je Netz. An Kreuzungen trennt sie ein Hof in Papierfarbe (`stroke.wire-halo`). `kontrast.mjs` verlangt für `--signal-0` und `--signal-1` CIEDE2000 mindestens 15, auch unter Deuteranopie- und Protanopie-Simulation.
 
 Kontrast (alle Werte aus `kontrast.mjs`): Text mindestens 4,5:1 auf den Flächen, auf denen er vorkommt (kleinster Wert: `--coral` auf `--coral-wash` hell, 4,84:1). Grüner, korallfarbener und goldener Text steht nur auf `--paper`, `--sheet` oder seiner eigenen Wash-Fläche, nie auf `--sunken`. Drähte mindestens 3:1 auf `--paper` und `--sheet` (kleinster Wert: `--signal-0` hell auf `--paper`, 3,47:1). `--rule` trägt nie Information.
 
@@ -81,7 +76,7 @@ Kontrast (alle Werte aus `kontrast.mjs`): Text mindestens 4,5:1 auf den Flächen
 - Radien: Bedienelemente 10, Bausteine und Karten 14, Blätter oben 22, Kapseln voll rund.
 - Tiefe: Blätter und schwebende Kapseln tragen einen weichen Schatten (`0 -2 24 rgba(28,35,51,.10)` hell, `0 -2 24 rgba(0,0,0,.45)` dunkel). Bausteine haben nur einen Rand (1,5 pt Tinte), keinen Schatten. Nie Rand und Schatten zugleich.
 - Ziele mindestens 44 × 44 pt; die Tasten der Tastaturzeile 40 × 44 mit 4 pt Abstand.
-- Striche (`stroke`): Haarlinie 0,5, Baustein-Rand 1,5 (bei erhöhtem Kontrast 2), Draht 0 = 1,5, „zuletzt geöffnet“ 2,5, Draht 1 = 3, Symbole 1,75.
+- Striche (`stroke`): Haarlinie 0,5, Baustein-Rand 1,5 (bei erhöhtem Kontrast 2), Draht 0 = 1,5, „zuletzt geöffnet“ 2,5, Draht 1 = 3, Symbole 1,75. Im Schaltplan, der auch verkleinert lesbar sein muss: Leitung 0 = 3, Leitung 1 = 4, Bus 6, Hof 10 (`wire-*`).
 - Schatten (`shadow`): `sheet` für Blätter, `float` (`0 8 28`, hell 16 %, dunkel 50 %) für schwebende Karten und die Fokus-Kapsel.
 - Maße (`size`): Navigationsleiste 44, Tab-Leiste 49 plus 34 Home-Indikator, Tastaturzeile 48 mit „Bauteil +“ 76 breit, Werkzeugleiste 52, Segment 32, Baustein 76, Weiter-Karte 64, Nand-Zeile 56, Blatt-Stufen 96 / 46 % der Höhe / bis 59 unter die Oberkante, Griff 36 × 5, Symbole 15 / 22 / 26 (Tab-Leiste).
 - Deckkraft (`opacity`): die Abdeckung (`scrim`) hinter Blättern und Fenstern hat 25 %, Leisten mit Unschärfe liegen auf Papier mit 88 %. Der Abschluss-Moment ist eine Karte auf `--sheet` über der Abdeckung, kein Papierschleier.
@@ -198,7 +193,7 @@ Das Blatt des Grundsteins (Nand in Kapitel 1, DFF in Kapitel 3) ist eine Karte d
 
 Kontrast (`kontrast.mjs`, alle vier Varianten): `ink`, `ink-2` und `blue` stehen mit mindestens 4,5:1 auf Karte, Grund und markierter Zeile (kleinster Wert: `blue` auf `--spick-zeile` dunkel, 4,93:1; `ink-3` nur auf der Karte). `--signal-0` und `--signal-1` erreichen auf `--spick-grund` mindestens 3:1 (kleinster Wert: `--signal-0` hell, 3,26:1).
 
-Das Symbol zeichnet `ui/schaltbild` wie der Schaltplan (`ui/chip_zeichnung.ts`): ein Baustein, Eingänge links als Taster, Ausgänge rechts als Lampe. Die Leitung am Ausgang liegt eine Stufe hinter denen am Eingang, das Signal läuft also nach `signal-step` von links nach rechts. Ein Taster dreht beim Loslassen um; ein Tipp auf eine Zeile setzt alle Eingänge.
+Das Symbol zeichnet `ui/schaltbild` wie der Schaltplan (`ui/chip_zeichnung.ts`): ein Baustein, Eingänge links als Schalter, Ausgänge rechts mit ihrem Wert. Die Leitung am Ausgang liegt eine Stufe hinter denen am Eingang, das Signal läuft also nach `signal-step` von links nach rechts. Ein Tipp auf einen Eingang schaltet ihn um; ein Tipp auf eine Zeile setzt alle Eingänge.
 
 ## Griffigkeit
 
@@ -207,27 +202,22 @@ Maße für Daumenbedienung, als Gruppe `touch` in [tokens.json](tokens.json). L�
 | Token | Wert | Bedeutung |
 |---|---|---|
 | `target-min` | 44 | kleinste Trefferfläche jedes Bedienelements, am Bildschirm |
-| `pin-dot` | 10 | sichtbarer Pin |
-| `pin-dot-active` | 16 | Pin gewählt oder beim Ziehen eingerastet |
+| `pin-dot` | 12 | sichtbarer Pin; schrumpft beim Herauszoomen mit |
+| `pin-dot-active` | 18 | Pin gewählt oder beim Ziehen eingerastet |
 | `pin-hit` | 44 | Trefferdurchmesser eines Pins, am Bildschirm |
-| `pin-pitch` | 48 | Abstand der Pins einer Bausteinseite (3 Rasterpunkte) |
-| `part-width` | 112 | Mindestbreite eines Bausteins |
-| `part-gap` | 64 | Mindestabstand automatisch gesetzter Bausteine |
-| `io-size` | 44 | Blase für Eingang und Ausgang des Rahmens |
-| `io-stub` | 48 | Abstand von der Blase zu ihrem Anschlusspunkt |
-| `wire-hit` | 24 | Trefferbreite eines Drahts, am Bildschirm |
-| `snap-radius` | 32 | Umkreis, in dem ein Pin beim Ziehen einrastet, am Bildschirm |
+| `pin-pitch` | 36 | Abstand der Pins einer Bausteinseite |
+| `part-width` | 72 | Mindestbreite eines Bausteins |
+| `part-head` | 28 | Zeile über einem Baustein mit seinem Namen |
+| `part-gap` | 40 | Abstand automatisch gesetzter Bausteine |
+| `io-width` | 52 | Breite einer Kachel für Ein- oder Ausgang, am Bildschirm |
+| `io-pitch` | 56 | Abstand der Kacheln, am Bildschirm |
+| `io-edge` | 8 | Abstand der Kacheln vom Bildschirmrand |
+| `wire-hit` | 28 | Trefferbreite einer Leitung, am Bildschirm |
+| `snap-radius` | 36 | Umkreis, in dem ein Pin beim Ziehen einrastet, am Bildschirm |
 | `drag-slop` | 8 | Bewegung, ab der ein Druck zum Ziehen wird |
-| `loupe-size` | 96 | Durchmesser der Lupe |
-| `loupe-zoom` | 1,75 | Vergrößerung der Lupe |
-| `loupe-offset` | 72 | Abstand der Lupenmitte über dem Finger |
-| `edge-pan` | 40 | Randzone, in der die Fläche beim Ziehen mitrollt |
-| `edge-pan-speed` | 600 pt/s | höchste Rollgeschwindigkeit |
-| `zoom-min` / `zoom-max` | 0,5 / 2,0 | Zoombereich |
-| `zoom-edit-min` | 0,75 | darunter nehmen Pins keine Taps an; ein Tipp zoomt auf 1,0 |
+| `zoom-min` / `zoom-max` | 0,4 / 2,0 | Zoombereich |
 | `long-press` | 500 ms | langer Druck |
 | `double-tap` | 300 ms | Fenster für Doppeltippen |
-| `pulse` | 600 ms | Impuls eines kurz getippten Eingangs (= `motion.signal-max`) |
 
 ## Haptik
 

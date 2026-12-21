@@ -9,7 +9,7 @@ import { Auftrag } from "./auftrag";
 import { befundVon } from "./befund";
 import type { Reiter } from "./blatt";
 import { Pins } from "./pins";
-import { PROBE, SchaltplanProbe } from "./schaltplan/probe";
+import { HALB, PROBE, SchaltplanProbe } from "./schaltplan/probe";
 import { Takt, TaktTaste } from "./takt";
 import { Testansicht, type TestansichtProps } from "./testansicht";
 import { bewerte, type Testlauf } from "./testlauf";
@@ -135,12 +135,9 @@ function Zustand({
           format="dez"
           onFormat={tu}
           onSetze={tu}
-          onDruecke={tu}
-          onLasseLos={tu}
-          onAbbruch={tu}
           onKippe={tu}
           onKippeBit={tu}
-          onLoesen={tu}
+          onAlleAufNull={tu}
         />
       </>
     ),
@@ -184,6 +181,10 @@ export const zustaende = [
   {
     id: "schaltplan",
     darstellung: <Zustand schaltplan={<SchaltplanProbe text={PROBE} />} />,
+  },
+  {
+    id: "schaltplan-halb",
+    darstellung: <Zustand schaltplan={<SchaltplanProbe text={HALB} />} />,
   },
   {
     id: "schaltplan-getaktet",

@@ -13,7 +13,14 @@ async function oeffne(page: Page, kapitel: string, chip: string, reiter: string)
     page.getByTestId("editor-hdl").locator(".cm-line").first(),
   ).toBeVisible();
   await page.getByRole("button", { name: "More" }).tap();
-  await page.getByRole("button", { name: `Try the built-in ${chip}` }).tap();
+  // Ein Menü nimmt kurz nach dem Öffnen noch keinen Tipp an (Doppeltipp).
+  const eingebaut = page.getByRole("button", {
+    name: `Try the built-in ${chip}`,
+  });
+  await expect(async () => {
+    if (await eingebaut.isVisible()) await eingebaut.tap({ timeout: 1000 });
+    await expect(eingebaut).toBeHidden({ timeout: 1000 });
+  }).toPass();
   await blatt(page).getByRole("button", { name: "Resize sheet" }).tap();
   await blatt(page)
     .getByRole("group", { name: "Sheet" })
@@ -50,10 +57,9 @@ test("Geräte RAM8", async ({ page }) => {
   await oeffne(page, "03", "RAM8", "Pins");
   await setze(page, "address", 3, "5");
   await setze(page, "in", 16, "42");
-  const load = blatt(page).getByRole("button", { name: /^load(, latched)?$/ });
+  const load = blatt(page).getByRole("button", { name: "load", exact: true });
   await load.tap();
-  await load.tap();
-  await expect(load).toHaveAccessibleName("load, latched");
+  await expect(load).toHaveAttribute("aria-pressed", "true");
   const takt = blatt(page).getByRole("button", { name: /^Clock, time/ });
   await takt.tap();
   await takt.tap();

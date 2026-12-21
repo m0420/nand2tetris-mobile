@@ -16,12 +16,9 @@ const zustand = (format: Format) => (
     format={format}
     onFormat={tu}
     onSetze={tu}
-    onDruecke={tu}
-    onLasseLos={tu}
-    onAbbruch={tu}
     onKippe={tu}
     onKippeBit={tu}
-    onLoesen={tu}
+    onAlleAufNull={tu}
   />
 );
 

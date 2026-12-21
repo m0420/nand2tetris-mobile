@@ -1,9 +1,13 @@
 // Die Layout-Datei eines Chips (`/layouts/<kapitel>/<Chip>.json`): Lagen der
-// Bausteine neben den festgestellten Eingängen (`fest`, eingaenge.ts). Die
-// Lagen selbst schichtet fuehrung.ts; hier wird nur gelesen und geschrieben.
+// Bausteine und Reihenfolge der Kacheln neben den Eingängen (`fest`,
+// eingaenge.ts). Neue Lagen rechnet anordnung.ts; hier wird nur gelesen und
+// geschrieben.
 import type { FileSystem } from "@davidsouther/jiffies/fs.ts";
+import type { Punkt } from "../../ui/leitung";
 import type { Teil } from "./modell";
-import type { Lagen, Punkt } from "./netzliste";
+
+/** Lage (linke obere Ecke) je `Teil.id`. */
+export type Lagen = Record<string, Punkt>;
 
 const reihen = new Map<string, Promise<unknown>>();
 
@@ -143,40 +147,68 @@ export function entfernt(
 /** So viele entfernte Bausteine behält die Datei. */
 const WEG_GRENZE = 32;
 
+/**
+ * Mit welchen Maßen die Lagen gespeichert sind. Bis Fassung 1 waren Bausteine
+ * größer: Ihre Lagen rücken beim Lesen im selben Verhältnis zusammen.
+ */
+const FASSUNG = 2;
+const VERHAELTNIS = 0.68;
+
 export function liesPlaetze(text: string): Platz[] {
-  const { lagen } = dokument(text);
-  return Array.isArray(lagen)
-    ? (lagen as Platz[]).filter(
-        (p) =>
-          typeof p?.name === "string" &&
-          Number.isFinite(p.nr) &&
-          Array.isArray(p.draehte) &&
-          Number.isFinite(p.x) &&
-          Number.isFinite(p.y),
-      )
-    : [];
+  const { lagen, fassung } = dokument(text);
+  if (!Array.isArray(lagen)) return [];
+  const mal = fassung === FASSUNG ? 1 : VERHAELTNIS;
+  return (lagen as Platz[])
+    .filter(
+      (p) =>
+        typeof p?.name === "string" &&
+        Number.isFinite(p.nr) &&
+        Array.isArray(p.draehte) &&
+        Number.isFinite(p.x) &&
+        Number.isFinite(p.y),
+    )
+    .map((p) => ({ ...p, x: Math.round(p.x * mal), y: Math.round(p.y * mal) }));
 }
 
-export const schreibePlaetze = (text: string, lagen: Platz[]): string =>
-  JSON.stringify({ ...dokument(text), lagen });
-
-/** Die gespeicherten Lagen der Rahmenpins (`Bild.rahmen`). */
-export function liesRahmen(text: string): Lagen {
-  const { rahmen } = dokument(text);
-  if (typeof rahmen !== "object" || rahmen === null) return {};
-  return Object.fromEntries(
-    Object.entries(rahmen as Record<string, Partial<Punkt> | null>).flatMap(
-      ([schluessel, p]) =>
-        Number.isFinite(p?.x) && Number.isFinite(p?.y)
-          ? [[schluessel, { x: p?.x as number, y: p?.y as number }]]
-          : [],
-    ),
-  );
+/** In welcher Folge die Kacheln stehen, von oben; Fehlendes kommt ans Ende. */
+export interface Reihen {
+  ein: string[];
+  aus: string[];
 }
 
-/** Schreibt die Rahmenpins; `{}` heißt: beim nächsten Bild neu setzen. */
-export const schreibeRahmen = (text: string, rahmen: Lagen): string =>
-  JSON.stringify({ ...dokument(text), rahmen });
+export const KEINE_REIHEN: Reihen = { ein: [], aus: [] };
+
+export function liesReihen(text: string): Reihen {
+  const { reihen } = dokument(text);
+  const namen = (seite: unknown) =>
+    Array.isArray(seite)
+      ? seite.filter((n): n is string => typeof n === "string")
+      : [];
+  const r = (reihen ?? {}) as Partial<Record<keyof Reihen, unknown>>;
+  return { ein: namen(r.ein), aus: namen(r.aus) };
+}
+
+/** Sortiert `pins` nach `folge`; was sie nicht nennt, bleibt dahinter. */
+export function inReihe<T extends { name: string }>(
+  pins: readonly T[],
+  folge: readonly string[],
+): T[] {
+  const rang = (p: T) => {
+    const i = folge.indexOf(p.name);
+    return i < 0 ? folge.length : i;
+  };
+  return [...pins].sort((a, b) => rang(a) - rang(b));
+}
+
+/** `rahmen` gehörte zu Fassung 1 und fällt weg. */
+export const schreibeLayout = (
+  text: string,
+  lagen: Platz[],
+  reihen: Reihen,
+): string => {
+  const { rahmen: _, ...rest } = dokument(text);
+  return JSON.stringify({ ...rest, fassung: FASSUNG, lagen, reihen });
+};
 
 const draehteVon = (teil: Teil): string[] =>
   teil.draehte
@@ -255,7 +287,7 @@ export function ordne(
   return ziel;
 }
 
-/** Die Lagen der Bausteine dieses Textes, wie die Führung sie braucht. */
+/** Die Lagen der Bausteine dieses Textes, je `id`. */
 export function lagenVon(
   plaetze: readonly Platz[],
   teile: readonly Teil[],

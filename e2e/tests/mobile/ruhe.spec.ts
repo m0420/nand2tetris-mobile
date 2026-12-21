@@ -486,6 +486,9 @@ for (const thema of ["dark", "light"] as const) {
         [id, thema] as const,
       );
 
+    // Der Katalog startet hell: Das Umschalten auf das Thema zählt nicht mit.
+    await zeige("ebenen/blatt/geschlossen");
+    await steht(page);
     const endeEbenen = await messeHelligkeit(page);
     for (const id of ["ebenen/blatt/geschlossen", "ebenen/modal/geschlossen"]) {
       await zeige(id);

@@ -1,123 +1,92 @@
 import type { ReactNode } from "react";
-import { Schaltbild, type Taster, type Zeichnung } from "./schaltbild";
+import type { Stand } from "./leitung";
+import { Schaltbild, type SchaltbildProps } from "./schaltbild";
 
-const tu = () => undefined;
-
-const taste = (name: string, wert: number, breite = 1): Taster => ({
-  name,
-  wert,
-  breite,
-  fest: wert === 1,
-  onDruecke: tu,
-  onLasseLos: tu,
-  onAbbruch: tu,
-  onKippe: tu,
-  onBus: tu,
-});
-
-// Von Hand gesetzt: ein Teil ohne Bedeutung im Kurs, nur zum Ansehen.
-const zeichnung: Zeichnung = {
-  bausteine: [
-    {
-      id: "Probe#0",
-      name: "Probe",
-      x: 96,
-      y: 16,
-      breite: 112,
-      hoehe: 112,
-      pins: [
-        { name: "in", seite: "links", x: 96, y: 48, netz: 0, breite: 1 },
-        { name: "sel", seite: "links", x: 96, y: 96, netz: 1, breite: 4 },
-        { name: "out", seite: "rechts", x: 208, y: 48, netz: 2, breite: 1 },
-      ],
-    },
-  ],
-  anschluesse: [
-    {
-      art: "eingang",
-      x: 0,
-      y: 24,
-      breite: 80,
-      hoehe: 48,
-      pin: { name: "a", x: 96, y: 48, netz: 0, breite: 1 },
-    },
-    {
-      art: "eingang",
-      x: 0,
-      y: 72,
-      breite: 80,
-      hoehe: 48,
-      pin: { name: "s", x: 96, y: 96, netz: 1, breite: 4 },
-    },
-    {
-      art: "ausgang",
-      x: 224,
-      y: 24,
-      breite: 80,
-      hoehe: 48,
-      pin: { name: "out", x: 224, y: 48, netz: 2, breite: 1 },
-    },
-  ],
-  segmente: [{ netz: 2, von: { x: 208, y: 48 }, bis: { x: 224, y: 48 } }],
-  punkte: [],
-  farben: [null, null, 1],
-  schilder: [
-    { netz: 2, text: "w1", kasten: { x: 204, y: 20, breite: 24, hoehe: 16 } },
-  ],
-  fahnen: [],
-  konstanten: [],
-  marken: [],
+// Von Hand gesetzt: Teile ohne Bedeutung im Kurs, nur zum Ansehen.
+const stand: Stand = {
+  sicht: { zoom: 1, x: 0, y: 0 },
+  lagen: { "Probe#0": { x: 96, y: 24 }, "Probe#1": { x: 208, y: 112 } },
+  roll: { ein: 0, aus: 0 },
 };
 
 const Flaeche = ({ children }: { children: ReactNode }) => (
-  <div style={{ display: "flex", flexDirection: "column", height: 240 }}>
+  <div style={{ display: "flex", flexDirection: "column", height: 280 }}>
     {children}
   </div>
 );
 
 /** Die Probe auf ihrer Fläche; auch der Aktionsring zeigt sich darauf. */
-export const probeBild = (rest: {
-  gesperrt?: boolean;
-  gewaehlt?: string;
-  hinweis?: ReactNode;
-  teil?: string;
-  gehoben?: string;
-  neu?: string;
-  statisch?: boolean;
-  ueber?: ReactNode;
-}) => (
+export const probeBild = (
+  rest: Partial<Omit<SchaltbildProps, "stand">> & { stand?: Partial<Stand> },
+) => (
   <Flaeche>
     <Schaltbild
-      zeichnung={zeichnung}
-      sicht={{ zoom: 1, x: 16, y: 32 }}
-      netze={[
-        { wert: 1, bus: false, tiefe: 0 },
-        { wert: null, bus: true, tiefe: 0 },
-        { wert: 0, bus: false, tiefe: 1 },
+      faktor={1}
+      teile={[
+        {
+          id: "Probe#0",
+          name: "Probe",
+          ein: [
+            { schluessel: "0:in", text: "in", belegt: true },
+            { schluessel: "0:sel", text: "sel", belegt: false },
+          ],
+          aus: [{ schluessel: "0:out", text: "out", belegt: true }],
+        },
+        {
+          id: "Probe#1",
+          name: "Probe",
+          ein: [
+            { schluessel: "1:in", text: "in", belegt: true },
+            { schluessel: "1:sel", text: "sel", belegt: true, schild: "1" },
+          ],
+          aus: [{ schluessel: "1:out", text: "out", belegt: false }],
+        },
       ]}
-      ausgaenge={new Map([["out", 0]])}
-      taster={[taste("a", 1), taste("s", 5, 4)]}
-      schrift={13}
+      ein={[
+        { schluessel: ":a", name: "a", breite: 1, wert: 1 },
+        { schluessel: ":s", name: "s", breite: 16, wert: 5, text: "5" },
+      ]}
+      aus={[{ schluessel: ":out", name: "out", breite: 1, wert: 0 }]}
+      leitungen={[
+        { id: "1", netz: 0, von: ":a", nach: "0:in", wert: 1, tiefe: 0 },
+        { id: "2", netz: 1, von: "0:out", nach: "1:in", wert: 0, tiefe: 1 },
+        { id: "3", netz: 1, von: "0:out", nach: ":out", wert: 0, tiefe: 1 },
+      ]}
       {...rest}
+      stand={{ current: { ...stand, ...rest.stand } }}
     />
   </Flaeche>
 );
 
 export const zustaende = [
   { id: "werte", darstellung: probeBild({}) },
-  { id: "gewaehlt", darstellung: probeBild({ gewaehlt: "Probe#0:in" }) },
+  { id: "pin-gewaehlt", darstellung: probeBild({ gewaehlt: "0:sel" }) },
   {
-    id: "teil-gewaehlt",
-    darstellung: probeBild({ teil: "Probe#0" }),
+    id: "zieht-draht",
+    darstellung: probeBild({
+      gewaehlt: "1:out",
+      gefangen: ":out",
+      sprechblase: "Probe 2.out – out",
+      stand: { gummi: { von: "1:out", nach: { x: 300, y: 140 } } },
+    }),
   },
+  {
+    id: "leitung-gewaehlt",
+    darstellung: probeBild({ netz: 1, leitung: "2" }),
+  },
+  { id: "teil-gewaehlt", darstellung: probeBild({ teil: "Probe#0" }) },
   { id: "gehoben", darstellung: probeBild({ gehoben: "Probe#0" }) },
   { id: "neu", darstellung: probeBild({ neu: "Probe#0" }) },
-  // Ein gezogener Rahmenpin hebt sich ab wie ein Baustein.
-  { id: "rahmen-gehoben", darstellung: probeBild({ gehoben: "aus:out" }) },
-  // Spickzettel: nur ansehen, keine Schaltflächen außer den Tastern.
+  // Eine gezogene Kachel hebt sich ab wie ein Baustein.
+  { id: "kachel-gehoben", darstellung: probeBild({ gehoben: ":a" }) },
+  // Spickzettel: nur ansehen, keine Schaltflächen außer den Eingängen.
   { id: "statisch", darstellung: probeBild({ statisch: true }) },
   {
     id: "gesperrt",
     darstellung: probeBild({ gesperrt: true, hinweis: "Locked" }),
+  },
+  {
+    id: "meldung",
+    darstellung: probeBild({ meldung: "Both ends send a signal." }),
   },
 ];

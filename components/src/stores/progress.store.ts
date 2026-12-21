@@ -26,6 +26,8 @@ export interface ProgressData {
   days: Record<Day, number>;
   /** The day each badge was earned, keyed by badge id. */
   badges: Record<string, Day>;
+  /** The day each lesson was finished, keyed by its number, for example `1.1`. */
+  lessons?: Record<string, Day>;
   /** The file opened last, and when (milliseconds since 1970). */
   last?: { project: string; file: string; at: number };
 }
@@ -69,6 +71,8 @@ export interface ProgressStore {
   testRun: (result: TestRun) => Promise<void>;
   /** Remembers the file the learner opened. It is no practice: no status, no streak. */
   opened: (project: string, file: string) => Promise<void>;
+  /** Remembers a finished lesson. It is no practice: no streak, no badge. */
+  lessonDone: (id: string) => Promise<void>;
 }
 
 export function emptyProgress(): ProgressData {
@@ -229,6 +233,18 @@ export function makeProgressStore(
     }
   }
 
+  /** A change that is no practice: no test run, no day, no badge. */
+  function remember(change: (progress: ProgressData) => void) {
+    return enqueue(async () => {
+      const progress = await read();
+      change(progress);
+      await fs.writeFile(PROGRESS_PATH, JSON.stringify(progress));
+      data.next(progress);
+    }).catch((e) => {
+      console.error("Could not save progress", e);
+    });
+  }
+
   return {
     data: data.asObservable(),
     events: events.asObservable(),
@@ -254,13 +270,15 @@ export function makeProgressStore(
     },
     opened: (project, file) => {
       const at = now().getTime();
-      return enqueue(async () => {
-        const progress = await read();
+      return remember((progress) => {
         progress.last = { project, file, at };
-        await fs.writeFile(PROGRESS_PATH, JSON.stringify(progress));
-        data.next(progress);
-      }).catch((e) => {
-        console.error("Could not save progress", e);
+      });
+    },
+    lessonDone: (id) => {
+      const day = localDay(now());
+      return remember((progress) => {
+        progress.lessons ??= {};
+        progress.lessons[id] ??= day;
       });
     },
   };

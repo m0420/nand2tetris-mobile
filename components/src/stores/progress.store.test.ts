@@ -67,6 +67,36 @@ describe("ProgressStore", () => {
     expect((await store.load()).last?.file).toBe("Xor");
   });
 
+  it("lessonDone writes the lesson and nothing else", async () => {
+    const { fs, store, clock, events } = testStore();
+    await store.testRun(green);
+    const before = await store.load();
+    const seen = events.length;
+
+    clock.now = new Date(2026, 2, 3, 12);
+    await store.lessonDone("1.1");
+    // The first day counts.
+    clock.now = new Date(2026, 2, 4, 12);
+    await store.lessonDone("1.1");
+
+    const saved = JSON.parse(await fs.readFile(PROGRESS_PATH));
+    expect(saved).toEqual({ ...before, lessons: { "1.1": "2026-03-03" } });
+    expect(await firstValueFrom(store.data)).toEqual(saved);
+    expect(events).toHaveLength(seen);
+  });
+
+  it("loads progress from before lessons unchanged", async () => {
+    const old: ProgressData = {
+      files: { "01/Not": { passed: true, runs: 1, firstGreen: "2026-03-02" } },
+      days: { "2026-03-02": 1 },
+      badges: { first: "2026-03-02" },
+    };
+    const { fs, store } = testStore({ "progress.json": JSON.stringify(old) });
+
+    expect(await store.load()).toEqual(old);
+    expect(await fs.readFile(PROGRESS_PATH)).toBe(JSON.stringify(old));
+  });
+
   it("moves a file from open to red to green", async () => {
     const { store } = testStore();
     expect(fileStatus(await store.load(), "01", "Not")).toBe("open");

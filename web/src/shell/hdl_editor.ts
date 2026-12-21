@@ -1,12 +1,18 @@
 // What the editor shows for HDL only: the folded header comment of a course
 // file and the margin note at an error (docs/design/kapitel-1.md 2.1 and 4).
-import { foldEffect } from "@codemirror/language";
-import { type EditorState, Transaction } from "@codemirror/state";
-import { type EditorView, WidgetType } from "@codemirror/view";
+import { foldEffect, unfoldEffect } from "@codemirror/language";
+import {
+  type EditorState,
+  StateField,
+  type Text,
+  Transaction,
+} from "@codemirror/state";
+import { Decoration, EditorView, WidgetType } from "@codemirror/view";
 import { i18n } from "@lingui/core";
 import { t } from "@lingui/core/macro";
 import { markierung, zerlege } from "../mobil/ui/markiert";
 import { fehlertext } from "../mobil/werkbank/fehlertexte";
+import { signal } from "./feedback";
 
 /** The comment a file starts with, if it spans several lines. */
 export function headerComment(text: string) {
@@ -34,37 +40,114 @@ export function foldHeader(view: EditorView) {
   });
 }
 
+type Header = NonNullable<ReturnType<typeof headerComment>>;
+
+/**
+ * The card of the header comment, folded or open: a chevron, the lines it
+ * spans and its title. A tap folds or unfolds it.
+ */
+function headerCardDOM(
+  header: Header | undefined,
+  open: boolean,
+  toggle: (event: Event) => void,
+) {
+  const card = document.createElement("button");
+  card.type = "button";
+  card.className = "cm-header-comment";
+  card.setAttribute("aria-expanded", String(open));
+  const label = t`Header comment`;
+  if (header) {
+    // Same text as before (tests read it); the range is set apart in the mono
+    // face, as the prototype's folded row does.
+    const range = document.createElement("span");
+    range.className = "cm-header-range";
+    range.textContent = `1–${header.lines}`;
+    const rest = document.createElement("span");
+    rest.textContent = ` ${open ? "▾" : "▸"} ${label}${header.title ? `: ${header.title}` : ""}`;
+    card.append(range, rest);
+  } else {
+    card.textContent = "…";
+  }
+  // Keeps the focus, and with it the keyboard, where it is.
+  card.onmousedown = (event) => event.preventDefault();
+  card.onclick = (event) => {
+    signal({ type: "press" });
+    toggle(event);
+  };
+  return card;
+}
+
 /** The row standing in for the folded comment. */
 export const headerPlaceholder = {
   preparePlaceholder: (state: EditorState) =>
     headerComment(state.doc.toString()),
-  placeholderDOM(
+  placeholderDOM: (
     _view: EditorView,
     unfold: (event: Event) => void,
     header: ReturnType<typeof headerComment>,
-  ) {
-    const row = document.createElement("button");
-    row.type = "button";
-    row.className = "cm-header-comment";
-    const label = t`Header comment`;
-    if (header) {
-      // Same text as before (tests read it); the range is set apart in the
-      // mono face, as the prototype's folded row does.
-      const range = document.createElement("span");
-      range.className = "cm-header-range";
-      range.textContent = `1–${header.lines}`;
-      const rest = document.createElement("span");
-      rest.textContent = ` ▸ ${label}${header.title ? `: ${header.title}` : ""}`;
-      row.append(range, rest);
-    } else {
-      row.textContent = "…";
-    }
-    // Keeps the focus, and with it the keyboard, where it is.
-    row.onmousedown = (event) => event.preventDefault();
-    row.onclick = unfold;
-    return row;
-  },
+  ) => headerCardDOM(header, false, unfold),
 };
+
+/** The same card above the open comment, so that a tap folds it again. */
+class HeaderCard extends WidgetType {
+  constructor(readonly header: Header) {
+    super();
+  }
+
+  override eq(other: HeaderCard) {
+    return (
+      other.header.to === this.header.to &&
+      other.header.lines === this.header.lines &&
+      other.header.title === this.header.title
+    );
+  }
+
+  override toDOM(view: EditorView) {
+    return headerCardDOM(this.header, true, () =>
+      view.dispatch({
+        effects: foldEffect.of({ from: 0, to: this.header.to }),
+        // Not the learner's doing.
+        annotations: Transaction.addToHistory.of(false),
+      }),
+    );
+  }
+
+  override ignoreEvent() {
+    return true;
+  }
+}
+
+function headerCards(doc: Text, folded: boolean) {
+  const header = folded ? undefined : headerComment(doc.toString());
+  return {
+    folded,
+    decorations: header
+      ? Decoration.set(
+          Decoration.widget({
+            widget: new HeaderCard(header),
+            block: true,
+            side: -1,
+          }).range(0),
+        )
+      : Decoration.none,
+  };
+}
+
+/** Shows the card above the header comment while it is open. */
+export const headerCard = StateField.define<ReturnType<typeof headerCards>>({
+  create: (state) => headerCards(state.doc, false),
+  update(value, transaction) {
+    let folded = value.folded;
+    for (const effect of transaction.effects) {
+      if (effect.is(foldEffect) && effect.value.from === 0) folded = true;
+      if (effect.is(unfoldEffect) && effect.value.from === 0) folded = false;
+    }
+    if (!transaction.docChanged && folded === value.folded) return value;
+    return headerCards(transaction.newDoc, folded);
+  },
+  provide: (field) =>
+    EditorView.decorations.from(field, (value) => value.decorations),
+});
 
 /**
  * The core's message in plain words. It names the problem and never the

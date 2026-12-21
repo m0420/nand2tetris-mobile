@@ -23,7 +23,8 @@ import {
 import type { EditorGriff } from "../../../shell/editor";
 import { signal } from "../../../shell/feedback";
 import { allowedParts } from "../../../shell/part_picker";
-import { dynamik } from "../../theme/tokens.gen";
+import { dauer } from "../../theme/bewegung";
+import { dauerMs, dynamik } from "../../theme/tokens.gen";
 import { touch } from "../../theme/touch";
 import { Knopf } from "../../ui/knopf";
 import { markiert } from "../../ui/markiert";
@@ -40,7 +41,7 @@ import { useBildschirmZustand } from "../../zustand/bildschirm_zustand";
 import { BauteilBlatt } from "../bauteil_blatt";
 import { layoutPfad } from "../eingaenge";
 import { ListenBlatt, NameBlatt, TeilBlatt } from "./blaetter";
-import { fuehre, raste } from "./fuehrung";
+import { type Bereich, fuehre, raste, rechtsNeben } from "./fuehrung";
 import type { Bild } from "./geometrie";
 import {
   beiTipp,
@@ -70,6 +71,7 @@ import {
   haltFest,
   lagenVon,
   liesPlaetze,
+  liesRahmen,
   merke as merkeNummern,
   naechsteNr,
   neuerVerlauf,
@@ -77,6 +79,7 @@ import {
   ordne,
   type Platz,
   schreibePlaetze,
+  schreibeRahmen,
   sieh,
   trage,
   type Verlauf,
@@ -390,48 +393,102 @@ export function Schaltplan({
   const aktuell = sperre ? undefined : stand.modell;
 
   // --- Lagen ---------------------------------------------------------------
+  // Bausteine und Rahmenpins liegen fest, sobald sie einmal gezeichnet sind.
+  // Neu geschichtet wird nur das allererste Bild und auf „Aufräumen“.
   const [plaetze, setPlaetze] = useState<Platz[]>();
+  const [rahmenLagen, setRahmenLagen] = useState<Lagen>({});
   useEffect(() => {
     let gilt = true;
     fs.readFile(pfad).then(
-      (inhalt) => gilt && setPlaetze(liesPlaetze(inhalt)),
+      (inhalt) => {
+        if (!gilt) return;
+        setRahmenLagen(liesRahmen(inhalt));
+        setPlaetze(liesPlaetze(inhalt));
+      },
       () => gilt && setPlaetze([]),
     );
     return () => {
       gilt = false;
     };
   }, [fs, pfad]);
-  const speichere = (neu: Platz[]) => {
+  /** `rahmen`: auch die Rahmenpins; ohne bleiben sie, wie sie gespeichert sind. */
+  const speichere = (neu: Platz[], rahmen?: Lagen) => {
     setPlaetze(neu);
-    void aendereLayout(fs, pfad, (alt) => schreibePlaetze(alt, neu));
+    if (rahmen) setRahmenLagen(rahmen);
+    void aendereLayout(fs, pfad, (alt) =>
+      rahmen
+        ? schreibeRahmen(schreibePlaetze(alt, neu), rahmen)
+        : schreibePlaetze(alt, neu),
+    );
   };
-  const lagen = useMemo(
-    () =>
-      gezeigt && plaetze
-        ? lagenVon(
-            plaetze,
-            gezeigt.hdl.teile,
-            sieh(verlaufVon(pfad), gezeigt.hdl.text),
-          )
-        : undefined,
-    [gezeigt, plaetze, pfad],
+  /** Ein eben hinzugefügter Baustein: seine Platznummer und wohin er soll. */
+  const frisch = useRef<{ nr: number; nahe: Punkt; bereich: Bereich }>(
+    undefined,
+  );
+  /** Wer im Text an welcher Stelle steht, gleich ob gespeichert oder nicht. */
+  const frischerIndex = (m: Modell, p: readonly Platz[]) => {
+    const f = frisch.current;
+    if (!f) return -1;
+    return ordne(p, m.hdl.teile, sieh(verlaufVon(pfad), m.hdl.text)).findIndex(
+      (platz) => platz?.nr === f.nr,
+    );
+  };
+  const lagen = useMemo(() => {
+    if (!gezeigt || !plaetze) return undefined;
+    const alle = lagenVon(
+      plaetze,
+      gezeigt.hdl.teile,
+      sieh(verlaufVon(pfad), gezeigt.hdl.text),
+    );
+    // Der neue Baustein sucht sich seinen Platz erst in der Führung.
+    const i = frischerIndex(gezeigt, plaetze);
+    const id = gezeigt.hdl.teile[i]?.id;
+    return id === undefined
+      ? alle
+      : Object.fromEntries(Object.entries(alle).filter(([k]) => k !== id));
+  }, [gezeigt, plaetze, pfad]);
+  // Der Baustein, den ein Finger gerade zieht, und sein Rasterplatz.
+  const [schwebe, setSchwebe] = useState<{ id: string; lage: Punkt }>();
+  const schwebeRef = useRef(schwebe);
+  const wirkLagen = useMemo(
+    () => (lagen && schwebe ? { ...lagen, [schwebe.id]: schwebe.lage } : lagen),
+    [lagen, schwebe],
   );
   const faktor = schriftFaktor();
+  /** Das Bild vor dem jetzigen; während eines Zugs das vor dem Zug. */
+  const vorherBild = useRef<Bild | null>(null);
   const bild = useMemo(
     () =>
-      gezeigt && lagen
-        ? (fuehre(gezeigt.netze, lagen, faktor) ?? undefined)
+      gezeigt && wirkLagen
+        ? (fuehre(gezeigt.netze, wirkLagen, faktor, {
+            rahmen: rahmenLagen,
+            vorher: vorherBild.current,
+            neu: frisch.current && {
+              nahe: frisch.current.nahe,
+              bereich: frisch.current.bereich,
+            },
+          }) ?? undefined)
         : undefined,
-    [gezeigt, lagen, faktor],
+    [gezeigt, wirkLagen, faktor, rahmenLagen],
   );
+  if (bild && !schwebe) vorherBild.current = bild;
   // Was einmal liegt, bleibt liegen.
   useEffect(() => {
-    if (!bild || !plaetze || !aktuell) return;
+    if (!bild || !plaetze || !aktuell || schwebeRef.current) return;
     const verlauf = verlaufVon(pfad);
     const bekannt = sieh(verlauf, aktuell.hdl.text);
+    const i = frischerIndex(aktuell, plaetze);
     const neu = haltFest(plaetze, aktuell.hdl.teile, bild.lagen, bekannt);
     merkeNummern(verlauf, nummern(neu, aktuell.hdl.teile, bekannt));
-    if (JSON.stringify(neu) !== JSON.stringify(plaetze)) speichere(neu);
+    const rahmenGeaendert =
+      JSON.stringify(bild.rahmen) !== JSON.stringify(rahmenLagen);
+    if (i >= 0) {
+      frisch.current = undefined;
+      zeigeNeu(bild, aktuell.hdl.teile[i].id);
+    }
+    if (JSON.stringify(neu) !== JSON.stringify(plaetze) || rahmenGeaendert) {
+      speichere(neu, rahmenGeaendert ? bild.rahmen : undefined);
+    }
   }, [bild]);
 
   // --- Sicht ---------------------------------------------------------------
@@ -462,25 +519,68 @@ export function Schaltplan({
     }
     breite.current = flaeche.breite;
   }, [flaeche]);
-  // Kommt ein Baustein dazu oder geht einer, rückt der Rahmen. Passt das neue
-  // Bild noch bedienbar auf die Fläche, soll nichts am Rand verschwinden.
-  const teilZahl = useRef<number>(undefined);
-  useEffect(() => {
-    if (!bild || !flaeche) return;
-    const vorher = teilZahl.current;
-    teilZahl.current = bild.bausteine.length;
-    if (vorher === undefined || vorher === bild.bausteine.length) return;
+  // Eingepasst wird beim Öffnen, nach dem Drehen und auf Knopf. Bis zur ersten
+  // Berührung folgt die Sicht dem Bild (Laden, Größe der Fläche); danach steht
+  // sie, auch nach einem Zug, Hinzufügen oder Löschen.
+  const halteSicht = () => zeigeSicht(sichtRef.current);
+  // Sanft dorthin, wo etwas Neues liegt; bei reduzierter Bewegung sofort.
+  const gleitet = useRef(0);
+  const gleite = (ziel: Sicht) => {
+    cancelAnimationFrame(gleitet.current);
+    const von = sichtRef.current;
+    const lang = dauer("ui");
+    if (lang <= 0) {
+      zeigeSicht(ziel);
+      return;
+    }
+    const anfang = performance.now();
+    gleitet.current = requestAnimationFrame(function schritt(jetzt) {
+      const anteil = Math.min(1, (jetzt - anfang) / lang);
+      const k = 1 - (1 - anteil) ** 3;
+      zeigeSicht({
+        zoom: von.zoom,
+        x: von.x + (ziel.x - von.x) * k,
+        y: von.y + (ziel.y - von.y) * k,
+      });
+      if (anteil < 1) gleitet.current = requestAnimationFrame(schritt);
+    });
+  };
+  useEffect(() => () => cancelAnimationFrame(gleitet.current), []);
+  /** Rückt die Sicht so wenig wie nötig, bis `k` ganz auf der Fläche liegt. */
+  const zeigeGanz = (k: Bereich) => {
+    if (!flaeche) return;
     const s = sichtRef.current;
-    const ganz = kaesten(bild).every(
-      (k) =>
-        k.x * s.zoom + s.x >= 0 &&
-        k.y * s.zoom + s.y >= 0 &&
-        (k.x + k.breite) * s.zoom + s.x <= flaeche.breite &&
-        (k.y + k.hoehe) * s.zoom + s.y <= flaeche.hoehe,
+    const rand = touch["part-gap"];
+    const rueck = (lo: number, hi: number, platz: number) =>
+      lo < rand ? rand - lo : hi > platz - rand ? platz - rand - hi : 0;
+    const dx = rueck(
+      k.x * s.zoom + s.x,
+      (k.x + k.breite) * s.zoom + s.x,
+      flaeche.breite,
     );
-    const neu = passend();
-    if (!ganz && neu.zoom >= touch["zoom-edit-min"]) zeigeSicht(neu);
-  }, [bild, flaeche]);
+    const dy = rueck(
+      k.y * s.zoom + s.y,
+      (k.y + k.hoehe) * s.zoom + s.y,
+      flaeche.hoehe,
+    );
+    if (dx !== 0 || dy !== 0) gleite({ ...s, x: s.x + dx, y: s.y + dy });
+  };
+  /** Der sichtbare Ausschnitt in Weltkoordinaten, mit etwas Rand. */
+  const sichtbarerBereich = (): Bereich => {
+    const s = sichtRef.current;
+    const rand = touch["part-gap"];
+    const a = zuWelt(s, { x: rand, y: rand });
+    const b = zuWelt(s, {
+      x: (flaeche?.breite ?? 0) - rand,
+      y: (flaeche?.hoehe ?? 0) - rand,
+    });
+    return {
+      x: a.x,
+      y: a.y,
+      breite: Math.max(0, b.x - a.x),
+      hoehe: Math.max(0, b.y - a.y),
+    };
+  };
 
   // --- Auswahl und Blätter -------------------------------------------------
   const [gewaehlt, setGewaehlt] = useState<string>();
@@ -489,6 +589,12 @@ export function Schaltplan({
   const [frage, setFrage] = useState<{ a: string; b: string }>();
   const [name, setName] = useState("");
   const [teilMenue, setTeilMenue] = useState<string>();
+  /** Der getippte Baustein; die Leiste zeigt, was mit ihm geht. */
+  const [teilWahl, setTeilWahl] = useState<string>();
+  /** Eben hinzugefügt, kurz hervorgehoben. */
+  const [neuTeil, setNeuTeil] = useState<string>();
+  /** Neben den zuletzt gewählten oder hinzugefügten Baustein kommt der nächste. */
+  const letzterKasten = useRef<Bereich>(undefined);
   const [bauteile, setBauteile] = useState(false);
   const [liste, setListe] = useState(false);
   const [gelesenHinweis, setGelesenHinweis] = useBildschirmZustand(
@@ -503,7 +609,22 @@ export function Schaltplan({
     setNetzWahl(undefined);
     setFrage(undefined);
     setTeilMenue(undefined);
+    setTeilWahl(undefined);
   }, [text]);
+  const zeigeNeu = (b: Bild, id: string) => {
+    const k = b.bausteine.find((x) => x.id === id);
+    if (k) {
+      letzterKasten.current = k;
+      zeigeGanz(k);
+    }
+    setNeuTeil(id);
+  };
+  useEffect(() => {
+    if (neuTeil === undefined) return;
+    // Kein Bewegen, nur ein Hervorheben: Es bleibt auch bei reduzierter Bewegung.
+    const uhr = setTimeout(() => setNeuTeil(undefined), dauerMs.celebrate);
+    return () => clearTimeout(uhr);
+  }, [neuTeil]);
 
   useImperativeHandle(griff, () => ({
     oeffneBauteile: () => setBauteile(true),
@@ -526,7 +647,7 @@ export function Schaltplan({
   const schreibe = (neu: string, nrs = jetzigeNummern()) => {
     trage(verlaufVon(pfad), neu, nrs);
     // Die Sicht bleibt stehen, auch wenn die Zeichnung wächst.
-    zeigeSicht(sichtRef.current);
+    halteSicht();
     setNetzWahl(undefined);
     editor.current?.ersetze(neu);
     signal({ type: "press" });
@@ -564,6 +685,7 @@ export function Schaltplan({
     if (!aktuell) return;
     setNetzWahl(undefined);
     setNotiz(undefined);
+    setTeilWahl(undefined);
     if (!gewaehlt) {
       setGewaehlt(schluessel);
       signal({ type: "key" });
@@ -602,10 +724,7 @@ export function Schaltplan({
 
   const tipp = (ziel: Ziel, p: Punkt) => {
     const s = sichtRef.current;
-    if (
-      (ziel.art === "pin" || ziel.art === "teil") &&
-      beiTipp(s.zoom) !== "waehlen"
-    ) {
+    if (ziel.art === "pin" && beiTipp(s.zoom) !== "waehlen") {
       zeigeSicht(zoomAn(s, p, 1, maxZoom()));
       return;
     }
@@ -616,6 +735,15 @@ export function Schaltplan({
     setGewaehlt(undefined);
     setNotiz(undefined);
     setNetzWahl(ziel.art === "netz" ? ziel : undefined);
+    // Ein Tipp wählt einen Baustein, ein zweiter oder einer daneben hebt auf.
+    const wahl =
+      ziel.art === "teil" && ziel.id !== teilWahl ? ziel.id : undefined;
+    setTeilWahl(wahl);
+    const k = bild?.bausteine.find((b) => b.id === wahl);
+    if (k) {
+      letzterKasten.current = k;
+      signal({ type: "key" });
+    }
   };
 
   const wirke = (w: Wirkung) => {
@@ -646,24 +774,70 @@ export function Schaltplan({
         }
         break;
       }
-      case "teil-los":
-        if (aktuell && lagen && plaetze) {
+      case "teil-los": {
+        const lage =
+          schwebeRef.current?.id === w.id
+            ? schwebeRef.current.lage
+            : aktuell &&
+              lagen &&
+              raste(
+                aktuell.netze,
+                lagen,
+                w.id,
+                w.ecke,
+                faktor,
+                vorherBild.current?.anschluesse,
+              );
+        if (aktuell && lagen && plaetze && lage) {
           speichere(
-            haltFest(plaetze, aktuell.hdl.teile, {
-              ...lagen,
-              [w.id]: raste(aktuell.netze, lagen, w.id, w.ecke, faktor),
-            }),
+            haltFest(plaetze, aktuell.hdl.teile, { ...lagen, [w.id]: lage }),
           );
+          signal({ type: "press" });
         }
+        break;
+      }
+      case "menue":
+        setTeilWahl(undefined);
+        setTeilMenue(w.id);
         break;
     }
   };
 
+  /** Der gezogene Baustein rastet unter dem Finger ein, Zelle für Zelle. */
+  const folge = () => {
+    const g = gesteRef.current;
+    if (g.art !== "teil" || !aktuell || !lagen) return;
+    const lage = raste(
+      aktuell.netze,
+      lagen,
+      g.id,
+      teilEcke(g, sichtRef.current.zoom),
+      faktor,
+      vorherBild.current?.anschluesse,
+    );
+    const alt = schwebeRef.current;
+    if (alt && alt.lage.x === lage.x && alt.lage.y === lage.y) return;
+    // Anheben fühlt sich an wie ein Druck, jede neue Zelle wie ein Tick.
+    signal({ type: alt ? "key" : "press" });
+    schwebeRef.current = { id: g.id, lage };
+    setSchwebe(schwebeRef.current);
+  };
+  const folgeRef = useRef(folge);
+  folgeRef.current = folge;
+
   const sende = (e: Ereignis) => {
+    if (e.art === "ab" && eigene === null) halteSicht();
     const [neu, wirkung] = geste(gesteRef.current, e, sichtRef.current.zoom);
     gesteRef.current = neu;
     neuZeichnen();
+    if (neu.art !== "ruhe") cancelAnimationFrame(gleitet.current);
     if (wirkung) wirke(wirkung);
+    if (neu.art === "teil") {
+      folge();
+    } else if (schwebeRef.current) {
+      schwebeRef.current = undefined;
+      setSchwebe(undefined);
+    }
   };
 
   const zug = gesteRef.current;
@@ -686,6 +860,7 @@ export function Schaltplan({
             ...g,
             start: { x: g.start.x - weg.x, y: g.start.y - weg.y },
           };
+          folgeRef.current();
         }
       }
       bildfolge = requestAnimationFrame(weiter);
@@ -713,10 +888,6 @@ export function Schaltplan({
   useEffect(() => {
     if (gefangen) signal({ type: "key" });
   }, [gefangen?.schluessel]);
-  const gezogen =
-    zug.art === "teil"
-      ? bild?.bausteine.find((b) => b.id === zug.id)
-      : undefined;
 
   // --- Signale -------------------------------------------------------------
   const masse = useMemo(
@@ -800,10 +971,15 @@ export function Schaltplan({
 
   // --- Bausteine -----------------------------------------------------------
   /** Merkt den Platz eines Bausteins, der gleich in den Text kommt. */
-  const lege = (art: string, wo: Punkt): number[] | undefined => {
+  /**
+   * Merkt einen Baustein, der gleich in den Text kommt. Seinen Platz sucht die
+   * Führung: frei, im sichtbaren Ausschnitt, möglichst nahe `nahe`.
+   */
+  const lege = (art: string, nahe: Punkt): number[] | undefined => {
     if (!plaetze) return;
     const nr = naechsteNr(plaetze);
-    speichere([...plaetze, { nr, name: art, draehte: [], ...wo }]);
+    frisch.current = { nr, nahe, bereich: sichtbarerBereich() };
+    speichere([...plaetze, { nr, name: art, draehte: [], ...nahe }]);
     const nrs = jetzigeNummern();
     return nrs && [...nrs, nr];
   };
@@ -815,50 +991,75 @@ export function Schaltplan({
       x: (flaeche?.breite ?? 0) / 2,
       y: (flaeche?.hoehe ?? 0) / 2,
     });
-    const nrs = lege(signatur.slice(0, signatur.indexOf("(")), {
-      x: mitte.x - touch["part-width"] / 2,
-      y: mitte.y - touch["pin-pitch"] / 2,
-    });
+    // Rechts neben den zuletzt gewählten oder hinzugefügten, sonst in die Mitte.
+    const neben = letzterKasten.current;
+    const nrs = lege(
+      signatur.slice(0, signatur.indexOf("(")),
+      neben
+        ? rechtsNeben(neben)
+        : {
+            x: mitte.x - touch["part-width"] / 2,
+            y: mitte.y - touch["pin-pitch"] / 2,
+          },
+    );
     schreibe(fuegeEin(aktuell.hdl, signatur), nrs);
   };
-  const menueTeil = aktuell?.hdl.teile.find((x) => x.id === teilMenue);
-  const verdopple = () => {
+  type Teil = Hdl["teile"][number];
+  const teilMit = (id: string | undefined) =>
+    aktuell?.hdl.teile.find((x) => x.id === id);
+  const menueTeil = teilMit(teilMenue);
+  const wahlTeil = teilMit(teilWahl);
+  const schliesse = () => {
     setTeilMenue(undefined);
-    const signatur = menueTeil && aktuell?.sigs.get(menueTeil.name);
-    if (!aktuell || !menueTeil || !signatur) return;
-    const vorbild = bild?.bausteine.find((b) => b.id === menueTeil.id);
+    setTeilWahl(undefined);
+  };
+  const verdopple = (teil: Teil) => {
+    schliesse();
+    const signatur = aktuell?.sigs.get(teil.name);
+    if (!aktuell || !signatur) return;
+    const vorbild = bild?.bausteine.find((b) => b.id === teil.id);
     const nrs =
       vorbild &&
-      lege(menueTeil.name, {
+      lege(teil.name, {
         x: vorbild.x,
         y: vorbild.y + vorbild.hoehe + touch["part-gap"],
       });
-    schreibe(
-      fuegeEin(aktuell.hdl, leererBaustein(menueTeil.name, signatur)),
-      nrs,
-    );
+    schreibe(fuegeEin(aktuell.hdl, leererBaustein(teil.name, signatur)), nrs);
   };
-  const entferne = () => {
-    setTeilMenue(undefined);
-    if (!aktuell || !menueTeil || !plaetze) return;
-    const platz = ordne(plaetze, aktuell.hdl.teile)[
-      aktuell.hdl.teile.indexOf(menueTeil)
-    ];
+  const entferne = (teil: Teil) => {
+    schliesse();
+    if (!aktuell || !plaetze) return;
+    const index = aktuell.hdl.teile.indexOf(teil);
+    const platz = ordne(plaetze, aktuell.hdl.teile)[index];
     speichere(entfernt(plaetze, platz));
     const nrs = jetzigeNummern();
     schreibe(
-      entferneTeil(aktuell.hdl, aktuell.sigs, menueTeil.id),
-      nrs?.filter((_, k) => k !== aktuell.hdl.teile.indexOf(menueTeil)),
+      entferneTeil(aktuell.hdl, aktuell.sigs, teil.id),
+      nrs?.filter((_, k) => k !== index),
     );
   };
-  const imText = () => {
-    setTeilMenue(undefined);
-    if (!menueTeil) return;
+  const imText = (teil: Teil) => {
+    schliesse();
     onImText({
-      start: menueTeil.von,
-      end: menueTeil.bis,
-      line: text.slice(0, menueTeil.von).split("\n").length,
+      start: teil.von,
+      end: teil.bis,
+      line: text.slice(0, teil.von).split("\n").length,
     });
+  };
+  /** Schichtet alles neu, wie beim allerersten Bild, und passt die Sicht ein. */
+  const raeumeAuf = () => {
+    if (!aktuell || !plaetze || !flaeche) return;
+    const neu = fuehre(aktuell.netze, {}, faktor);
+    if (!neu) return;
+    frisch.current = undefined;
+    vorherBild.current = null;
+    const bekannt = sieh(verlaufVon(pfad), aktuell.hdl.text);
+    speichere(
+      haltFest(plaetze, aktuell.hdl.teile, neu.lagen, bekannt),
+      neu.rahmen,
+    );
+    zeigeSicht(einpassen(kaesten(neu), flaeche));
+    signal({ type: "press" });
   };
 
   const teile = useMemo(() => allowedParts(kapitel, chip), [kapitel, chip]);
@@ -942,7 +1143,7 @@ export function Schaltplan({
   ) : undefined;
 
   const symbol = (
-    art: "undo" | "redo" | "fit",
+    art: "undo" | "redo" | "fit" | "graph",
     label: string,
     onDruck: () => void,
   ) => (
@@ -977,6 +1178,30 @@ export function Schaltplan({
         {t`Cancel`}
       </Knopf>
     </>
+  ) : wahlTeil ? (
+    <>
+      <Knopf
+        variante="zerstoerend"
+        symbol={<Symbol name="trash" />}
+        onDruck={() => entferne(wahlTeil)}
+      >
+        {t`Delete`}
+      </Knopf>
+      <Knopf
+        variante="still"
+        symbol={<Symbol name="copy" />}
+        onDruck={() => verdopple(wahlTeil)}
+      >
+        {t`Duplicate`}
+      </Knopf>
+      <Knopf
+        variante="still"
+        symbol={<Symbol name="text" />}
+        onDruck={() => imText(wahlTeil)}
+      >
+        {t`Show in text`}
+      </Knopf>
+    </>
   ) : (
     <>
       {istAx() ? (
@@ -998,14 +1223,17 @@ export function Schaltplan({
         </Knopf>
       )}
       {symbol("undo", t`Undo`, () => {
+        halteSicht();
         verlaufVon(pfad).richtung = -1;
         editor.current?.rueckgaengig();
       })}
       {symbol("redo", t`Redo`, () => {
+        halteSicht();
         verlaufVon(pfad).richtung = 1;
         editor.current?.wiederholen();
       })}
       {symbol("fit", t`Fit`, () => zeigeSicht(passend()))}
+      {symbol("graph", t`Tidy up`, raeumeAuf)}
       {festZahl > 0 && (
         <Knopf
           variante="still"
@@ -1052,11 +1280,9 @@ export function Schaltplan({
             ? { von: quelle, nach: gefangen ?? zuWelt(sicht, zug.bild) }
             : undefined
         }
-        geist={
-          gezogen && zug.art === "teil"
-            ? { ...gezogen, ...teilEcke(zug, sicht.zoom) }
-            : undefined
-        }
+        teil={teilWahl}
+        gehoben={schwebe?.id}
+        neu={neuTeil}
         lupe={
           zug.art === "draht" && flaeche
             ? { finger: zug.bild, ort: lupenOrt(zug.bild, flaeche) }
@@ -1074,14 +1300,15 @@ export function Schaltplan({
           sende({ art: "auf", finger, bild: p, zeit })
         }
         onAbbruch={(finger) => sende({ art: "abbruch", finger })}
-        onBausteinMenue={(id) => {
-          if (!aktuell) return;
-          // Ein Ziehen, das schon läuft, ist kein langer Druck mehr.
-          const g = gesteRef.current;
-          if (g.art === "teil" || g.art === "draht") return;
+        onLang={() => {
+          // Ein Ziehen, das schon läuft, ist kein langer Druck mehr. Das Menü
+          // öffnet beim Loslassen; wer weiterzieht, zieht.
+          if (!aktuell || gesteRef.current.art !== "gedrueckt") return;
           sende({ art: "lang" });
-          setTeilMenue(id);
           signal({ type: "key" });
+        }}
+        onBausteinMenue={(id) => {
+          if (aktuell) setTeilMenue(id);
         }}
         onPin={(schluessel) => {
           if (beiTipp(sicht.zoom) === "waehlen") tippePin(schluessel);
@@ -1112,9 +1339,9 @@ export function Schaltplan({
             ? bausteinName(bild.bausteine, menueTeil.id)
             : t`Part`
         }
-        onVerdopple={verdopple}
-        onEntferne={entferne}
-        onImText={imText}
+        onVerdopple={() => menueTeil && verdopple(menueTeil)}
+        onEntferne={() => menueTeil && entferne(menueTeil)}
+        onImText={() => menueTeil && imText(menueTeil)}
         onSchliessen={() => setTeilMenue(undefined)}
       />
       <ListenBlatt

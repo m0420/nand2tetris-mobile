@@ -14,7 +14,22 @@
   font-family: var(--schrift-text);
   font-size: var(--schrift-body-groesse);
   line-height: var(--schrift-body-zeile);
-  transition: height var(--dauer-sheet) var(--kurve-ease-out);
+
+  /*
+   * Die Höhe ändert sich sofort; blatt.tsx gleitet das Blatt per transform von
+   * der alten Lage in die neue (R3, theme.md). Schrumpft es, deckt diese
+   * Verlängerung die Lücke unter ihm, bis es unten angekommen ist.
+   */
+  &::after {
+    content: "";
+    position: absolute;
+    top: 100%;
+    right: 0;
+    left: 0;
+    height: 100dvh;
+    background: var(--farbe-sheet);
+    pointer-events: none;
+  }
 
   /* Über dem Home-Indikator. */
   &[data-stufe="klein"] {
@@ -31,10 +46,6 @@
 
   &[data-stufe="gross"] {
     height: calc(100dvh - var(--groesse-sheet-large-top));
-  }
-
-  &[data-ziehend] {
-    transition: none;
   }
 
   & :focus-visible {

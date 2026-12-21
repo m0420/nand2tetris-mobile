@@ -225,13 +225,52 @@ const documents: AppFiles = {
 /** `undefined` on the web, which has no such folder. */
 export const appFiles: AppFiles | undefined = isNative ? documents : undefined;
 
-/** The bar with the arrows and "Done" that iOS puts above the keyboard. */
+/**
+ * The bar with the arrows and "Done" that iOS puts above the keyboard. The app
+ * has its own keyboard row, so the bar only ever goes away: iOS reads the
+ * setting when it creates the keyboard, and showing the bar again when the row
+ * disappears would bring it back, above the row, the next time the keyboard
+ * opens.
+ */
 export async function setKeyboardAccessoryBarVisible(
   visible: boolean,
 ): Promise<void> {
-  if (!isNative) return;
-  await Keyboard.setAccessoryBarVisible({ isVisible: visible });
+  if (!isNative || visible) return;
+  await Keyboard.setAccessoryBarVisible({ isVisible: false });
 }
+
+// The keyboard opens as the field gets focus, before the layers and the keyboard
+// row that need its height exist. So the height is kept here from the start.
+let keyboardHeight = 0;
+const keyboardListeners = new Set<() => void>();
+function setKeyboardHeight(height: number) {
+  if (height === keyboardHeight) return;
+  keyboardHeight = height;
+  for (const listener of keyboardListeners) listener();
+}
+if (isNative) {
+  const warn = (error: unknown) => console.warn("Keyboard events", error);
+  Keyboard.addListener("keyboardWillShow", ({ keyboardHeight: height }) =>
+    setKeyboardHeight(height),
+  ).catch(warn);
+  Keyboard.addListener("keyboardWillHide", () => setKeyboardHeight(0)).catch(
+    warn,
+  );
+}
+
+/**
+ * The height iOS gives the on-screen keyboard (0 when it is hidden). The web
+ * view does not shrink for it and `visualViewport` stays put in the app, so the
+ * plugin's events are the only reliable source. Always 0 on the web. Fits
+ * `useSyncExternalStore`.
+ */
+export const keyboard = {
+  subscribe(listener: () => void) {
+    keyboardListeners.add(listener);
+    return () => void keyboardListeners.delete(listener);
+  },
+  height: () => keyboardHeight,
+};
 
 // The status bar follows the system appearance, but the app's theme setting can
 // differ from it, which would leave the clock unreadable.

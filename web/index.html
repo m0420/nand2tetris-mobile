@@ -13,7 +13,28 @@
       type="image/svg+xml"
     />
     <link rel="apple-touch-icon" href="/logo_192.png" />
-    <meta name="theme-color" content="rgb(16, 149, 193)" />
+    <meta name="color-scheme" content="light dark" />
+    <meta name="theme-color" media="(prefers-color-scheme: light)" content="#F8F4EA" />
+    <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#14161C" />
+    <!--
+      R1 (docs/design/theme.md): Papier und data-theme stehen vor dem ersten Bild.
+      Die Werte sind die von paper in docs/design/tokens.json; start_farben.test.ts
+      hält sie gleich. Das Skript liest dieselbe Einstellung wie shell/theme_store.ts.
+    -->
+    <style>
+      html { background: #F8F4EA; color-scheme: light; }
+      @media (prefers-color-scheme: dark) { html { background: #14161C; color-scheme: dark; } }
+      html[data-theme="light"] { background: #F8F4EA; color-scheme: light; }
+      html[data-theme="dark"] { background: #14161C; color-scheme: dark; }
+    </style>
+    <script>
+      (function () {
+        var stored;
+        try { stored = localStorage.getItem("/theme"); } catch (e) {}
+        var dark = stored === "dark" || (stored !== "light" && matchMedia("(prefers-color-scheme: dark)").matches);
+        document.documentElement.dataset.theme = dark ? "dark" : "light";
+      })();
+    </script>
     <link rel="stylesheet" href="/root.css" />
     <!-- Aus, bis eine alte Oberfläche zu sehen ist: src/shell/pico_blatt.ts -->
     <link id="pico" rel="stylesheet" href="/pico_ebene.css" media="not all" />

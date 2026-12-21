@@ -1,5 +1,6 @@
 // Die Tastaturzeile des HDL-Editors (kapitel-1.md 2.2). Lernschutz: Sie
-// schreibt nur, was man antippt. Keine Vorschläge, keine Sortierung nach Passung.
+// schreibt nur, was man antippt. Ihre Namen sind die der Vervollständigung
+// (shell/vervollstaendigung.ts): dieselbe Liste, nie nach Passung sortiert.
 import { insertBracket } from "@codemirror/autocomplete";
 import { indentLess, indentMore, redo, undo } from "@codemirror/commands";
 import type { EditorState, TransactionSpec } from "@codemirror/state";
@@ -28,7 +29,9 @@ export function namen(quelltext: string): string[] {
       .split(",")
       .flatMap((pin) => pin.match(/^\s*([a-zA-Z_]\w*)/)?.[1] ?? []),
   );
-  const draehte = [...code.matchAll(/=\s*([a-zA-Z_]\w*)/g)].map(([, n]) => n);
+  const draehte = [...code.matchAll(/=[ \t]*([a-zA-Z_]\w*)/g)].map(
+    ([, n]) => n,
+  );
   const konstanten = ["true", "false"];
   return [
     ...new Set(
@@ -122,12 +125,15 @@ export function WerkbankTastaturzeile({
   namen,
   ausfuehren,
   onBauteil,
+  onNaechster,
   onTesten,
 }: {
   namen: string[];
   /** Wendet den Befehl auf den Editor an. */
   ausfuehren: (befehl: Command) => void;
   onBauteil: () => void;
+  /** Springt zum nächsten leeren Anschluss; fehlt, wo keiner wartet. */
+  onNaechster?: () => void;
   /** Fehlt außerhalb der Werkbank. Der Test schließt die Tastatur. */
   onTesten?: () => void;
 }) {
@@ -166,6 +172,9 @@ export function WerkbankTastaturzeile({
         />
       }
     >
+      {onNaechster && (
+        <Taste label={t`Next pin`} kappe="⇥" onDruck={onNaechster} />
+      )}
       {zeichen().map(({ kappe, label, befehl }) => (
         <Taste
           key={kappe}

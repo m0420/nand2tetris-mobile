@@ -83,6 +83,9 @@ const hdl = language((stream) => {
   if (stream.match(/^"(?:[^"\\]|\\.)*"/) || stream.match(/^'[^\\']'/)) {
     return "string";
   }
+  // The start of a comment, a string or a directive still being typed is
+  // not wrong yet: only what can never be valid is marked.
+  if (stream.match(/^[/"'@]$/)) return null;
   return unknown(stream);
 });
 

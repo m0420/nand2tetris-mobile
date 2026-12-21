@@ -8,6 +8,7 @@ import {
   useState,
   useSyncExternalStore,
 } from "react";
+import { dauer } from "../theme/bewegung";
 import { useBesitz } from "./besitz";
 import styles from "./blatt.module.css";
 import {
@@ -92,6 +93,33 @@ export function DauerBlatt({
     beobachter.observe(element);
     return () => beobachter.disconnect();
   }, []);
+
+  // Ändert sich die Höhe durch eine Stufe oder das Loslassen, gleitet das Blatt
+  // von seiner alten Lage in die neue, per transform und nie per height (R3).
+  const lage = useRef({ hoehe: 0, stufe, zog: false });
+  useLayoutEffect(() => {
+    const element = blatt.current;
+    if (!element) return;
+    const alt = lage.current;
+    const hoehe = element.offsetHeight;
+    const wechselt = alt.stufe !== stufe || (alt.zog && !zug);
+    lage.current = { hoehe, stufe, zog: zug !== null };
+    const ms = dauer("sheet");
+    if (!wechselt || !alt.hoehe || alt.hoehe === hoehe || !ms) return;
+    element.animate?.(
+      [
+        { transform: `translateY(${hoehe - alt.hoehe}px)` },
+        { transform: "translateY(0)" },
+      ],
+      {
+        duration: ms,
+        easing:
+          getComputedStyle(element)
+            .getPropertyValue("--kurve-ease-out")
+            .trim() || "ease-out",
+      },
+    );
+  });
 
   const setze = (neu: Stufe) => ebenen.sende({ art: "stufe", id, stufe: neu });
 

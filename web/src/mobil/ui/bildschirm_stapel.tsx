@@ -1,4 +1,5 @@
 import { type ReactNode, useLayoutEffect, useRef, useState } from "react";
+import { flushSync } from "react-dom";
 import type { GestenAusgang } from "../ebenen/geste";
 import { useGeste } from "../ebenen/use_geste";
 import { dauer } from "../theme/bewegung";
@@ -22,29 +23,37 @@ const LINKS = `translateX(${-AUSWEICHEN * 100}%)`;
 const MITTE = "translateX(0)";
 const RECHTS = "translateX(100%)";
 
-/** Schiebt, oder überblendet unter reduzierter Bewegung (framework.md 6.3). */
+/**
+ * Schiebt, oder überblendet unter reduzierter Bewegung (framework.md 6.3, R6).
+ * `ueberblenden` ist die feste Überblendung von 150 ms, die auch dort bleibt.
+ */
 function bewege(
   element: HTMLElement | undefined,
   bilder: Keyframe[],
   dann?: () => void,
+  ueberblenden = false,
 ): Animation | undefined {
-  const ms = dauer("ui") || dauer("tap");
+  const ms = ueberblenden ? dauer("fade") : dauer("ui") || dauer("fade");
   if (!element?.animate || !ms) {
     dann?.();
     return undefined;
   }
-  const easing =
-    getComputedStyle(element).getPropertyValue("--kurve-ease-out").trim() ||
-    "ease-out";
+  const easing = ueberblenden
+    ? "linear"
+    : getComputedStyle(element).getPropertyValue("--kurve-ease-out").trim() ||
+      "ease-out";
   const animation = element.animate(bilder, {
     duration: ms,
     easing,
-    // Der gehende Bildschirm springt am Ende nicht zurück.
+    // Bis zum Ende steht der Bildschirm, wo die Animation ihn hinführt.
     fill: "forwards",
   });
   animation.onfinish = () => {
+    // R5: Erst setzt React die Endlage (der gehende Bildschirm ist danach
+    // ausgehängt), dann erst fällt die Animation weg. Sonst stünde er für einen
+    // Frame wieder voll im Bild.
+    if (dann) flushSync(dann);
     animation.cancel();
-    dann?.();
   };
   return animation;
 }
@@ -52,11 +61,14 @@ function bewege(
 const schieben = () => dauer("ui") > 0;
 
 interface Wechsel {
-  art: "hinein" | "zurueck";
-  /** Beim Zurück bleibt der alte Bildschirm, bis er draußen ist. */
+  /** `blende`: Tab-, Kapitel- und Ersatzwechsel, 150 ms Überblendung über dem alten. */
+  art: "hinein" | "zurueck" | "blende";
+  /** Beim Zurück und beim Ersetzen bleibt der alte Bildschirm, bis er draußen ist. */
   geht?: Schicht;
   /** Der Bildschirm, der beim Hinein verdeckt wird. */
   darunter: string;
+  /** Der Tab des Bildschirms darunter, wenn er nicht der aktive ist. */
+  darunterTab?: string;
 }
 
 interface Stand {
@@ -81,7 +93,7 @@ function wechselVon(
   }
   return vorher.some((s) => s.schluessel === neu.schluessel)
     ? { art: "zurueck", geht: alt, darunter: neu.schluessel }
-    : null;
+    : { art: "blende", geht: alt, darunter: alt.schluessel };
 }
 
 /**
@@ -114,8 +126,17 @@ export function BildschirmStapel<Id extends string>({
 
   let { wechsel } = stand;
   if (stand.aktiv !== aktiv || !gleich(stand.schichten, schichten)) {
+    const alt = stand.schichten.at(-1);
     wechsel =
-      stand.aktiv === aktiv ? wechselVon(stand.schichten, schichten) : null;
+      stand.aktiv === aktiv
+        ? wechselVon(stand.schichten, schichten)
+        : alt
+          ? {
+              art: "blende",
+              darunter: alt.schluessel,
+              darunterTab: stand.aktiv,
+            }
+          : null;
     if (wechsel?.geht && wechsel.geht.schluessel === gewischt) wechsel = null;
     setStand({ aktiv, schichten, wechsel });
     setGewischt(undefined);
@@ -133,7 +154,13 @@ export function BildschirmStapel<Id extends string>({
     const element = knoten.current.get(`${aktiv}/${oben.schluessel}`);
     const zweites = knoten.current.get(`${aktiv}/${wechsel.darunter}`);
     const laufende: (Animation | undefined)[] = [];
-    if (wechsel.art === "hinein") {
+    if (wechsel.art === "blende") {
+      // Der neue Bildschirm blendet über den alten, der bis zum Ende voll steht:
+      // nie ein Frame mit Papier oder Hintergrund dazwischen.
+      laufende.push(
+        bewege(element, [{ opacity: 0 }, { opacity: 1 }], fertig, true),
+      );
+    } else if (wechsel.art === "hinein") {
       laufende.push(
         bewege(
           element,
@@ -165,9 +192,12 @@ export function BildschirmStapel<Id extends string>({
         );
       }
     }
-    // Der Fokus folgt auf den neuen Bildschirm, zurück auf den Auslöser.
-    const merkt = fokus.current.get(`${aktiv}/${oben.schluessel}`);
-    (merkt?.isConnected ? merkt : element)?.focus({ preventScroll: true });
+    // Der Fokus folgt auf den neuen Bildschirm, zurück auf den Auslöser. Ein
+    // Tabwechsel lässt ihn auf dem Tab.
+    if (!wechsel.darunterTab) {
+      const merkt = fokus.current.get(`${aktiv}/${oben.schluessel}`);
+      (merkt?.isConnected ? merkt : element)?.focus({ preventScroll: true });
+    }
     return () => {
       for (const animation of laufende) animation?.cancel();
     };
@@ -226,11 +256,12 @@ export function BildschirmStapel<Id extends string>({
             tab === aktiv && schicht.schluessel === oben.schluessel;
           const istGehend = schicht === geht;
           const istDarunter =
-            tab === aktiv &&
-            (zug !== null
+            tab === aktiv && zug !== null
               ? schicht.schluessel === unten?.schluessel
-              : wechsel?.art === "hinein" &&
-                schicht.schluessel === wechsel.darunter);
+              : wechsel !== null &&
+                wechsel.art !== "zurueck" &&
+                tab === (wechsel.darunterTab ?? aktiv) &&
+                schicht.schluessel === wechsel.darunter;
           const transform =
             zug === null
               ? undefined
@@ -252,6 +283,7 @@ export function BildschirmStapel<Id extends string>({
               className={[
                 stile.schicht,
                 schicht.mitLeiste ? stile.mitLeiste : stile.deckt,
+                istOben && wechsel?.art === "blende" ? stile.ueber : "",
                 istOben || istGehend || istDarunter ? "" : stile.verdeckt,
               ].join(" ")}
               style={{ transform }}

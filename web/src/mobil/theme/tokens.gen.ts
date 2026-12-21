@@ -19,6 +19,7 @@ export type Farbe =
   | "coral-wash"
   | "gold"
   | "marker"
+  | "scrim"
   | "wire-1"
   | "wire-2"
   | "wire-3"
@@ -74,11 +75,12 @@ export type Groesse =
   | "focus-width"
   | "focus-offset";
 export type Deckkraft = "scrim" | "bar";
-export type Ebene = "page" | "bar" | "sheet" | "modal" | "toast";
+export type Ebene = "page" | "bar" | "bar-over" | "sheet" | "modal" | "toast";
 export type Kurve = "ease-out" | "ease-in-out";
 export type Dauer =
   | "tap"
   | "ui"
+  | "fade"
   | "sheet"
   | "row-stagger"
   | "row-stagger-long"
@@ -117,7 +119,8 @@ export type Beruehrung =
 export const dauerMs: Record<Dauer, number> = {
   tap: 120,
   ui: 220,
-  sheet: 380,
+  fade: 150,
+  sheet: 350,
   "row-stagger": 120,
   "row-stagger-long": 30,
   "row-stagger-max": 1500,

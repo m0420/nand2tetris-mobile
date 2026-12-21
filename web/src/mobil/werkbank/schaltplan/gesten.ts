@@ -211,6 +211,8 @@ export type Geste =
       start: Punkt;
       ziel: Ziel;
       zuvor?: number;
+      /** Lange gedrückt: Loslassen öffnet das Menü, Ziehen zieht trotzdem. */
+      lang?: true;
     }
   | { art: "draht"; finger: number; von: string; bild: Punkt }
   | {
@@ -238,6 +240,7 @@ export type Wirkung =
   | { art: "doppeltipp"; bild: Punkt }
   | { art: "draht-los"; von: string; bild: Punkt }
   | { art: "teil-los"; id: string; ecke: Punkt }
+  | { art: "menue"; id: string }
   | { art: "schwenk"; dx: number; dy: number }
   | {
       art: "zwei";
@@ -262,9 +265,11 @@ export function geste(
   zoom: number,
 ): [Geste, Wirkung?] {
   if (e.art === "lang") {
-    return zustand.art === "gedrueckt"
-      ? [{ art: "verbraucht", finger: zustand.finger }]
-      : [zustand];
+    if (zustand.art !== "gedrueckt") return [zustand];
+    // Ein Baustein bleibt greifbar: Halten und dann Ziehen zieht ihn.
+    return zustand.ziel.art === "teil"
+      ? [{ ...zustand, lang: true }]
+      : [{ art: "verbraucht", finger: zustand.finger }];
   }
   if (e.art === "ab") {
     if (zustand.art === "ruhe") {
@@ -360,6 +365,9 @@ export function geste(
 
   switch (zustand.art) {
     case "gedrueckt": {
+      if (zustand.lang && zustand.ziel.art === "teil") {
+        return [RUHE, { art: "menue", id: zustand.ziel.id }];
+      }
       if (zustand.ziel.art === "leer") {
         const doppelt =
           zustand.zuvor !== undefined &&

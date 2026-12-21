@@ -83,3 +83,46 @@ function tausche(
   }
   return 0;
 }
+
+/**
+ * Färbt wie `dsatur`, behält aber die Farben von vorher (`alt`). Kreuzen sich
+ * zwei gleich gefärbte Netze, gibt das neu geführte seine ab, nicht eines aus
+ * `vorrang`. Wer danach ohne Farbe kreuzt, bekommt die kleinste freie.
+ */
+export function behalte(
+  anzahl: number,
+  kanten: readonly (readonly [number, number])[],
+  farben: number,
+  alt: ReadonlyMap<number, number>,
+  vorrang: ReadonlySet<number>,
+): (number | null)[] {
+  const nachbarn = Array.from({ length: anzahl }, () => new Set<number>());
+  for (const [a, b] of kanten) {
+    nachbarn[a].add(b);
+    nachbarn[b].add(a);
+  }
+  const ergebnis = nachbarn.map((n, i) =>
+    n.size > 0 ? (alt.get(i) ?? null) : null,
+  );
+  for (const [a, b] of kanten) {
+    if (ergebnis[a] === null || ergebnis[a] !== ergebnis[b]) continue;
+    const weicht =
+      vorrang.has(a) === vorrang.has(b)
+        ? Math.max(a, b)
+        : vorrang.has(a)
+          ? b
+          : a;
+    ergebnis[weicht] = null;
+  }
+  nachbarn.forEach((n, i) => {
+    if (n.size === 0 || ergebnis[i] !== null) return;
+    const vergeben = new Set([...n].map((m) => ergebnis[m]));
+    for (let farbe = 1; farbe <= farben; farbe++) {
+      if (!vergeben.has(farbe)) {
+        ergebnis[i] = farbe;
+        return;
+      }
+    }
+  });
+  return ergebnis;
+}

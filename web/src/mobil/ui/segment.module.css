@@ -73,7 +73,6 @@
   text-align: center;
   overflow-wrap: anywhere;
   hyphens: auto;
-  transition: background-color var(--dauer-ui);
 
   .option[aria-pressed="true"] & {
     background: var(--farbe-sheet);

@@ -167,7 +167,8 @@ $dialog-left: "max(var(--spacing), env(safe-area-inset-left))";
     min-height: 0;
     display: flex;
     flex-direction: column;
-    background-color: var(--background-color);
+    // Papier statt Pico-Weiß: der Wechsel in ein altes Werkzeug blendet nicht (R1).
+    background-color: var(--farbe-paper);
     color: var(--color);
     font-family: var(--font-family);
     font-size: 1rem;

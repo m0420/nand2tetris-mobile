@@ -1,6 +1,5 @@
 // Eine alte Werkzeugseite mit allem, was sie braucht: Pico, React Router, die
 // Laufleiste und die Statuszeile. Sie steht in der Hülle WerkzeugBildschirm.
-import { Trans } from "@lingui/react/macro";
 import { Suspense, useContext, useEffect, useState } from "react";
 import { MemoryRouter, useLocation, useNavigate } from "react-router-dom";
 import { ErrorBoundary, RenderError } from "../ErrorBoundary";
@@ -56,11 +55,8 @@ export default function AltesWerkzeug({
           <div className="seite flex flex-1">
             <ErrorBoundary fallback={RenderError}>
               <Suspense
-                fallback={
-                  <div>
-                    <Trans>Loading...</Trans>
-                  </div>
-                }
+                // R7: Wartebild ist deckendes Papier, nie roher Text.
+                fallback={<div className="papierschirm" aria-busy="true" />}
               >
                 {url?.target}
               </Suspense>

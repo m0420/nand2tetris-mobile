@@ -5,6 +5,10 @@
   min-height: 0;
   /* Bei sehr großer Schrift rollen Hinweis und Leiste aus dem Weg. */
   overflow-y: auto;
+  /* Halten und Ziehen wählt nirgends Text aus, auch nicht in Hinweis und Leiste. */
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
 }
 
 .flaeche {
@@ -40,12 +44,13 @@
   fill: var(--farbe-rule);
 }
 
-/* Die Verzögerung je Stufe setzt die Komponente; die Dauer bleibt 0. */
+/* Die Verzögerung je Stufe setzt die Komponente. Ein Wechsel blendet in
+   `--dauer-tap` über (120 ms, auch bei reduzierter Bewegung): Er färbt nur um. */
 .draht,
 .abzweig,
 .ausgang {
   transition-property: stroke, stroke-width, opacity, fill;
-  transition-duration: 0s;
+  transition-duration: var(--dauer-tap);
 }
 
 .draht {
@@ -140,7 +145,10 @@
   stroke: var(--farbe-ink);
   stroke-width: var(--strich-signal-0);
 
-  &:focus-visible {
+  /* Gewählt, oder eben hinzugefügt und kurz hervorgehoben. */
+  &:focus-visible,
+  &[data-gewaehlt],
+  [data-neu] > & {
     stroke: var(--farbe-blue);
     stroke-width: var(--strich-current);
   }
@@ -239,12 +247,21 @@
   pointer-events: none;
 }
 
-.geist {
-  fill: none;
-  stroke: var(--farbe-blue);
-  stroke-width: var(--strich-current);
-  stroke-dasharray: 6 4;
-  pointer-events: none;
+/* Ein gezogener Baustein hebt sich ab wie ein App-Symbol; beim Loslassen
+   setzt er sich weich. */
+.baustein {
+  transform-box: fill-box;
+  transform-origin: center;
+  transition: transform var(--dauer-tap) ease-out;
+
+  &[data-gehoben] {
+    transform: scale(1.03);
+  }
+}
+
+.schatten {
+  flood-color: var(--farbe-ink);
+  flood-opacity: 0.25;
 }
 
 .glas {

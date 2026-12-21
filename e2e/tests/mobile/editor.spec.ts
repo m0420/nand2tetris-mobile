@@ -99,3 +99,145 @@ test("Hervorhebung der Fehlerzeile", async ({ page }) => {
   await expect(hdl(page).locator(".cm-errorLine")).toContainText("Nand(;");
   await expect(hdl(page).locator(".cm-margin-note")).toBeVisible();
 });
+
+/** Die Höhen aller Zeilen des Editors, ohne die Zeile mit dem Cursor. */
+const zeilenHoehen = (page: Page) =>
+  hdl(page)
+    .locator(".cm-line")
+    .evaluateAll((zeilen) =>
+      zeilen.map((zeile) => Math.round(zeile.getBoundingClientRect().height)),
+    );
+
+test("Editor ruhig: beim Tippen kein Fehlerblock und keine Verschiebung", async ({
+  page,
+}) => {
+  await openNot(page);
+  // Die iOS-Tastatur darf Namen nicht korrigieren, groß schreiben oder unterstreichen.
+  const feld = page.getByTestId("editor-hdl");
+  await expect(feld).toHaveAttribute("autocorrect", "off");
+  await expect(feld).toHaveAttribute("autocapitalize", "off");
+  await expect(feld).toHaveAttribute("spellcheck", "false");
+  // Zählt jede Randnotiz, die je ins Dokument kam, auch eine für einen Frame.
+  await page.evaluate(() => {
+    const fenster = window as unknown as { notizen: number };
+    fenster.notizen = 0;
+    new MutationObserver((aenderungen) => {
+      for (const aenderung of aenderungen) {
+        for (const knoten of aenderung.addedNodes) {
+          if (
+            knoten instanceof Element &&
+            (knoten.matches(".cm-margin-note") ||
+              knoten.querySelector(".cm-margin-note"))
+          ) {
+            fenster.notizen++;
+          }
+        }
+      }
+    }).observe(document.body, { childList: true, subtree: true });
+  });
+  const notizen = () =>
+    page.evaluate(() => (window as unknown as { notizen: number }).notizen);
+  const vorher = await zeilenHoehen(page);
+
+  // Zeichenweise, mit einer Pause mitten im halben Satz: Der Text wird dabei
+  // übersetzt, und der Fehler bleibt leise.
+  const code = "Nand(a=in, b=in, out=out);";
+  const pause = code.indexOf("b=in") + 2;
+  for (const [i, zeichen] of [...code].entries()) {
+    if (KEYS[zeichen]) await key(page, KEYS[zeichen]).tap();
+    else await page.keyboard.type(zeichen);
+    if (i === pause) {
+      await page.waitForTimeout(800);
+      expect(await notizen()).toBe(0);
+    }
+    const jetzt = await zeilenHoehen(page);
+    // Alle Zeilen vor der getippten behalten ihre Höhe.
+    expect(jetzt.slice(0, vorher.length - 2)).toEqual(
+      vorher.slice(0, vorher.length - 2),
+    );
+  }
+  expect(await notizen()).toBe(0);
+  await expect(hdl(page)).toContainText("Nand(a=in, b=in, out=out);");
+
+  await key(page, "Test").tap();
+  await expect(page.getByRole("status")).toHaveText("All 2 rows match ✓");
+});
+
+const liste = (page: Page) => page.locator(".cm-tooltip-autocomplete");
+const eintrag = (page: Page, name: string) =>
+  liste(page).locator("li").filter({ hasText: new RegExp(`^${name}`) });
+
+test("Editor Vervollständigung: Na tippen und Nand antippen", async ({
+  page,
+}) => {
+  await openNot(page);
+
+  await page.keyboard.type("Na");
+  await expect(eintrag(page, "Nand")).toBeVisible();
+  // Nur erlaubte Chips, nur solche, die mit dem Getippten beginnen.
+  await expect(eintrag(page, "Not")).toHaveCount(0);
+  await expect(eintrag(page, "Nand")).toContainText("a, b, out");
+  const box = await eintrag(page, "Nand").boundingBox();
+  expect(box?.height).toBeGreaterThanOrEqual(44);
+  // Die Liste sitzt über der Tastaturzeile.
+  const zeile = await row(page).boundingBox();
+  expect((box?.y ?? 0) + (box?.height ?? 0)).toBeLessThanOrEqual(
+    zeile?.y ?? 0,
+  );
+
+  await eintrag(page, "Nand").tap();
+  await expect(hdl(page)).toContainText("Nand(a= , b= , out= );");
+  await expect(liste(page)).toHaveCount(0);
+  // Der Cursor wartet hinter `a=`; weiter geht es mit dem nächsten Anschluss.
+  await page.keyboard.type("in");
+  await expect(hdl(page)).toContainText("Nand(a= in, b= , out= );");
+  await key(page, "Next pin").tap();
+  await page.keyboard.type("in");
+  await expect(hdl(page)).toContainText("Nand(a= in, b= in, out= );");
+});
+
+test("Editor Vervollständigung: rechts vom = nur eigene Namen", async ({
+  page,
+}) => {
+  await openNot(page);
+
+  await page.keyboard.type("Nand(");
+  await expect(eintrag(page, "a")).toBeVisible();
+  await expect(liste(page).locator("li")).toHaveText([/^a/, /^b/, /^out/]);
+
+  await eintrag(page, "a").tap();
+  await expect(hdl(page)).toContainText("Nand(a=");
+  // Rechts stehen nur die eigenen Pins und die Konstanten, kein Chip.
+  await expect(liste(page).locator("li")).toHaveText([
+    "in",
+    "out",
+    "true",
+    "false",
+  ]);
+});
+
+test("Editor Kopfkommentar: Karte klappt per Tipp auf und zu", async ({
+  page,
+}) => {
+  await page.goto("bauen/platine/01/werkbank/Xor");
+  const karte = page.locator(".cm-header-comment");
+  const zeile = (text: string) =>
+    hdl(page).locator(".cm-line").filter({ hasText: text });
+
+  await expect(karte).toHaveCount(1);
+  const box = await karte.boundingBox();
+  expect(box?.height).toBeGreaterThanOrEqual(44);
+  await expect(karte).toContainText("▸");
+  await expect(karte).toHaveAttribute("aria-expanded", "false");
+  await expect(zeile("File name")).toHaveCount(0);
+
+  await karte.tap();
+  await expect(zeile("File name")).toHaveCount(1);
+  await expect(karte).toContainText("▾");
+  await expect(karte).toHaveAttribute("aria-expanded", "true");
+  expect((await karte.boundingBox())?.height).toBeGreaterThanOrEqual(44);
+
+  await karte.tap();
+  await expect(zeile("File name")).toHaveCount(0);
+  await expect(karte).toContainText("▸");
+});

@@ -10,20 +10,23 @@
     bottom: var(--tastatur-unten);
   }
 
+  /* Der Kasten hält alle vier Ränder der Safe Area ein, auch oben (R2, theme.md). */
   &[data-art="modal"] {
     justify-content: center;
-    padding: var(--abstand-4)
-      calc(env(safe-area-inset-right) + var(--abstand-4)) var(--abstand-4)
+    padding: calc(env(safe-area-inset-top) + var(--abstand-4))
+      calc(env(safe-area-inset-right) + var(--abstand-4))
+      calc(env(safe-area-inset-bottom) + var(--abstand-4))
       calc(env(safe-area-inset-left) + var(--abstand-4));
   }
 }
 
+/* Dunkelt ab, statt die Seite mit Papier auszuwaschen (R2, theme.md). */
 .abdeckung {
   position: absolute;
   inset: 0;
-  background: var(--farbe-paper);
+  background: var(--farbe-scrim);
   opacity: var(--deckkraft-scrim);
-  animation: einblenden var(--dauer-ui) var(--kurve-ease-out);
+  animation: einblenden var(--dauer-fade) linear;
 }
 
 .flaeche {
@@ -47,13 +50,24 @@
       env(safe-area-inset-left);
     border-radius: var(--radius-sheet) var(--radius-sheet) 0 0;
     box-shadow: var(--schatten-sheet);
-    animation: aufsteigen var(--dauer-sheet) var(--kurve-ease-out);
+    /* Gleiten (entfällt bei reduzierter Bewegung) und Überblenden (bleibt). */
+    animation:
+      aufsteigen var(--dauer-sheet) var(--kurve-ease-out),
+      einblenden var(--dauer-fade) linear;
   }
 
   .ebene[data-art="modal"] & {
     border-radius: var(--radius-card);
     box-shadow: var(--schatten-float);
-    animation: einblenden var(--dauer-ui) var(--kurve-ease-out);
+    animation: einblenden var(--dauer-fade) linear;
+    max-height: calc(
+      100dvh -
+      env(safe-area-inset-top) -
+      env(safe-area-inset-bottom) -
+      var(--abstand-4) *
+      2 -
+      var(--tastatur-unten)
+    );
   }
 
   & :focus-visible {
@@ -167,7 +181,9 @@
 .toast {
   position: fixed;
   z-index: var(--ebene-toast);
-  inset: calc(env(safe-area-inset-top) + var(--abstand-2)) var(--abstand-4) auto;
+  inset: calc(env(safe-area-inset-top) + var(--abstand-2))
+    calc(env(safe-area-inset-right) + var(--abstand-4)) auto
+    calc(env(safe-area-inset-left) + var(--abstand-4));
   display: flex;
   justify-content: center;
   pointer-events: none;

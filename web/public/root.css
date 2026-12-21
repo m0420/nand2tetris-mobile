@@ -1,6 +1,28 @@
 /* Die Reihenfolge der Ebenen. Pico steht in pico_ebene.css und gilt nur für die alten
    Oberflächen (src/shell/pico_blatt.ts). */
 @layer grund, pico;
+
+/* R1 (docs/design/theme.md): Papier und color-scheme gelten vor dem Bundle und vor
+   jedem Theme-Skript; die Werte sind die von paper in docs/design/tokens.json
+   (start_farben.test.ts). Nicht in einer Ebene, damit Pico sie nie überstimmt. */
+html {
+  background: #F8F4EA;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  html {
+    background: #14161C;
+    color-scheme: dark;
+  }
+}
+html[data-theme="light"] {
+  background: #F8F4EA;
+  color-scheme: light;
+}
+html[data-theme="dark"] {
+  background: #14161C;
+  color-scheme: dark;
+}
 @font-face {
   font-family: "JetBrains Mono";
   font-style: normal;

@@ -15,5 +15,12 @@ private final class BridgeViewController: CAPBridgeViewController {
     // behind the status bar.
     override func capacitorDidLoad() {
         webView?.scrollView.topEdgeEffect.isHidden = true
+        // Papier in Hell und Dunkel (Assets.xcassets/Papier.colorset), solange die
+        // Seite lädt. Die Capacitor-Konfiguration kennt nur den hellen Wert.
+        if let papier = UIColor(named: "Papier") {
+            view.backgroundColor = papier
+            webView?.backgroundColor = papier
+            webView?.scrollView.backgroundColor = papier
+        }
     }
 }

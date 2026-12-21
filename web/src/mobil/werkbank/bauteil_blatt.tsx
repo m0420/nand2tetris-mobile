@@ -1,10 +1,16 @@
 // Das Bauteil-Blatt (kapitel-1.md 2.3). Lernschutz: die erlaubten Chips in
-// Kursreihenfolge, nie nach Passung sortiert, mit leeren Anschlüssen.
+// Kursreihenfolge, nie nach Passung sortiert, mit leeren Anschlüssen. Jeder Chip
+// zeigt seine Pins: die Eingänge links, die Ausgänge rechts.
 import { t } from "@lingui/core/macro";
 import type { ProgressData } from "@nand2tetris/components/stores/progress.store.js";
 import { Fragment, useEffect, useState } from "react";
 import { HdlSignatures } from "../../languages/hdl";
-import { partGroup, partSignature } from "../../shell/part_picker";
+import {
+  type PartPins,
+  partGroup,
+  partPins,
+  pinsOfSignature,
+} from "../../shell/part_picker";
 import { Blatt } from "../ebenen/blatt";
 import { Eingabe } from "../ui/eingabe";
 import { Liste, Zeile } from "../ui/liste";
@@ -33,16 +39,18 @@ export function BauteilBlatt({
   const [suche, setSuche] = useState("");
   // Vorab geladen: Eingesetzt wird noch im Tipp, sonst öffnet iOS die Tastatur
   // nicht wieder.
-  const [signaturen, setSignaturen] = useState<Record<string, string>>({});
+  const [schnittstellen, setSchnittstellen] = useState<
+    Record<string, PartPins>
+  >({});
 
   useEffect(() => {
     if (!offen) return;
     setSuche("");
     let aktuell = true;
     Promise.all(
-      teile.map(async (name) => [name, await partSignature(name)]),
+      teile.map(async (name) => [name, await partPins(name)] as const),
     ).then((eintraege) => {
-      if (aktuell) setSignaturen(Object.fromEntries(eintraege));
+      if (aktuell) setSchnittstellen(Object.fromEntries(eintraege));
     });
     return () => {
       aktuell = false;
@@ -99,20 +107,28 @@ export function BauteilBlatt({
           </Text>
           <Liste>
             {namen.map((name) => {
-              // Bis partSignature antwortet, steht die feste Signatur da: So
+              // Bis partPins antwortet, steht die feste Signatur da: So
               // springt das Blatt beim Öffnen nicht.
-              const signatur = signaturen[name] ?? HdlSignatures[name];
+              const { signature, inputs, outputs } = schnittstellen[name] ?? {
+                signature: HdlSignatures[name],
+                inputs: pinsOfSignature(HdlSignatures[name]),
+                outputs: [],
+              };
               return (
                 <Zeile
                   key={name}
                   titel={name}
-                  unter={signatur}
+                  unter={
+                    outputs.length > 0
+                      ? `${inputs.join(", ")} → ${outputs.join(", ")}`
+                      : inputs.join(", ")
+                  }
                   ende={
                     gruen(name) ? (
                       <Symbol name="check" label={t`Test passed`} />
                     ) : undefined
                   }
-                  onDruck={() => onWahl(signatur)}
+                  onDruck={() => onWahl(signature)}
                 />
               );
             })}

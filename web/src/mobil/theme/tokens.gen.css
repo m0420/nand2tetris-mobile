@@ -20,6 +20,7 @@
   --farbe-coral-wash: #FBE7E1;
   --farbe-gold: #8A5A00;
   --farbe-marker: #FFE27A;
+  --farbe-scrim: #1C2333;
   --farbe-wire-1: #955FE2;
   --farbe-wire-2: #079587;
   --farbe-wire-3: #730B4C;
@@ -48,6 +49,7 @@
   --farbe-coral-wash: #3A1D18;
   --farbe-gold: #E8B54A;
   --farbe-marker: #544413;
+  --farbe-scrim: #000000;
   --farbe-wire-1: #8054C8;
   --farbe-wire-2: #25EDF8;
   --farbe-wire-3: #F26F98;
@@ -168,10 +170,11 @@
   --groesse-symbol-tab: 26px;
   --groesse-focus-width: 3px;
   --groesse-focus-offset: 2px;
-  --deckkraft-scrim: 0.92;
+  --deckkraft-scrim: 0.25;
   --deckkraft-bar: 0.88;
   --ebene-page: 0;
   --ebene-bar: 10;
+  --ebene-bar-over: 11;
   --ebene-sheet: 20;
   --ebene-modal: 30;
   --ebene-toast: 40;
@@ -179,7 +182,8 @@
   --kurve-ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
   --dauer-tap: 120ms;
   --dauer-ui: 220ms;
-  --dauer-sheet: 380ms;
+  --dauer-fade: 150ms;
+  --dauer-sheet: 350ms;
   --dauer-row-stagger: 120ms;
   --dauer-row-stagger-long: 30ms;
   --dauer-row-stagger-max: 1500ms;

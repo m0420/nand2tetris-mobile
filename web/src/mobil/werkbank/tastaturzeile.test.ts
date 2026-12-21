@@ -152,18 +152,16 @@ describe("Bauteil-Blatt", () => {
       onWahl,
       onSchliessen: vi.fn(),
     });
-  // Eine Zeile liest sich als Name und Signatur, etwa „NotNot(in= …“.
-  const liste = () =>
-    screen.getAllByRole("listitem").map(({ textContent: text }) => {
-      const klammer = text?.indexOf("(") ?? -1;
-      return klammer < 0 ? text : text?.slice(0, klammer / 2);
-    });
+  // Der Titel einer Zeile ist der erste Text neben dem Pfeil, nicht ihre Pins.
+  const titelVon = (zeile: Element) =>
+    zeile.querySelector('[class*="mitte"] > :first-child')?.textContent;
+  const liste = () => screen.getAllByRole("listitem").map(titelVon);
 
   it("Reihenfolge: die Liste ist die von allowedParts", async () => {
     const teile = allowedParts("01", "Xor");
     render(blatt(teile), { wrapper });
 
-    await screen.findByText("Nand(a= , b= , out= );");
+    await screen.findAllByText("a, b → out");
 
     expect(liste()).toEqual(teile);
     expect(liste()).not.toEqual([...teile].sort());
@@ -172,7 +170,7 @@ describe("Bauteil-Blatt", () => {
   it("Reihenfolge: die Suche filtert, ohne umzusortieren", async () => {
     const teile = allowedParts("01", "Xor");
     render(blatt(teile), { wrapper });
-    await screen.findByText("Nand(a= , b= , out= );");
+    await screen.findAllByText("a, b → out");
 
     fireEvent.change(screen.getByRole("textbox", { name: "Search parts" }), {
       target: { value: "mux" },
@@ -185,18 +183,32 @@ describe("Bauteil-Blatt", () => {
 
   it("Reihenfolge: Überschriften nennen die Herkunft, ohne umzusortieren", async () => {
     render(blatt([...allowedParts("01", "Xor"), "Mine"]), { wrapper });
-    await screen.findByText("Nand(a= , b= , out= );");
+    await screen.findAllByText("a, b → out");
 
     expect(
       screen.getAllByRole("heading", { level: 3 }).map((h) => h.textContent),
     ).toEqual(["Built in", "Chapter 1", "Your own"]);
   });
 
+  it("zeigt je Chip die Eingänge links und die Ausgänge rechts", async () => {
+    render(blatt(["Nand", "ALU"]), { wrapper });
+
+    await screen.findAllByText("a, b → out");
+    expect(
+      screen.getByText("x, y, zx, nx, zy, ny, f, no → out, zr, ng"),
+    ).toBeTruthy();
+    expect(screen.getAllByText("a, b → out")).toHaveLength(1);
+  });
+
   it("setzt die Signatur mit leeren Anschlüssen ein", async () => {
     const onWahl = vi.fn();
     render(blatt(allowedParts("01", "Xor"), onWahl), { wrapper });
 
-    fireEvent.click(await screen.findByText("Not(in= , out= );"));
+    await screen.findAllByText("in → out");
+    const not = screen
+      .getAllByRole("listitem")
+      .find((zeile) => titelVon(zeile) === "Not");
+    fireEvent.click(not?.querySelector("button") as HTMLElement);
 
     expect(onWahl).toHaveBeenCalledWith("Not(in= , out= );");
   });

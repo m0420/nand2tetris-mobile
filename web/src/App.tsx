@@ -1,6 +1,5 @@
 import { i18n } from "@lingui/core";
 import { I18nProvider } from "@lingui/react";
-import { Trans } from "@lingui/react/macro";
 import { SheetContext } from "@nand2tetris/components/sheet.js";
 import {
   BaseContext,
@@ -8,13 +7,21 @@ import {
 } from "@nand2tetris/components/stores/base.context.js";
 import type { MirrorFileSystemAdapter } from "@nand2tetris/components/stores/mirror.js";
 import { progressStore } from "@nand2tetris/components/stores/progress.store.js";
-import { lazy, Suspense, useEffect, useRef, useState } from "react";
+import {
+  lazy,
+  Suspense,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from "react";
 import { AppContext, useAppContext } from "./App.context";
 import { messages } from "./locales";
 import { EbenenWurzel } from "./mobil/ebenen/ebenen_wurzel";
 import { Geruest } from "./mobil/nav/geruest";
 import { anwenden, startTheme } from "./mobil/theme/theme";
 import "./mobil/theme/tokens.gen.css";
+import { nachDemStart } from "./mobil/nav/vorladen";
 import { PageContextProvider } from "./Page.context";
 import { Celebration } from "./shell/celebration";
 import { FilePicker } from "./shell/file_select";
@@ -35,8 +42,15 @@ const Katalog =
     ? lazy(() => import("./mobil/katalog/seite"))
     : null;
 
-// Erst beim ersten Werkzeug geladen, samt React Router.
-const AltesWerkzeug = lazy(() => import("./shell/altes_werkzeug"));
+// Erst nach dem Start geladen, samt React Router, und vorgeladen, sobald die App
+// still steht: Der Weg in ein Werkzeug wartet dann nicht (R7, theme.md).
+const ladeAltesWerkzeug = () => import("./shell/altes_werkzeug");
+const AltesWerkzeug = lazy(ladeAltesWerkzeug);
+
+/** Deckender Bildschirm in Papierfarbe: Fallback und Start, nie leer und nie Text (R7). */
+function PapierSchirm() {
+  return <div className="papierschirm" aria-busy="true" />;
+}
 
 type STATE = "none" | "initializing" | "initialized";
 
@@ -46,7 +60,7 @@ function App(props: { mirror?: MirrorFileSystemAdapter }) {
     window.location.pathname === `${import.meta.env.BASE_URL}katalog`
   ) {
     return (
-      <Suspense fallback={null}>
+      <Suspense fallback={<PapierSchirm />}>
         <Katalog />
       </Suspense>
     );
@@ -84,6 +98,11 @@ function Anwendung({ mirror }: { mirror?: MirrorFileSystemAdapter }) {
     });
   }, [fs, state]);
 
+  useEffect(() => {
+    if (!initialized) return;
+    return nachDemStart(() => void ladeAltesWerkzeug());
+  }, [initialized]);
+
   // Die gemerkte Sprache gilt vor der des Geräts; ohne Merker ist es Englisch.
   useEffect(() => {
     fs.readFile("/locale")
@@ -95,8 +114,9 @@ function Anwendung({ mirror }: { mirror?: MirrorFileSystemAdapter }) {
   }, [fs]);
 
   // theme.ts ist der einzige Schreiber von data-theme, data-kontrast und data-bewegung.
-  useEffect(() => startTheme(), []);
-  useEffect(
+  // Vor dem ersten Bild: index.html setzt data-theme schon vorher, der Rest folgt hier.
+  useLayoutEffect(() => startTheme(), []);
+  useLayoutEffect(
     () => anwenden(document.documentElement, appContext.theme),
     [appContext.theme],
   );
@@ -110,7 +130,7 @@ function Anwendung({ mirror }: { mirror?: MirrorFileSystemAdapter }) {
               <FilePicker />
               <Geruest
                 werkzeug={(id, sichtbar, oeffne) => (
-                  <Suspense fallback={null}>
+                  <Suspense fallback={<PapierSchirm />}>
                     <AltesWerkzeug
                       id={id}
                       sichtbar={sichtbar}
@@ -123,9 +143,7 @@ function Anwendung({ mirror }: { mirror?: MirrorFileSystemAdapter }) {
               <Celebration />
             </PageContextProvider>
           ) : (
-            <div>
-              <Trans>Initializing...</Trans>
-            </div>
+            <PapierSchirm />
           )}
         </AppContext.Provider>
       </BaseContext.Provider>

@@ -45,21 +45,22 @@ import {
   startOrt,
 } from "./rueckkehr";
 import { spiegle, urlAus } from "./url";
+import { nachDemStart } from "./vorladen";
 import { WerkbankLaedt } from "./werkbank_laedt";
 import { WerkzeugBildschirm } from "./werkzeug_bildschirm";
 
 // Erst beim Öffnen geladen: Der Start braucht weder Editor noch Testlauf, und
 // das Einstiegsbündel hat ein Budget (qualitaet.md 8, L2).
-const Werkbank = lazy(() =>
-  import("../werkbank/werkbank").then((m) => ({ default: m.Werkbank })),
-);
+const ladeWerkbank = () =>
+  import("../werkbank/werkbank").then((m) => ({ default: m.Werkbank }));
+const Werkbank = lazy(ladeWerkbank);
 
 // Auch die Dateiliste zieht die eingebauten Chips nach sich.
-const Dateiliste = lazy(() =>
+const ladeDateiliste = () =>
   import("../werkbank/frei/dateiliste").then((m) => ({
     default: m.Dateiliste,
-  })),
-);
+  }));
+const Dateiliste = lazy(ladeDateiliste);
 
 type FileSystem = ContextType<typeof BaseContext>["fs"];
 
@@ -133,6 +134,15 @@ export function Geruest({
   const [zustand, sende] = useReducer(navReducer, fs, anfang);
 
   useEffect(() => starteSchrift(), []);
+  // Beide sind geladen, bevor jemand hineingeht (R7, docs/design/theme.md).
+  useEffect(
+    () =>
+      nachDemStart(() => {
+        void ladeWerkbank();
+        void ladeDateiliste();
+      }),
+    [],
+  );
 
   // Die URL spiegelt den Ort. Gemerkt wird er bei jedem Wechsel und beim
   // Verlassen; nach dem Zurückholen gilt dieselbe Frist wie beim Start.

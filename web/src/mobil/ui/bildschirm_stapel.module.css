@@ -34,6 +34,11 @@
   z-index: var(--ebene-bar);
 }
 
+/* Beim Überblenden liegt der neue Bildschirm über dem alten, gleich wo sie stehen. */
+.ueber {
+  z-index: var(--ebene-bar-over);
+}
+
 .leiste {
   grid-area: 2 / 1 / 3 / 2;
 }

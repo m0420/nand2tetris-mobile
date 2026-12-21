@@ -45,6 +45,7 @@ import { Bauteile, bauteileVon, stelleImText } from "./bauteile";
 import { befundVon } from "./befund";
 import type { Reiter } from "./blatt";
 import { layoutPfad, vorgabeFormat } from "./eingaenge";
+import { RUHE_MS, RuhigeUebersetzung } from "./fehler_ruhe";
 import { stelle as fehlerStelle } from "./fehlertexte";
 import { Ersetzen } from "./frei/ersetzen";
 import { schreibeEin } from "./frei/importieren";
@@ -123,6 +124,9 @@ function HdlWerkbank({
   const [vergleich, setVergleich] = useState("");
   // Übersetzen läuft nacheinander; der Wert sagt, ob es gelang.
   const uebersetzt = useRef(Promise.resolve(true));
+  // Der Text ändert sich bei jedem Tastendruck, übersetzt wird erst nach Ruhe.
+  // Solange es wartet, gehört ein Fehler im Store zu einem älteren Text.
+  const [wartet, setWartet] = useState(false);
 
   const [ansicht, setAnsicht] = useBildschirmZustand<Ansicht>(
     `werkbank/${chip}/ansicht`,
@@ -268,11 +272,44 @@ function HdlWerkbank({
 
   const roh = state.controls.error;
   const fehler = useMemo(
-    () => roh && { ...roh, span: fehlerStelle(roh, state.files.hdl) },
-    [roh, state.files.hdl],
+    () =>
+      !wartet && roh
+        ? { ...roh, span: fehlerStelle(roh, state.files.hdl) }
+        : undefined,
+    [wartet, roh, state.files.hdl],
+  );
+  const aktuell = useRef({ actions, ordner, chip });
+  aktuell.current = { actions, ordner, chip };
+  const [uebersetzung] = useState(
+    () =>
+      new RuhigeUebersetzung<boolean>(
+        (text) => {
+          uebersetzt.current = uebersetzt.current
+            .catch(() => false)
+            .then(() =>
+              aktuell.current.actions.compileChip(
+                text,
+                aktuell.current.ordner,
+                aktuell.current.chip,
+              ),
+            );
+          return uebersetzt.current;
+        },
+        (stand) => setWartet(stand.art === "wartet"),
+      ),
+  );
+  // Eine andere Datei: Was für die alte wartet, gilt nicht mehr.
+  useEffect(
+    () => () => {
+      uebersetzung.verwirf();
+      setWartet(false);
+    },
+    [uebersetzung, pfad],
   );
   const test = useTestlauf({
     rechne: async (zwischen) => {
+      // Ein Test braucht den Chip zum Text, der jetzt gilt.
+      uebersetzung.spuele();
       if (!(await uebersetzt.current)) throw new Error(t`Syntax error`);
       const tst = await fs.readFile(`${ordner}/${testName}.tst`).catch(() => {
         throw new Error(t`This *chip* has no test.`);
@@ -335,9 +372,9 @@ function HdlWerkbank({
     if (lauf.art !== "bereit") test.verwerfen();
     setMarkierteStelle(undefined);
     void actions.saveChip(hdl);
-    uebersetzt.current = uebersetzt.current
-      .catch(() => false)
-      .then(() => actions.compileChip(hdl, ordner, chip));
+    // Wer tippt, bekommt Ruhe; was nicht aus der Tastatur kommt (Schaltplan,
+    // Zurücksetzen), gilt sofort.
+    uebersetzung.plane(hdl, tastatur ? RUHE_MS : 0);
   };
 
   // Der Stand beim Aufruf; der Store gibt ihn sofort heraus.
@@ -691,7 +728,10 @@ function HdlWerkbank({
           // Ein Ergebnis gilt nur für den Chip, der es gerechnet hat.
           test.verwerfen();
           // Der Test wartet auf den Chip, der jetzt gezeigt wird.
-          uebersetzt.current = actions.toggleBuiltin();
+          uebersetzung.spuele();
+          uebersetzt.current = uebersetzt.current
+            .catch(() => false)
+            .then(() => actions.toggleBuiltin());
         }}
         onZuruecksetzen={() => void zuruecksetzen()}
         onTeilen={() => void teile()}

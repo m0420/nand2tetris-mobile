@@ -26,6 +26,20 @@ describe("CodeMirror languages", () => {
     );
   });
 
+  it("does not mark the last character of a line still being typed", () => {
+    expect(highlight("hdl", "Nand(a=b); /")).toEqual([
+      ["Nand", "typeName"],
+      ["=", "operator"],
+    ]);
+    expect(highlight("hdl", 'Nand(a=b); "')).toEqual([
+      ["Nand", "typeName"],
+      ["=", "operator"],
+    ]);
+    // What can never be valid stays marked.
+    expect(highlight("hdl", "Nand(a=b); /x")).toContainEqual(["/", "invalid"]);
+    expect(highlight("hdl", "Nand(a=b); ?")).toContainEqual(["?", "invalid"]);
+  });
+
   it("colors TST", () => {
     expect(highlight("tst", "set in %B01, // x")).toEqual([
       ["set", "keyword"],

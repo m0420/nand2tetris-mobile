@@ -34,7 +34,6 @@
   border: var(--strich-part) solid var(--farbe-signal-0);
   border-radius: var(--radius-pill);
   background: var(--farbe-sunken);
-  transition: background-color var(--dauer-ui);
 
   .schalter[aria-checked="true"] & {
     border-color: var(--farbe-blue);
@@ -53,10 +52,21 @@
   height: var(--daumen);
   border-radius: var(--radius-pill);
   background: var(--farbe-ink-3);
-  transition: left var(--dauer-ui) var(--kurve-ease-out);
+  /* Der Daumen gleitet per transform (R3, theme.md), die Farben wechseln sofort. */
+  transition: transform var(--dauer-ui) var(--kurve-ease-out);
 
   .schalter[aria-checked="true"] & {
-    left: calc(100% - var(--daumen) - var(--strich-part-more));
+    transform: translateX(
+      calc(
+        var(--groesse-target) +
+        var(--abstand-2) -
+        2 *
+        var(--strich-part) -
+        var(--daumen) -
+        2 *
+        var(--strich-part-more)
+      )
+    );
     background: var(--farbe-on-blue);
   }
 }

@@ -4,6 +4,7 @@ import {
   appFiles,
   haptic,
   isNative,
+  keyboard,
   pickFiles,
   setKeyboardAccessoryBarVisible,
   share,
@@ -41,6 +42,13 @@ describe("platform on the web", () => {
     await expect(
       setKeyboardAccessoryBarVisible(false),
     ).resolves.toBeUndefined();
+  });
+
+  it("reports no keyboard height on the web", () => {
+    expect(keyboard.height()).toBe(0);
+    const listener = vi.fn();
+    keyboard.subscribe(listener)();
+    expect(listener).not.toHaveBeenCalled();
   });
 
   it("downloads when navigator.share is missing", async () => {

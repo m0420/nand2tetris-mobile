@@ -5,8 +5,11 @@ import { type Dauer, dauerMs } from "./tokens.gen";
 
 /**
  * Dauer in ms. Unter reduzierter Bewegung oder bei ausgeschalteten Animationen
- * ist sie 0, außer für `tap`: die Rückmeldung auf einen Druck bleibt.
+ * ist sie 0, außer für `tap` (die Rückmeldung auf einen Druck) und `fade` (die
+ * Überblendung, die dort jeden Wechsel ersetzt).
  */
 export function dauer(name: Dauer): number {
-  return name === "tap" || animationsOn() ? dauerMs[name] : 0;
+  return name === "tap" || name === "fade" || animationsOn()
+    ? dauerMs[name]
+    : 0;
 }

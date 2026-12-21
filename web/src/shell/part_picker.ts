@@ -40,13 +40,45 @@ export function partGroup(name: string): number | "builtin" | "own" {
   return project ? Number(project[0]) : "own";
 }
 
+/** The pins of a signature like `Nand(a= , b= , out= );`, in its order. */
+export const pinsOfSignature = (signature: string | undefined): string[] => [
+  ...new Set(
+    [...(signature ?? "").matchAll(/([A-Za-z_]\w*)=/g)].map(([, pin]) => pin),
+  ),
+];
+
+/**
+ * A chip's interface: the signature with every connection left empty and the
+ * pins by side. A chip that is not built in has one list: its file does not
+ * say which pin is an input.
+ */
+export interface PartPins {
+  signature: string;
+  inputs: string[];
+  outputs: string[];
+}
+
+export async function partPins(name: string): Promise<PartPins> {
+  const fallback = (): PartPins => ({
+    signature: HdlSignatures[name],
+    inputs: pinsOfSignature(HdlSignatures[name]),
+    outputs: [],
+  });
+  if (!hasBuiltinChip(name)) return fallback();
+  const result = await getBuiltinChip(name);
+  if (!isOk(result)) return fallback();
+  const chip = Ok(result);
+  const inputs = [...chip.ins.entries()].map((pin) => pin.name);
+  const outputs = [...chip.outs.entries()].map((pin) => pin.name);
+  chip.remove();
+  return {
+    signature: `${name}(${[...inputs, ...outputs].map((pin) => `${pin}= `).join(", ")});`,
+    inputs,
+    outputs,
+  };
+}
+
 /** The chip's interface with every connection left empty. */
 export async function partSignature(name: string): Promise<string> {
-  if (!hasBuiltinChip(name)) return HdlSignatures[name];
-  const result = await getBuiltinChip(name);
-  if (!isOk(result)) return HdlSignatures[name];
-  const chip = Ok(result);
-  const pins = [...chip.ins.entries(), ...chip.outs.entries()];
-  chip.remove();
-  return `${name}(${pins.map((pin) => `${pin.name}= `).join(", ")});`;
+  return (await partPins(name)).signature;
 }

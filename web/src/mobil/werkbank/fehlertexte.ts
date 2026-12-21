@@ -190,25 +190,37 @@ export function fehlertext(
   return text;
 }
 
+/** Der Kern meldet, was er erwartet hätte: Es fehlt ein Zeichen oder ein Wort. */
+const FEHLT_ETWAS = /^expected /;
+
 /**
- * Wo die Notiz hingehört. Ein fehlendes „;“ meldet der Parser erst beim
- * nächsten Wort; es fehlt aber am Ende dessen, was davor steht.
+ * Wo die Notiz hingehört: auf dem Token, das fehlt oder falsch ist. Der Parser
+ * meldet ein fehlendes Zeichen erst beim nächsten Wort, oft in der nächsten
+ * Zeile; es fehlt aber am Ende dessen, was davor steht. Steht das Folgetoken in
+ * derselben Zeile, ist es das falsche Token selbst.
  */
 export function stelle(
   fehler: CompilationError,
   text: string,
 ): Span | undefined {
   const { span } = fehler;
-  if (!span || !FEHLT_SEMIKOLON.test(kern(fehler.message))) return span;
+  if (!span || !FEHLT_ETWAS.test(kern(fehler.message))) return span;
   // Kommentare werden zu Leerraum, die Positionen bleiben.
   const davor = text
     .slice(0, span.start)
     .replace(/\/\/.*|\/\*[\s\S]*?\*\//g, (k) => k.replace(/[^\n]/g, " "))
     .trimEnd();
-  if (!davor) return span;
-  return {
+  const amEnde = (): Span => ({
     start: davor.length - 1,
     end: davor.length,
     line: davor.split("\n").length,
-  };
+  });
+  if (davor && text.slice(davor.length, span.start).includes("\n")) {
+    return amEnde();
+  }
+  // Eine leere Stelle bekommt das Wort, das dort steht.
+  if (span.start < span.end) return span;
+  const wort = text.slice(span.start).match(/^(?:[A-Za-z_]\w*|\S)/)?.[0];
+  if (wort) return { ...span, end: span.start + wort.length };
+  return davor ? amEnde() : span;
 }

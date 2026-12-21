@@ -28,6 +28,9 @@ const TYPO_RAHMEN = ["size", "line", "min", "max"];
 
 // Schlüssel der Gruppe motion, die keine Dauer sind: Kurven und Zähler.
 const ZAEHLER = ["row-stagger-threshold"];
+// Diese Dauern bleiben auch bei reduzierter Bewegung: die Rückmeldung auf einen
+// Druck und die Überblendung, die dort jeden Wechsel ersetzt (theme.md R6).
+const BLEIBT = ["tap", "fade"];
 const istKurve = (k) => k.startsWith("ease-");
 const istDauer = (k) => !istKurve(k) && !ZAEHLER.includes(k);
 
@@ -144,9 +147,9 @@ function css(t) {
     ]),
     kastenAusZeilen("[data-leiste]", leistenTypo(t)),
   ];
-  // Reduzierte Bewegung und ausgeschaltete Animationen: alle Dauern außer tap.
+  // Reduzierte Bewegung und ausgeschaltete Animationen: alle Dauern außer tap und fade.
   const nullDauern = ohneKommentar(t.motion)
-    .filter(([k]) => istDauer(k) && k !== "tap")
+    .filter(([k]) => istDauer(k) && !BLEIBT.includes(k))
     .map(([k]) => deklaration(`dauer-${k}`, "0ms"));
   bloecke.push(
     [

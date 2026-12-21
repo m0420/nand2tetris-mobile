@@ -24,29 +24,68 @@
   }
 }
 
-// Only the card takes taps; everything else stays usable.
+// Der Abschluss-Moment (R1 bis R7, docs/design/theme.md): eine Karte auf dem
+// Blatt-Grund, ohne Pico und nur aus Tokens. Nur die Karte nimmt Tipps an,
+// alles andere bleibt bedienbar.
 .Celebration {
   position: fixed;
   inset: 0;
-  z-index: 200;
+  z-index: var(--ebene-toast);
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: var(--spacing);
+  padding: calc(env(safe-area-inset-top) + var(--abstand-4))
+    calc(env(safe-area-inset-right) + var(--abstand-4))
+    calc(env(safe-area-inset-bottom) + var(--abstand-4))
+    calc(env(safe-area-inset-left) + var(--abstand-4));
   pointer-events: none;
 
   article {
     position: relative;
+    box-sizing: border-box;
     width: min(100%, 20rem);
     margin: 0;
+    padding: var(--abstand-5) var(--abstand-4) var(--abstand-4);
+    border-radius: var(--radius-card);
+    background: var(--farbe-sheet);
+    box-shadow: var(--schatten-float);
+    color: var(--farbe-ink);
     text-align: center;
-    border: var(--border-width) solid var(--primary);
     pointer-events: auto;
+    // Überblenden bleibt bei reduzierter Bewegung.
+    animation: feier-ein var(--dauer-fade) linear;
+  }
+
+  h3 {
+    margin: 0 0 var(--abstand-2);
+    font-family: var(--schrift-display);
+    font-size: var(--schrift-title-groesse);
+    line-height: var(--schrift-title-zeile);
+    font-weight: var(--schrift-title-gewicht);
+    letter-spacing: var(--schrift-title-laufweite);
+  }
+
+  p {
+    margin: 0 0 var(--abstand-3);
+    color: var(--farbe-ink-2);
+    font-family: var(--schrift-text);
+    font-size: var(--schrift-callout-groesse);
+    line-height: var(--schrift-callout-zeile);
   }
 
   button {
-    min-height: 44px;
-    margin: 0;
+    width: 100%;
+    min-height: var(--groesse-target);
+    margin: var(--abstand-2) 0 0;
+    padding: 0 var(--abstand-4);
+    border: 0;
+    border-radius: var(--radius-control);
+    background: var(--farbe-blue);
+    color: var(--farbe-on-blue);
+    font-family: var(--schrift-text);
+    font-size: var(--schrift-body-groesse);
+    line-height: var(--schrift-body-zeile);
+    font-weight: 600;
   }
 
   .particles {
@@ -57,15 +96,21 @@
 
     span {
       position: absolute;
-      width: 8px;
-      height: 8px;
+      width: var(--abstand-2);
+      height: var(--abstand-2);
       border-radius: 2px;
-      background: var(--primary);
+      background: var(--farbe-blue);
       opacity: 0;
 
       &:nth-child(3n) {
-        background: var(--mark-background-color);
+        background: var(--farbe-marker);
       }
     }
+  }
+}
+
+@keyframes feier-ein {
+  from {
+    opacity: 0;
   }
 }

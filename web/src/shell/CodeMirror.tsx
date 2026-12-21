@@ -1,6 +1,14 @@
-// The editor. Deliberately without autocompletion and without shortcuts beyond
-// Enter and Backspace: the app saves typing, never thinking.
-import { closeBrackets } from "@codemirror/autocomplete";
+// The editor. The only help is what saves typing, never thinking: the
+// completion of vervollstaendigung.ts, and the keyboard row.
+import {
+  acceptCompletion,
+  autocompletion,
+  closeBrackets,
+  closeCompletion,
+  hasNextSnippetField,
+  nextSnippetField,
+  prevSnippetField,
+} from "@codemirror/autocomplete";
 import {
   deleteCharBackward,
   history,
@@ -11,8 +19,10 @@ import {
 import {
   bracketMatching,
   codeFolding,
+  foldedRanges,
   indentUnit,
   syntaxHighlighting,
+  unfoldEffect,
 } from "@codemirror/language";
 import {
   Compartment,
@@ -35,6 +45,7 @@ import {
   gutterLineClass,
   keymap,
   lineNumbers,
+  tooltips,
 } from "@codemirror/view";
 import { classHighlighter } from "@lezer/highlight";
 import type { ProgressData } from "@nand2tetris/components/stores/progress.store.js";
@@ -54,6 +65,7 @@ import {
 import { createPortal, flushSync } from "react-dom";
 import { CODEMIRROR_LANGUAGES } from "../languages/codemirror";
 import { useGeste } from "../mobil/ebenen/use_geste";
+import { useVerdeckt } from "../mobil/ebenen/use_verdeckt";
 import { BauteilBlatt } from "../mobil/werkbank/bauteil_blatt";
 import { SuchBlatt } from "../mobil/werkbank/such_blatt";
 import { naechster, treffer } from "../mobil/werkbank/suche";
@@ -68,6 +80,7 @@ import type { EditorAnschluss, EditorGriff, HighlightType } from "./editor";
 import { signal } from "./feedback";
 import {
   foldHeader,
+  headerCard,
   headerComment,
   headerPlaceholder,
   MarginNote,
@@ -75,6 +88,7 @@ import {
 } from "./hdl_editor";
 import { allowedParts } from "./part_picker";
 import { SYMBOL_BAR_CLEARANCE, SymbolBar } from "./symbolbar";
+import { hdlQuelle } from "./vervollstaendigung";
 
 const NO_PARTS: string[] = [];
 
@@ -191,6 +205,8 @@ function decorate(
   error: CompilationError | undefined,
   /** The chip of an HDL file, which gets a margin note at its error. */
   chip: string | undefined,
+  /** While typing an error only shows as a quiet wave: nothing moves. */
+  quiet = false,
 ): Marks {
   let gutter: RangeSet<GutterMarker> = RangeSet.empty;
   const ranges: Range<Decoration>[] = [];
@@ -212,7 +228,10 @@ function decorate(
     if (typeof highlight === "number") line(range.from, cssClass);
     else mark(range.from, range.to, cssClass);
   }
-  if (error?.span) {
+  if (error?.span && quiet) {
+    const from = clamp(doc, error.span.start);
+    mark(from, clamp(doc, error.span.end), "cm-errorSpan cm-quiet");
+  } else if (error?.span) {
     const from = clamp(doc, error.span.start);
     line(from, "cm-errorLine");
     gutter = RangeSet.of(errorLineNumber.range(doc.lineAt(from).from));
@@ -258,6 +277,9 @@ const selectLine = (view: EditorView, number: number) => {
   view.dispatch({ selection: { anchor: line.from, head: line.to } });
 };
 
+/** After this long without a key the learner has paused. */
+const TYPING_MS = 1500;
+
 export default function CodeMirror({
   value,
   onChange,
@@ -293,11 +315,29 @@ export default function CodeMirror({
   const [focused, setFocused] = useState(false);
   const [parts, setParts] = useState<string[]>();
   const [menuLine, setMenuLine] = useState<number>();
+  // Between two keystrokes of one line of typing an error stays quiet.
+  const [typing, setTyping] = useState(false);
+  const typingTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
+  // The keyboard row offers to jump to the next pin of a part just inserted.
+  const [nextPin, setNextPin] = useState(false);
   // The checkmarks of the parts sheet, as of the moment it opens.
   const [progress, setProgress] = useState<ProgressData["files"]>({});
   // The names in the keyboard row follow the text, not the `value` prop.
   const [text, setText] = useState(value);
   const hdl = language === "hdl";
+  const quiet = typing && focused;
+  // The completion list stands on the keyboard row, which stands on the keyboard.
+  const covered = useVerdeckt();
+  useEffect(() => {
+    if (!hdl) return;
+    document.body.style.setProperty(
+      "--vervollstaendigung-verdeckt",
+      `${covered}px`,
+    );
+    return () => {
+      document.body.style.removeProperty("--vervollstaendigung-verdeckt");
+    };
+  }, [hdl, covered]);
   // HDL paths are `<project>/<chip>.hdl`.
   const [chip = "", project = ""] = path
     .replace(/\.hdl$/, "")
@@ -306,8 +346,28 @@ export default function CodeMirror({
 
   const callbacks = useRef({ onChange, onCursorPositionChange });
   callbacks.current = { onChange, onCursorPositionChange };
+  const origin = useRef({ project, chip });
+  origin.current = { project, chip };
 
   const [config] = useState(() => new Compartment());
+  // The list sits above the keyboard row, in the body, clear of every sheet.
+  const [completion] = useState(() => [
+    tooltips({ parent: document.body, position: "fixed" }),
+    autocompletion({
+      override: [
+        hdlQuelle(() => ({
+          projekt: origin.current.project,
+          chip: origin.current.chip,
+        })),
+      ],
+      icons: false,
+      // A tap picks; Enter stays a line break.
+      defaultKeymap: false,
+      selectOnOpen: false,
+      // After a pin the names on the right of the `=` come up.
+      activateOnCompletion: (picked) => picked.type === "property",
+    }),
+  ]);
   const configure = () => [
     lineNumbers({
       formatNumber: (n) => lineNumberTransform?.(n) ?? String(n),
@@ -318,8 +378,14 @@ export default function CodeMirror({
     EditorView.contentAttributes.of({
       "data-testid": `editor-${language}`,
       "aria-label": path,
+      // Code is not prose: the keyboard must not correct, capitalise or
+      // underline names, or put its own words next to the course's list.
+      spellcheck: "false",
+      autocorrect: "off",
+      autocapitalize: "off",
     }),
     searching ? searchView : [],
+    hdl ? completion : [],
   ];
 
   const createState = () =>
@@ -332,10 +398,17 @@ export default function CodeMirror({
         keymap.of([
           { key: "Enter", run: insertNewlineAndIndent },
           { key: "Backspace", run: deleteCharBackward },
+          {
+            key: "Tab",
+            run: (view) => acceptCompletion(view) || nextSnippetField(view),
+          },
+          { key: "Shift-Tab", run: prevSnippetField },
+          { key: "Escape", run: closeCompletion },
         ]),
         closeBrackets(),
         bracketMatching(),
         codeFolding(headerPlaceholder),
+        hdl ? headerCard : [],
         indentUnit.of("    "),
         // A wrapped line keeps its one line number.
         EditorView.lineWrapping,
@@ -348,12 +421,16 @@ export default function CodeMirror({
         EditorView.updateListener.of((update) => {
           if (update.focusChanged) setFocused(update.view.hasFocus);
           if (update.docChanged) setText(update.state.doc.toString());
+          setNextPin(hasNextSnippetField(update.state));
           // Changes coming in through `value` are not the user's.
           const external = update.transactions.some(
             (tr) => tr.annotation(Transaction.addToHistory) === false,
           );
           if (external) return;
           if (update.docChanged) {
+            setTyping(true);
+            clearTimeout(typingTimer.current);
+            typingTimer.current = setTimeout(() => setTyping(false), TYPING_MS);
             callbacks.current.onChange(update.state.doc.toString());
           }
           if (update.docChanged || update.selectionSet) {
@@ -372,7 +449,10 @@ export default function CodeMirror({
     });
     if (hdl) foldHeader(view);
     setView(view);
-    return () => view.destroy();
+    return () => {
+      clearTimeout(typingTimer.current);
+      view.destroy();
+    };
   }, []);
 
   const shownPath = useRef(path);
@@ -414,10 +494,24 @@ export default function CodeMirror({
           highlightType,
           error,
           hdl ? chip : undefined,
+          quiet,
         ),
       ),
     });
-  }, [view, value, path, highlight, highlightType, error]);
+  }, [view, value, path, highlight, highlightType, error, quiet]);
+
+  // An error inside the folded header comment opens it.
+  useEffect(() => {
+    if (!view || !error?.span) return;
+    const from = clamp(view.state.doc, error.span.start);
+    const folded: { from: number; to: number }[] = [];
+    foldedRanges(view.state).between(from, from + 1, (start, end) => {
+      folded.push({ from: start, to: end });
+    });
+    if (folded.length > 0) {
+      view.dispatch({ effects: folded.map((range) => unfoldEffect.of(range)) });
+    }
+  }, [view, error]);
 
   // Bring a new highlight into view. Only the editor scrolls, never the page:
   // a running test must not move the screen around.
@@ -649,6 +743,7 @@ export default function CodeMirror({
               namen={namen(text)}
               ausfuehren={run}
               onBauteil={openParts}
+              onNaechster={nextPin ? () => run(nextSnippetField) : undefined}
               onTesten={werkbank?.onTesten}
             />,
             document.body,

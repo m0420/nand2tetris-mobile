@@ -3,7 +3,7 @@
 // Lagen selbst schichtet fuehrung.ts; hier wird nur gelesen und geschrieben.
 import type { FileSystem } from "@davidsouther/jiffies/fs.ts";
 import type { Teil } from "./modell";
-import type { Lagen } from "./netzliste";
+import type { Lagen, Punkt } from "./netzliste";
 
 const reihen = new Map<string, Promise<unknown>>();
 
@@ -159,6 +159,24 @@ export function liesPlaetze(text: string): Platz[] {
 
 export const schreibePlaetze = (text: string, lagen: Platz[]): string =>
   JSON.stringify({ ...dokument(text), lagen });
+
+/** Die gespeicherten Lagen der Rahmenpins (`Bild.rahmen`). */
+export function liesRahmen(text: string): Lagen {
+  const { rahmen } = dokument(text);
+  if (typeof rahmen !== "object" || rahmen === null) return {};
+  return Object.fromEntries(
+    Object.entries(rahmen as Record<string, Partial<Punkt> | null>).flatMap(
+      ([schluessel, p]) =>
+        Number.isFinite(p?.x) && Number.isFinite(p?.y)
+          ? [[schluessel, { x: p?.x as number, y: p?.y as number }]]
+          : [],
+    ),
+  );
+}
+
+/** Schreibt die Rahmenpins; `{}` heißt: beim nächsten Bild neu setzen. */
+export const schreibeRahmen = (text: string, rahmen: Lagen): string =>
+  JSON.stringify({ ...dokument(text), rahmen });
 
 const draehteVon = (teil: Teil): string[] =>
   teil.draehte

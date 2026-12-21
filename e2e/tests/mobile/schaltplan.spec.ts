@@ -67,8 +67,8 @@ const part = (page: Page, name: string) =>
   flaeche(page).getByRole("button", { name: `Part ${name}`, exact: true });
 
 /** Schreibt statt des Platzhalters der Vorlage. */
-async function write(page: Page, code: string) {
-  await page.goto("bauen/platine/01/werkbank/Xor");
+async function write(page: Page, code: string, chip = "Xor") {
+  await page.goto(`bauen/platine/01/werkbank/${chip}`);
   await hdl(page)
     .locator(".cm-line")
     .filter({ hasText: "Replace this comment" })
@@ -128,14 +128,15 @@ test("Schaltplan Draht und Baustein ändern", async ({ page }) => {
   await page.getByRole("button", { name: "Duplicate" }).tap();
   await expect(part(page, "Nand 2")).toBeVisible();
 
-  // Entfernen und Rückgängig: Beide liegen wieder, wo sie lagen.
-  // „Fit“ macht den Ausschnitt vergleichbar.
-  const lage = async () => {
-    await page.getByRole("button", { name: "Fit" }).tap();
-    return Promise.all(
-      ["Nand 1", "Nand 2"].map((name) => center(part(page, name))),
+  // Entfernen und Rückgängig: Beide liegen wieder, wo sie lagen, in der Welt
+  // des Schaltplans. Schilder dürfen sich verschieben, also auch „Fit“.
+  const lage = () =>
+    Promise.all(
+      ["Nand 1", "Nand 2"].map(async (name) => {
+        const r = part(page, name);
+        return [await r.getAttribute("x"), await r.getAttribute("y")];
+      }),
     );
-  };
   const vorher = await lage();
   await longPress(page, part(page, "Nand 1"));
   await page.getByRole("button", { name: "Remove" }).tap();
@@ -163,10 +164,13 @@ test("Schaltplan Drahtname und Fehler", async ({ page }) => {
   await expect(hdl(page)).toContainText("Nand(a=a, b=b, out=w1);");
   await expect(hdl(page)).toContainText("Not(in=w1, out= );");
 
-  // Die Auswahl einer Zeile nimmt ihren Umbruch mit, daher die Klammer.
+  // Nimmt die Auswahl einer Zeile ihren Umbruch mit, fehlt danach die Klammer.
   const ersetze = async (alt: string, neu: string) => {
     await hdl(page).locator(".cm-line").filter({ hasText: alt }).selectText();
-    await page.keyboard.type(`${neu}\n}`);
+    await page.keyboard.type(neu);
+    if (!/\}\s*$/.test(await hdl(page).innerText())) {
+      await page.keyboard.type("\n}");
+    }
     await view(page, "Schematic");
     // Der letzte gültige Stand bleibt stehen, gesperrt.
     await expect(flaeche(page)).toHaveAttribute("data-gesperrt", "true");
@@ -211,4 +215,187 @@ test("Schaltplan Takt nur bei getakteten Chips", async ({ page }) => {
 
   await openXor(page);
   await expect(takt).toHaveCount(0);
+});
+
+// --- N1: stabil, griffig, nativ ---------------------------------------------
+
+const MUX = [
+  "Not(in=sel, out=nsel);",
+  "And(a=a, b=nsel, out=x);",
+  "And(a=b, b=sel, out=y);",
+  "Or(a=x, b=y, out=out);",
+].join("\n");
+
+/** Bei 50 % Zoom ist Mux breiter als der Bildschirm; `Not` liegt sichtbar links. */
+async function openMux(page: Page) {
+  await write(page, MUX, "Mux");
+  await expect(part(page, "Or")).toBeVisible();
+}
+
+const sicht = (page: Page) => flaeche(page).getAttribute("data-sicht");
+
+/** Alle Bausteine: Weltlage (SVG-Attribute) und Kasten auf dem Bildschirm. */
+async function bausteine(page: Page) {
+  const rects = flaeche(page).locator("rect[data-teil]");
+  const n = await rects.count();
+  return Promise.all(
+    Array.from({ length: n }, async (_, i) => {
+      const r = rects.nth(i);
+      const [id, x, y, box] = await Promise.all([
+        r.getAttribute("data-teil"),
+        r.getAttribute("x"),
+        r.getAttribute("y"),
+        r.boundingBox(),
+      ]);
+      if (!box) throw new Error(`${id} not visible`);
+      return { id: id ?? "", x: Number(x), y: Number(y), box };
+    }),
+  );
+}
+
+type Box = { x: number; y: number; width: number; height: number };
+const ueberlappt = (a: Box, b: Box) =>
+  a.x < b.x + b.width &&
+  b.x < a.x + a.width &&
+  a.y < b.y + b.height &&
+  b.y < a.y + a.height;
+
+test("Schaltplan stabil", async ({ page }) => {
+  await openMux(page);
+  // Die Sicht steht, sobald das erste Bild eingepasst ist.
+  await expect.poll(() => sicht(page)).not.toBeNull();
+  const sichtVorher = await sicht(page);
+  const vorher = await bausteine(page);
+  const andere = (liste: typeof vorher) =>
+    liste
+      .filter((b) => b.id !== "Not#0")
+      .map((b) => ({ id: b.id, x: b.box.x, y: b.box.y }));
+
+  // Not ein Stück zur Mitte der Fläche ziehen und loslassen.
+  const von = await center(part(page, "Not"));
+  const mitte = await center(flaeche(page));
+  const weg = Math.hypot(mitte.x - von.x, mitte.y - von.y) || 1;
+  const nach = {
+    x: von.x + ((mitte.x - von.x) / weg) * 64,
+    y: von.y + ((mitte.y - von.y) / weg) * 64 + 32,
+  };
+  await page.mouse.move(von.x, von.y);
+  await page.mouse.down();
+  await page.mouse.move(nach.x, nach.y, { steps: 10 });
+  await page.mouse.up();
+
+  await expect
+    .poll(async () => (await bausteine(page)).find((b) => b.id === "Not#0"))
+    .not.toMatchObject({ x: vorher.find((b) => b.id === "Not#0")?.x });
+  // Sicht und alle anderen Teile stehen still, auch etwas später noch.
+  await page.waitForTimeout(500);
+  expect(await sicht(page)).toBe(sichtVorher);
+  expect(andere(await bausteine(page))).toEqual(andere(vorher));
+});
+
+test("Schaltplan neues Teil", async ({ page }) => {
+  await openMux(page);
+  await expect.poll(() => sicht(page)).not.toBeNull();
+  const flaechenBox = await flaeche(page).boundingBox();
+  if (!flaechenBox) throw new Error("no schematic");
+  let alle = await bausteine(page);
+  for (let runde = 1; runde <= 3; runde++) {
+    const vorher = alle;
+    await addPart(page, "Nand");
+    await expect
+      .poll(async () => (await bausteine(page)).length)
+      .toBe(vorher.length + 1);
+    // Rückt die Sicht sanft nach, ist sie danach fertig.
+    await page.waitForTimeout(500);
+    alle = await bausteine(page);
+    const neu = alle.find((b) => !vorher.some((v) => v.id === b.id));
+    if (!neu) throw new Error("no new part");
+    // Ganz sichtbar …
+    expect(neu.box.x).toBeGreaterThanOrEqual(flaechenBox.x);
+    expect(neu.box.y).toBeGreaterThanOrEqual(flaechenBox.y);
+    expect(neu.box.x + neu.box.width).toBeLessThanOrEqual(
+      flaechenBox.x + flaechenBox.width,
+    );
+    expect(neu.box.y + neu.box.height).toBeLessThanOrEqual(
+      flaechenBox.y + flaechenBox.height,
+    );
+    // … überdeckt nichts …
+    for (const b of alle) {
+      if (b !== neu) expect(ueberlappt(neu.box, b.box)).toBe(false);
+    }
+    // … und kein bestehendes Teil bewegt sich.
+    for (const v of vorher) {
+      expect(alle.find((b) => b.id === v.id)).toMatchObject({
+        x: v.x,
+        y: v.y,
+      });
+    }
+  }
+});
+
+test("Schaltplan Tippen Löschen", async ({ page }) => {
+  await openMux(page);
+  await part(page, "Not").tap();
+  const loeschen = page.getByRole("button", { name: "Delete", exact: true });
+  await expect(loeschen).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: "Duplicate", exact: true }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: "Show in text", exact: true }),
+  ).toBeVisible();
+
+  await loeschen.tap();
+  await expect(part(page, "Not")).toHaveCount(0);
+  await view(page, "Text");
+  await expect(hdl(page)).not.toContainText("Not(");
+
+  await view(page, "Schematic");
+  await page.getByRole("button", { name: "Undo" }).tap();
+  await expect(part(page, "Not")).toBeVisible();
+  await view(page, "Text");
+  await expect(hdl(page)).toContainText("Not(in=sel, out=nsel);");
+});
+
+test("Schaltplan keine Auswahl", async ({ page }) => {
+  await openMux(page);
+  const auswahl = () =>
+    page.evaluate(() => window.getSelection()?.toString() ?? "");
+
+  // Tippen
+  await part(page, "Not").tap();
+  expect(await auswahl()).toBe("");
+
+  // Lang drücken: Beim Loslassen öffnet das Menü.
+  await longPress(page, part(page, "Not"));
+  expect(await auswahl()).toBe("");
+  await expect(page.getByRole("button", { name: "Remove" })).toBeVisible();
+  await page
+    .getByRole("dialog")
+    .getByRole("button", { name: "Done", exact: true })
+    .tap();
+  await expect(page.getByRole("button", { name: "Remove" })).toBeHidden();
+
+  // Halten und dann ziehen zieht den Baustein, über Hinweis und Leiste hinweg.
+  const von = await center(part(page, "Not"));
+  const xVorher = await part(page, "Not").getAttribute("x");
+  await page.mouse.move(von.x, von.y);
+  await page.mouse.down();
+  await page.waitForTimeout(700);
+  await page.mouse.move(von.x + 48, von.y + 48, { steps: 6 });
+  expect(await auswahl()).toBe("");
+  await page.mouse.up();
+  await expect(page.getByRole("button", { name: "Remove" })).toBeHidden();
+  await expect.poll(() => part(page, "Not").getAttribute("x")).not.toBe(xVorher);
+  expect(await auswahl()).toBe("");
+
+  // Ziehen von der Fläche bis in die Leiste wählt auch dort keinen Text.
+  const leiste = await center(page.getByRole("button", { name: "Undo" }));
+  const leer = await flaeche(page).boundingBox();
+  if (!leer) throw new Error("no schematic");
+  await page.mouse.move(leer.x + 8, leer.y + 8);
+  await page.mouse.down();
+  await page.mouse.move(leiste.x, leiste.y, { steps: 8 });
+  await page.mouse.up();
+  expect(await auswahl()).toBe("");
 });

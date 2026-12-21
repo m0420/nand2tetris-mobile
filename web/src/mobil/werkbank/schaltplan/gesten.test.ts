@@ -134,6 +134,16 @@ describe("schaltplan gesten", () => {
     expect(lauf([ab(aPin), { art: "lang" }, zug(40), auf(40)])).toEqual([]);
   });
 
+  it("nach langem Druck auf einen Baustein: Ziehen zieht, Loslassen öffnet das Menü", () => {
+    const teil: Ziel = { art: "teil", id: "Not#0", ecke: p(16, 32) };
+    expect(lauf([ab(teil), { art: "lang" }, zug(40), auf(40)])).toEqual([
+      { art: "teil-los", id: "Not#0", ecke: p(56, 32) },
+    ]);
+    expect(lauf([ab(teil), { art: "lang" }, auf(0)])).toEqual([
+      { art: "menue", id: "Not#0" },
+    ]);
+  });
+
   it("abgebrochen heißt: nichts", () => {
     expect(
       lauf([ab(aPin), zug(40), { art: "abbruch", finger: 1 }, auf(40)]),

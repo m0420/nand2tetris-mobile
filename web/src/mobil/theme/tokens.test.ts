@@ -28,6 +28,8 @@ const generator = (): Promise<Erzeuger> => import(/* @vite-ignore */ GENERATOR);
 
 const quelle = (): Tokens => JSON.parse(readFileSync(QUELLE, "utf8"));
 const dauern = Object.keys(dauerMs) as Dauer[];
+// Sie bleiben auch bei reduzierter Bewegung (theme.md R6).
+const BLEIBT: Dauer[] = ["tap", "fade"];
 
 // Liefert den Inhalt eines Blocks wie `:root[data-theme="light"] { … }`.
 function blockVon(css: string, selektor: string): string {
@@ -93,18 +95,18 @@ describe("Drift", () => {
 });
 
 describe("Bewegung", () => {
-  it("reduziert: dauer() liefert 0 außer für tap, wenn Bewegung reduziert ist", () => {
+  it("reduziert: dauer() liefert 0 außer für tap und fade, wenn Bewegung reduziert ist", () => {
     bewegungReduziert(true);
     for (const name of dauern) {
-      expect(dauer(name), name).toBe(name === "tap" ? dauerMs.tap : 0);
+      expect(dauer(name), name).toBe(BLEIBT.includes(name) ? dauerMs[name] : 0);
     }
   });
 
-  it("reduziert: dauer() liefert 0 außer für tap, wenn Animationen in den Einstellungen aus sind", () => {
+  it("reduziert: dauer() liefert 0 außer für tap und fade, wenn Animationen in den Einstellungen aus sind", () => {
     bewegungReduziert(false);
     localStorage.setItem("/settings/animations", "off");
     for (const name of dauern) {
-      expect(dauer(name), name).toBe(name === "tap" ? dauerMs.tap : 0);
+      expect(dauer(name), name).toBe(BLEIBT.includes(name) ? dauerMs[name] : 0);
     }
   });
 
@@ -115,13 +117,14 @@ describe("Bewegung", () => {
     }
   });
 
-  it("reduziert: tokens.gen.css setzt alle Dauern außer tap unter reduzierter Bewegung und data-bewegung=aus auf 0ms", () => {
+  it("reduziert: tokens.gen.css setzt alle Dauern außer tap und fade unter reduzierter Bewegung und data-bewegung=aus auf 0ms", () => {
     const css = readFileSync(CSS, "utf8");
-    for (const name of dauern.filter((n) => n !== "tap")) {
+    for (const name of dauern.filter((n) => !BLEIBT.includes(n))) {
       // Einmal im Media-Block, einmal im data-bewegung-Block.
       expect(css.split(`--dauer-${name}: 0ms;`).length - 1, name).toBe(2);
     }
     expect(css).not.toContain("--dauer-tap: 0ms;");
+    expect(css).not.toContain("--dauer-fade: 0ms;");
   });
 });
 

@@ -16,12 +16,26 @@
   text-align: center;
   overflow-wrap: anywhere;
   hyphens: auto;
-  animation: einblenden var(--dauer-ui) var(--kurve-ease-out);
+  /* Überblenden bleibt bei reduzierter Bewegung, das Gleiten entfällt. */
+  animation:
+    einblenden var(--dauer-fade) linear,
+    rutschen var(--dauer-ui) var(--kurve-ease-out);
+
+  /* Tinte wäre im Dunkeln fast weiß: dort liegt der Toast wie ein Blatt (R2). */
+  :root[data-theme="dark"] & {
+    background: var(--farbe-sheet);
+    color: var(--farbe-ink);
+  }
 }
 
 @keyframes einblenden {
   from {
     opacity: 0;
+  }
+}
+
+@keyframes rutschen {
+  from {
     transform: translateY(calc(-1 * var(--abstand-3)));
   }
 }

@@ -137,6 +137,18 @@
     text-decoration: underline wavy var(--farbe-coral);
   }
 
+  // While typing: a quiet wave, nothing moves.
+  .cm-errorSpan.cm-quiet {
+    text-decoration-color: var(--farbe-ink-3);
+    text-decoration-thickness: 1px;
+  }
+
+  // The next pin of a part just inserted.
+  .cm-snippetField {
+    border-radius: var(--radius-control);
+    background-color: var(--farbe-blue-wash);
+  }
+
   // Pico styles every button, hence the resets.
   .cm-header-comment,
   .cm-margin-note {
@@ -151,24 +163,22 @@
     letter-spacing: normal;
   }
 
-  // The folded row takes one code line (24 pt), next to the number of line 1,
-  // and is cut off with "…" where it does not fit. The 44 pt tap area comes from
-  // padding that a negative margin takes back out of the line box; it lies above
-  // the neighbouring lines.
+  // The card of the header comment, folded and open: a chevron, the lines it
+  // spans and the title, as tall as a finger needs (44 pt). It is cut off with
+  // "…" where it does not fit.
   .cm-header-comment {
-    position: relative;
-    display: inline-flex;
+    display: flex;
     align-items: baseline;
-    box-sizing: content-box;
-    height: 24px;
-    min-height: 0;
-    max-width: calc(100% - 8px);
-    margin: -10px 0;
-    padding: 10px 4px;
-    vertical-align: top;
-    background: transparent;
+    box-sizing: border-box;
+    width: calc(100% - 2 * var(--abstand-2));
+    min-height: var(--groesse-target);
+    margin: var(--abstand-1) var(--abstand-2);
+    padding: 0 var(--abstand-3);
+    border: var(--strich-hair) solid var(--farbe-rule);
+    border-radius: var(--radius-control);
+    background: var(--farbe-sheet);
     color: var(--farbe-ink-2);
-    font: italic 15px / 24px var(--schrift-display);
+    font: italic 15px / var(--groesse-target) var(--schrift-display);
   }
 
   // The title gives way; `pre` keeps the space behind the range.
@@ -256,5 +266,52 @@
 
   .part {
     font-weight: bold;
+  }
+}
+
+// The completion list: rows a finger hits, right above the keyboard row and
+// across the whole width. The tooltip sits in the body, so it stands alone.
+.cm-tooltip.cm-tooltip-autocomplete {
+  // On iOS CodeMirror positions every tooltip as `absolute`.
+  position: fixed !important;
+  inset: auto 0
+    calc(var(--vervollstaendigung-verdeckt, 0px) + var(--groesse-keyboard-row)) !important;
+  width: auto !important;
+  max-width: none !important;
+  z-index: var(--ebene-sheet);
+  border: 0;
+  border-top: var(--strich-hair) solid var(--farbe-rule);
+  background: var(--farbe-sheet);
+  color: var(--farbe-ink);
+  -webkit-user-select: none;
+  user-select: none;
+
+  > ul {
+    max-height: calc(4.5 * var(--groesse-target)) !important;
+    margin: 0;
+    padding: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    font: 16px / 1.2 var(--schrift-mono);
+
+    > li {
+      display: flex;
+      align-items: center;
+      box-sizing: border-box;
+      min-height: var(--groesse-target);
+      padding: 0 var(--abstand-4);
+      border-bottom: var(--strich-hair) solid var(--farbe-rule);
+
+      &[aria-selected] {
+        background: var(--farbe-blue-wash);
+        color: var(--farbe-ink);
+      }
+    }
+  }
+
+  .cm-completionDetail {
+    margin-left: var(--abstand-3);
+    color: var(--farbe-ink-3);
+    font-style: normal;
   }
 }

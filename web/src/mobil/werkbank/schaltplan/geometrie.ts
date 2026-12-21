@@ -76,6 +76,8 @@ export interface Bild {
   marken: Marke[];
   /** Lagen aller Bausteine; K4 speichert sie. */
   lagen: Lagen;
+  /** Lagen der Rahmenpins, Schlüssel `ein:a` oder `aus:out`; gespeichert wie `lagen`. */
+  rahmen: Lagen;
 }
 
 export type Regel =

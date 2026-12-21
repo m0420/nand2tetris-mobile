@@ -41,6 +41,7 @@ Die App folgt der Systemeinstellung. Hell ist „Tagesausgabe“ (Papier), dunke
 | `--coral-wash` | `#FBE7E1` | `#3A1D18` | Hintergrund der Randnotiz und abweichender Zeilen |
 | `--gold` | `#8A5A00` | `#E8B54A` | Zahlen und Bereiche im Code, Serie, Abzeichen |
 | `--marker` | `#FFE27A` | `#544413` | Textmarker: laufende Testzeile, Suchtreffer |
+| `--scrim` | `#1C2333` | `#000000` | Abdeckung hinter Blättern und Fenstern: dunkelt ab, hellt nie auf (R2) |
 
 Regeln:
 - Ein Akzent: Blau. Gold und Koralle sind Bedeutungsfarben, keine zweite Markenfarbe.
@@ -83,7 +84,7 @@ Kontrast (alle Werte aus `kontrast.mjs`): Text mindestens 4,5:1 auf den Flächen
 - Striche (`stroke`): Haarlinie 0,5, Baustein-Rand 1,5 (bei erhöhtem Kontrast 2), Draht 0 = 1,5, „zuletzt geöffnet“ 2,5, Draht 1 = 3, Symbole 1,75.
 - Schatten (`shadow`): `sheet` für Blätter, `float` (`0 8 28`, hell 16 %, dunkel 50 %) für schwebende Karten und die Fokus-Kapsel.
 - Maße (`size`): Navigationsleiste 44, Tab-Leiste 49 plus 34 Home-Indikator, Tastaturzeile 48 mit „Bauteil +“ 76 breit, Werkzeugleiste 52, Segment 32, Baustein 76, Weiter-Karte 64, Nand-Zeile 56, Blatt-Stufen 96 / 46 % der Höhe / bis 59 unter die Oberkante, Griff 36 × 5, Symbole 15 / 22 / 26 (Tab-Leiste).
-- Deckkraft (`opacity`): Abschluss-Moment liegt auf Papier mit 92 %, Leisten mit Unschärfe auf Papier mit 88 %.
+- Deckkraft (`opacity`): die Abdeckung (`scrim`) hinter Blättern und Fenstern hat 25 %, Leisten mit Unschärfe liegen auf Papier mit 88 %. Der Abschluss-Moment ist eine Karte auf `--sheet` über der Abdeckung, kein Papierschleier.
 
 ## Symbole
 
@@ -99,7 +100,8 @@ Grundsatz: Bewegung zeigt Ursache und Wirkung, startet aus einem sichtbaren Zust
 | `--ease-in-out` | `cubic-bezier(0.65, 0, 0.35, 1)` | Ausbreitung von Signalen, Tinte füllt sich |
 | `tap` | 120 ms | Knopfdruck (Skalierung auf 0,97) |
 | `ui` | 220 ms | Segmentwechsel, Randnotiz, Menüs |
-| `sheet` | 380 ms | Blattstufen (in der App: Feder, Dämpfung 1) |
+| `fade` | 150 ms | Überblendung; läuft auch bei „Bewegung reduzieren“ (R6) |
+| `sheet` | 350 ms | Blattstufen und Blatt, das aufsteigt |
 | `row-write` | 60 ms je Zeile | Wahrheitstabelle schreibt sich (Maske von links nach rechts) |
 | `row-stagger`, `row-stagger-long`, `row-stagger-threshold`, `row-stagger-max` | Hat der Test höchstens 8 Zeilen, 120 ms je Zeile; hat er mehr, 30 ms je Zeile. Der ganze Lauf dauert höchstens 1500 ms; bei mehr als 50 Zeilen schrumpft der Abstand auf 1500 ms ÷ Zeilenzahl | Testzeilen werden nacheinander geprüft und grün |
 | `signal-step` | 70 ms je Schaltplan-Stufe, höchstens 600 ms | Signal läuft durch die Drähte |
@@ -112,7 +114,21 @@ Die lehrenden Bewegungen, nach Wichtigkeit:
 3. **Wahrheitstabelle** im Auftrag schreibt sich beim ersten Öffnen eines Chips, danach steht sie.
 4. **Stempeln** beim ersten Grün, und die Tinte wandert auf der Platine in den Baustein.
 
-Bewegung reduzieren (`prefers-reduced-motion: reduce` bzw. iOS „Bewegung reduzieren“) oder Einstellung „Animationen aus“: Alle vier werden zu Überblendungen von 150 ms oder entfallen. Blätter blenden statt zu gleiten.
+Bewegung reduzieren (`prefers-reduced-motion: reduce` bzw. iOS „Bewegung reduzieren“) oder Einstellung „Animationen aus“: Alle vier werden zu Überblendungen von 150 ms oder entfallen. Blätter blenden statt zu gleiten. Alle `--dauer-*` werden 0, nur `tap` und `fade` bleiben.
+
+### Ruhe: Regeln R1 bis R7
+
+Diese Regeln gelten für jede Fläche und jeden Übergang der App. `web/src/mobil/theme/start_farben.test.ts` prüft R1, `web/src/mobil/theme/bewegung.test.ts` prüft R3, R4 und dass dieser Abschnitt steht, `e2e/tests/mobile/ruhe.spec.ts` misst R2, R4, R5 und R6 im laufenden Bild.
+
+- **R1: Kein weißer oder fremder Grund.** Papier und `color-scheme` stehen statisch in `index.html` und `root.css`, ein Inline-Skript setzt `data-theme` vor dem Bundle. `capacitor.config.ts` trägt `backgroundColor`, der LaunchScreen hat die Papierfarbe (Asset-Farbe `Papier`, hell und dunkel), und `CapacitorView.swift` setzt sie auf die WebView. Pico färbt nie `:root`; `pico_ebene.css` setzt Papier und Tinte ungeschichtet darüber, im alten Werkzeug trägt nur `.altseite` Pico-Grund.
+- **R2: Kein Blitz.** Keine Fläche über 25 % des Bildschirms ändert ihre Helligkeit um mehr als ΔL\* 20 in unter 150 ms. Abdeckungen dunkeln ab (Tinte, höchstens 40 %, derzeit 25 %), sie blenden nie mit Papier aus. Die Randnotiz (`toast`) nimmt im dunklen Thema `--sheet`, nicht Tinte.
+- **R3: Nur `transform` und `opacity`.** Alles andere ändert Layout oder Farbe und ruckelt. Ausnahme ist der Signalfluss im Schaltplan (Farbe, Strichstärke, mindestens 80 ms je Stufe). Weitere Ausnahmen stehen mit Grund in der Liste in `bewegung.test.ts`; jede muss gebraucht werden.
+- **R4: Kurz und selten.** Oberfläche höchstens 250 ms, Blatt höchstens 350 ms, nichts sonst über 500 ms, außer einer einmaligen Feier bis 900 ms und dem Ladezeichen. Höchstens drei Helligkeitswechsel pro Sekunde (WCAG 2.3.1). Puls und Takt halten jede Phase mindestens 333 ms. Die Feier hat acht Teilchen.
+- **R5: Endzustand zuerst.** Bevor eine Animation abgebrochen wird oder endet, steht ihr Endzustand schon im DOM (`commitStyles`, Inline-Stil oder `flushSync`). Sonst springt die alte Seite für ein Bild zurück.
+- **R6: Reduzierte Bewegung** heißt: alles ist eine Überblendung von höchstens 150 ms, keine Teilchen, kein Versatz je Zeile.
+- **R7: Wartebild ist Papier.** Ein Suspense-Ersatz ist immer eine deckende Papierfläche (`.papierschirm`), nie `null` und nie roher Text. Werkbank und altes Werkzeug werden nach dem Start im Leerlauf vorgeladen.
+
+Textauswahl: Die ganze App wählt keinen Text aus und zeigt kein Kontextmenü (`user-select: none`, `-webkit-touch-callout: none` in `ui/grund.css`). Ausnahmen sind Editor, Eingabefelder, Fehlermeldungen (`role="alert"`) und Elemente mit `data-auswaehlbar`.
 
 ## Griffigkeit
 

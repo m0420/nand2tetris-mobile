@@ -117,6 +117,33 @@ describe("stelle", () => {
     });
   });
 
+  it("legt jedes fehlende Token an das Ende der vorigen Zeile", async () => {
+    // Der Kern meldet die `}` in Zeile 6; es fehlt `)` und `;` in Zeile 5.
+    const offen = hdl("Not(in=a, out=out");
+    const meldung = await fehler(offen);
+    expect(meldung.span?.line).toBe(6);
+    expect(stelle(meldung, offen)).toEqual({
+      start: offen.indexOf("out=out") + 6,
+      end: offen.indexOf("out=out") + 7,
+      line: 5,
+    });
+
+    // Auch eine offene Zeile im Kopf der Anweisung, mit Kommentar dazwischen.
+    const halb = hdl("Not(in=a, // hier\n    ");
+    const halbMeldung = await fehler(halb);
+    expect(stelle(halbMeldung, halb)?.line).toBe(5);
+  });
+
+  it("markiert in derselben Zeile das Token, das nicht passt", async () => {
+    const text = hdl("Not(in=a out=out);");
+    const meldung = await fehler(text);
+    const stelleDesTokens = stelle(meldung, text);
+    expect(stelleDesTokens?.line).toBe(5);
+    expect(text.slice(stelleDesTokens?.start, stelleDesTokens?.end)).toBe(
+      "out",
+    );
+  });
+
   it("lässt andere Stellen, wo der Kern sie meldet", async () => {
     const text = hdl("Nto(in=a, out=out);");
     const meldung = await fehler(text);

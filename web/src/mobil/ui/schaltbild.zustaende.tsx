@@ -79,6 +79,9 @@ const bild = (rest: {
   gesperrt?: boolean;
   gewaehlt?: string;
   hinweis?: ReactNode;
+  teil?: string;
+  gehoben?: string;
+  neu?: string;
 }) => (
   <Flaeche>
     <Schaltbild
@@ -100,6 +103,12 @@ const bild = (rest: {
 export const zustaende = [
   { id: "werte", darstellung: bild({}) },
   { id: "gewaehlt", darstellung: bild({ gewaehlt: "Probe#0:in" }) },
+  {
+    id: "teil-gewaehlt",
+    darstellung: bild({ teil: "Probe#0" }),
+  },
+  { id: "gehoben", darstellung: bild({ gehoben: "Probe#0" }) },
+  { id: "neu", darstellung: bild({ neu: "Probe#0" }) },
   {
     id: "gesperrt",
     darstellung: bild({ gesperrt: true, hinweis: "Locked" }),

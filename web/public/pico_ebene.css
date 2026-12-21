@@ -1,1 +1,13 @@
 @import "./pico.min.css" layer(pico);
+
+/*
+ * R1 (docs/design/theme.md): Pico färbt nie :root. Seine Wurzelregel setzt
+ * Hintergrund und Schriftfarbe (weiß, wenn data-theme="light" gilt); hier
+ * steht die Papierfarbe aus public/root.css wieder darüber, denn Regeln ohne
+ * Ebene gehen allen Ebenen vor. Gefärbt wird nur noch innerhalb von .altseite
+ * und der alten Dialoge (src/pico/pico.scss).
+ */
+:root {
+  background-color: var(--farbe-paper);
+  color: var(--farbe-ink);
+}

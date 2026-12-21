@@ -6,6 +6,7 @@ import { BaseContext } from "@nand2tetris/components/stores/base.context.js";
 import { progressStore } from "@nand2tetris/components/stores/progress.store.js";
 import { CHIP_PROJECTS } from "@nand2tetris/projects/base.js";
 import { useContext, useEffect, useId, useRef, useState } from "react";
+import { dauer } from "../mobil/theme/bewegung";
 import { animationsOn, isQuiet, signal } from "./feedback";
 import "./feedback.scss";
 
@@ -46,7 +47,8 @@ export const CHIP_USES: Record<string, string[]> = {
 };
 
 const SHOWN_USES = 3;
-const PARTICLES = 18;
+// R4/Hektik: wenige, ruhige Punkte; die Dauer ist der Token `celebrate`.
+const PARTICLES = 8;
 
 export type Card =
   | { kind: "built"; project: string; file: string }
@@ -55,9 +57,13 @@ export type Card =
 function Particles() {
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => {
+    const duration = dauer("celebrate");
+    const easing =
+      ref.current &&
+      getComputedStyle(ref.current).getPropertyValue("--kurve-ease-out").trim();
     ref.current?.childNodes.forEach((node, i) => {
       const angle = (2 * Math.PI * i) / PARTICLES;
-      const radius = 110 + (i % 3) * 30;
+      const radius = 90 + (i % 2) * 30;
       const x = Math.cos(angle) * radius;
       const y = Math.sin(angle) * radius;
       (node as HTMLElement).animate?.(
@@ -65,7 +71,7 @@ function Particles() {
           { transform: "translate(0, 0)", opacity: 1 },
           { transform: `translate(${x}px, ${y}px)`, opacity: 0 },
         ],
-        { duration: 800, easing: "ease-out", fill: "forwards" },
+        { duration, easing: easing || "ease-out", fill: "forwards" },
       );
     });
   }, []);

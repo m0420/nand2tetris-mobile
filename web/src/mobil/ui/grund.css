@@ -25,11 +25,36 @@
 
   body {
     margin: 0;
+    /* Appweit keine Textauswahl und kein Kontextmenü beim langen Druck: Die App
+       ist keine Seite (R1-R7 und Auswahl, docs/design/theme.md). Auswählbar
+       bleiben Eingabefelder, der Editor und Meldungen zum Kopieren. */
+    -webkit-user-select: none;
+    user-select: none;
+    -webkit-touch-callout: none;
     background: var(--farbe-paper);
     color: var(--farbe-ink);
     font-family: var(--schrift-text);
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
+  }
+
+  input,
+  textarea,
+  select,
+  [contenteditable="true"],
+  .cm-editor,
+  [role="alert"],
+  [data-auswaehlbar] {
+    -webkit-user-select: text;
+    user-select: text;
+    -webkit-touch-callout: default;
+  }
+
+  /* Deckender Bildschirm in Papierfarbe: Start und Suspense-Fallback (R7). */
+  .papierschirm {
+    flex: 1;
+    min-height: 0;
+    background: var(--farbe-paper);
   }
 
   /* Textauswahl in der Wash-Farbe, wie in der Vorgabe (theme.md). */

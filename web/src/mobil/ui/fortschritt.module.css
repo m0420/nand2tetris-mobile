@@ -10,7 +10,8 @@
   height: 100%;
   border-radius: var(--radius-pill);
   background: var(--farbe-blue);
-  transition: width var(--dauer-ui) var(--kurve-ease-out);
+  transform-origin: left;
+  transition: transform var(--dauer-ui) var(--kurve-ease-out);
 }
 
 .ring {
@@ -28,5 +29,4 @@
 .bogen {
   stroke: var(--farbe-blue);
   stroke-width: var(--strich-signal-1);
-  transition: stroke-dasharray var(--dauer-ui) var(--kurve-ease-out);
 }

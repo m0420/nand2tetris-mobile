@@ -37,7 +37,10 @@ export function Fortschritt({
   }
   return (
     <div {...rolle} className={stile.balken}>
-      <div className={stile.fuellung} style={{ width: `${anteil * 100}%` }} />
+      <div
+        className={stile.fuellung}
+        style={{ transform: `scaleX(${anteil})` }}
+      />
     </div>
   );
 }

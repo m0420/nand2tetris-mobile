@@ -109,7 +109,12 @@ export interface SchaltbildProps {
   /** Wert eines inneren Drahts, als Zahl am Tipp-Punkt. */
   wertMarke?: Punkt & { text: string };
   gummi?: { von: Punkt; nach: Punkt };
-  geist?: Kasten;
+  /** Gewählter Baustein; die Leiste zeigt seine Aktionen. */
+  teil?: string;
+  /** Der Baustein, den ein Finger gerade zieht: Er hebt sich ab. */
+  gehoben?: string;
+  /** Eben hinzugefügt: kurz hervorgehoben. */
+  neu?: string;
   lupe?: { finger: Punkt; ort: Punkt };
   gesperrt?: boolean;
   /** Hinweiszeile über der Fläche und Leiste darunter. */
@@ -120,7 +125,9 @@ export interface SchaltbildProps {
   onZug?: (finger: number, punkt: Punkt) => void;
   onAuf?: (finger: number, punkt: Punkt, zeit: number) => void;
   onAbbruch?: (finger: number) => void;
-  /** Langer Druck auf einen Baustein; auch VoiceOver öffnet so sein Menü. */
+  /** Langer Druck auf einen Baustein, ohne dass der Finger losgelassen hat. */
+  onLang?: (id: string) => void;
+  /** VoiceOver öffnet das Menü eines Bausteins. */
   onBausteinMenue?: (id: string) => void;
   /** VoiceOver wählt einen Anschluss. */
   onPin?: (schluessel: string) => void;
@@ -144,7 +151,9 @@ export function Schaltbild({
   netz,
   wertMarke,
   gummi,
-  geist,
+  teil: auswahl,
+  gehoben,
+  neu,
   lupe,
   gesperrt,
   hinweis,
@@ -154,6 +163,7 @@ export function Schaltbild({
   onZug,
   onAuf,
   onAbbruch,
+  onLang,
   onBausteinMenue,
   onPin,
 }: SchaltbildProps) {
@@ -175,11 +185,26 @@ export function Schaltbild({
     return () => beobachter.disconnect();
   }, []);
 
+  // Sonst wählt iOS beim Halten und Ziehen Text aus oder zeigt seine Lupe. Nur
+  // nativ und nicht passiv geht das; die Taster brauchen ihre Klicks.
+  useEffect(() => {
+    const element = flaeche.current;
+    if (!element) return;
+    const halte = (e: TouchEvent) => {
+      if (e.target instanceof Element && e.target.closest("[data-eigen]")) {
+        return;
+      }
+      e.preventDefault();
+    };
+    element.addEventListener("touchstart", halte, { passive: false });
+    return () => element.removeEventListener("touchstart", halte);
+  }, []);
+
   const langer = useGeste(
     (ziel) => ziel.closest("[data-teil]") !== null,
     (ausgang, ziel) => {
       const teil = ziel.closest<SVGElement>("[data-teil]")?.dataset.teil;
-      if (ausgang.art === "langerDruck" && teil) onBausteinMenue?.(teil);
+      if (ausgang.art === "langerDruck" && teil) onLang?.(teil);
     },
   );
 
@@ -301,6 +326,7 @@ export function Schaltbild({
         className={stil.flaeche}
         data-testid="schaltplan"
         data-zoom={Math.round(sicht.zoom * 100)}
+        data-sicht={`${Math.round(sicht.x)},${Math.round(sicht.y)},${sicht.zoom}`}
         data-gesperrt={gesperrt || undefined}
         {...langer}
         onPointerDown={(e) => {
@@ -328,6 +354,20 @@ export function Schaltbild({
       >
         <svg className={stil.bild} role="group" aria-label={t`Schematic`}>
           <defs>
+            <filter
+              id={`${id}-schatten`}
+              x="-20%"
+              y="-20%"
+              width="140%"
+              height="160%"
+            >
+              <feDropShadow
+                className={stil.schatten}
+                dx={0}
+                dy={6}
+                stdDeviation={6}
+              />
+            </filter>
             <pattern
               id={`${id}-raster`}
               patternUnits="userSpaceOnUse"
@@ -366,10 +406,18 @@ export function Schaltbild({
               />
             ))}
             {bausteine.map((b) => (
-              <g key={b.id}>
+              <g
+                key={b.id}
+                className={stil.baustein}
+                data-gehoben={b.id === gehoben || undefined}
+                data-neu={b.id === neu || undefined}
+                filter={b.id === gehoben ? `url(#${id}-schatten)` : undefined}
+              >
                 <rect
                   className={stil.teil}
                   data-teil={b.id}
+                  data-gewaehlt={b.id === auswahl || undefined}
+                  aria-pressed={b.id === auswahl}
                   role="button"
                   tabIndex={0}
                   aria-label={t`Part ${bausteinName(bausteine, b.id)}`}
@@ -474,16 +522,6 @@ export function Schaltbild({
                 y1={gummi.von.y}
                 x2={gummi.nach.x}
                 y2={gummi.nach.y}
-              />
-            )}
-            {geist && (
-              <rect
-                className={stil.geist}
-                x={geist.x}
-                y={geist.y}
-                width={geist.breite}
-                height={geist.hoehe}
-                rx={6}
               />
             )}
             {wertMarke && (

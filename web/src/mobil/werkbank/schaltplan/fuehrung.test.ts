@@ -118,6 +118,7 @@ const bild = (teile: Partial<Bild>): Bild => ({
   konstanten: [],
   marken: [],
   lagen: {},
+  rahmen: {},
   ...teile,
 });
 const anschluss = (

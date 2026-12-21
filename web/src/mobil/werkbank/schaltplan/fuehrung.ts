@@ -14,7 +14,7 @@ import {
   type Schild,
   type Segment,
 } from "./geometrie";
-import { dsatur } from "./kennfarben";
+import { behalte, dsatur } from "./kennfarben";
 import {
   type Baustein,
   kombinatorischeSchleife,
@@ -137,19 +137,76 @@ function freierPlatz(
   }
 }
 
-/** Platz, auf den ein gezogener Baustein einrastet (Regel 7). */
+/**
+ * Erster freier Rasterplatz nahe `ziel`, dessen Platzbedarf ganz in `bereich`
+ * liegt; `undefined`, wenn dort keiner frei ist.
+ */
+function freierPlatzIn(
+  form: Form,
+  ziel: Punkt,
+  belegt: { form: Form; lage: Punkt }[],
+  bereich: Bereich,
+): Punkt | undefined {
+  const links = bereich.x + form.links;
+  const rechts = bereich.x + bereich.breite - form.breite - form.rechts;
+  const unten = bereich.y + bereich.hoehe - form.hoehe;
+  if (rechts < links || unten < bereich.y) return undefined;
+  const innen = (p: Punkt) =>
+    p.x >= links && p.x <= rechts && p.y >= bereich.y && p.y <= unten;
+  const start = {
+    x: aufRaster(Math.min(rechts, Math.max(links, ziel.x))),
+    y: aufRaster(Math.min(unten, Math.max(bereich.y, ziel.y))),
+  };
+  const grenze = Math.ceil((bereich.breite + bereich.hoehe) / RASTER);
+  for (let r = 0; r <= grenze; r++) {
+    for (let dx = -r; dx <= r; dx++) {
+      const rest = r - Math.abs(dx);
+      for (const dy of rest === 0 ? [0] : [rest, -rest]) {
+        const p = { x: start.x + dx * RASTER, y: start.y + dy * RASTER };
+        if (innen(p) && belegt.every((b) => frei(form, p, b.form, b.lage))) {
+          return p;
+        }
+      }
+    }
+  }
+  return undefined;
+}
+
+/** Platzbedarf eines Rahmenpins: sein Kasten, davor Stummel und Schild. */
+const rahmenForm = (art: BildAnschluss["art"]): Form => ({
+  breite: IO_BREITE,
+  hoehe: IO_HOEHE,
+  links: art === "eingang" ? 0 : ZONE,
+  rechts: art === "eingang" ? ZONE : 0,
+});
+
+/** Schlüssel eines Rahmenpins in `Bild.rahmen`. */
+const rahmenSchluessel = (art: BildAnschluss["art"], name: string) =>
+  `${art === "eingang" ? "ein" : "aus"}:${name}`;
+
+/**
+ * Platz, auf den ein gezogener Baustein einrastet (Regel 7): frei von den
+ * anderen Bausteinen und den Rahmenpins.
+ */
 export function raste(
   netzliste: Netzliste,
   lagen: Lagen,
   id: string,
   ziel: Punkt,
   schrift = 1,
+  rahmen: readonly BildAnschluss[] = [],
 ): Punkt {
   const alle = formen(netzliste, schrift);
   const i = netzliste.bausteine.findIndex((b) => b.id === id);
-  const belegt = netzliste.bausteine.flatMap((b, j) =>
-    j !== i && lagen[b.id] ? [{ form: alle[j], lage: lagen[b.id] }] : [],
-  );
+  const belegt = [
+    ...netzliste.bausteine.flatMap((b, j) =>
+      j !== i && lagen[b.id] ? [{ form: alle[j], lage: lagen[b.id] }] : [],
+    ),
+    ...rahmen.map((a) => ({
+      form: rahmenForm(a.art),
+      lage: { x: a.x, y: a.y },
+    })),
+  ];
   return freierPlatz(alle[i], ziel, belegt);
 }
 
@@ -861,36 +918,159 @@ const beschriftung = (pin: BildPin, text: string, unten = false): Kasten => {
   };
 };
 
+/** Was vom Bild davor bleibt (Plan n-nachbesserung.md, N1). */
+export interface Fortsetzung {
+  /** Gespeicherte Lagen der Rahmenpins, Schlüssel wie `Bild.rahmen`. */
+  rahmen?: Lagen;
+  /**
+   * Das Bild davor. Seine Leitungen bleiben Punkt für Punkt, solange ihre Pins
+   * gleich liegen und nichts Neues sie schneidet; mit ihnen bleiben die
+   * Kennfarben. Neu geführt wird nur der Rest.
+   */
+  vorher?: Bild | null;
+  /**
+   * Wohin ein Baustein ohne Lage kommt, den die Person eben hinzugefügt hat:
+   * auf den ersten freien Platz nahe `nahe`, ganz in `bereich` (dem sichtbaren
+   * Ausschnitt). Ist dort keiner frei, auf den nächsten freien Platz.
+   */
+  neu?: { nahe: Punkt; bereich: Bereich };
+}
+
+/** Ein Rechteck in Weltkoordinaten. */
+export interface Bereich extends Punkt {
+  breite: number;
+  hoehe: number;
+}
+
+/** Wo ein neuer Baustein rechts neben `k` hinkommt, mit Platz für die Drähte. */
+export const rechtsNeben = (k: Bereich): Punkt => ({
+  x: k.x + k.breite + 2 * ZONE + RASTER,
+  y: k.y,
+});
+
+/** Schlüssel eines Pins, unabhängig von seiner Lage. */
+type PinSchluessel = string;
+
+/** Je Netz: Schlüssel des Treibers und Lage aller Pins. */
+function endpunkte(
+  bild: Pick<Bild, "bausteine" | "anschluesse">,
+): Map<number, { treiber?: PinSchluessel; signatur: string }> {
+  const teile = new Map<number, string[]>();
+  const treiber = new Map<number, PinSchluessel>();
+  const trage = (pin: BildPin, schluessel: PinSchluessel) => {
+    if (pin.netz === null) return;
+    if (pin.seite === "rechts") treiber.set(pin.netz, schluessel);
+    const liste = teile.get(pin.netz) ?? [];
+    liste.push(`${schluessel}@${pin.x},${pin.y}`);
+    teile.set(pin.netz, liste);
+  };
+  for (const b of bild.bausteine) {
+    b.pins.forEach((pin, j) => {
+      trage(pin, `${b.id}/${j}`);
+    });
+  }
+  for (const a of bild.anschluesse) {
+    trage(a.pin, rahmenSchluessel(a.art, a.pin.name));
+  }
+  return new Map(
+    [...teile].map(([netz, liste]) => [
+      netz,
+      { treiber: treiber.get(netz), signatur: liste.sort().join(" ") },
+    ]),
+  );
+}
+
 /**
  * Berechnet das Bild aus Netzliste und gespeicherten Lagen. Bausteine ohne Lage
- * setzt die Schichtung; kein Baustein mit freier Lage wird bewegt. `null` bei
+ * setzt beim ersten Bild die Schichtung, danach kommen sie neben ihren
+ * Vorgänger im Text; kein Baustein mit freier Lage wird bewegt. `null` bei
  * einer Schleife ohne getaktetes Teil (Regel 9).
  */
 export function fuehre(
   netzliste: Netzliste,
   lagen: Lagen = {},
   schrift = 1,
+  { rahmen: festeRahmen = {}, vorher = null, neu }: Fortsetzung = {},
 ): Bild | null {
   if (kombinatorischeSchleife(netzliste)) return null;
   const belegung = belege(netzliste);
   const alle = formen(netzliste, schrift);
   const { netze } = netzliste;
 
-  // Lagen: gespeicherte zuerst, dann die der Schichtung für den Rest.
+  // Gespeicherte Rahmenpins liegen fest; neue Bausteine weichen ihnen aus.
+  // Gespeicherte Lagen gelten wie sie sind: `raste` hält sie schon frei.
+  const rahmenArten = [
+    ["eingang", netzliste.eingaenge],
+    ["ausgang", netzliste.ausgaenge],
+  ] as const;
+  const festeKaesten: { form: Form; lage: Punkt }[] = [];
+  for (const [art, pins] of rahmenArten) {
+    for (const pin of pins) {
+      const p = festeRahmen[rahmenSchluessel(art, pin.name)];
+      if (!p) continue;
+      festeKaesten.push({
+        form: rahmenForm(art),
+        lage: {
+          x: art === "eingang" ? p.x - IO_BREITE : p.x,
+          y: p.y - IO_HOEHE / 2,
+        },
+      });
+    }
+  }
+
+  // Lagen: gespeicherte zuerst. Ohne jede Lage setzt die Schichtung alle,
+  // sonst kommt ein neues Teil rechts neben seinen Vorgänger im Text.
   const orte: (Punkt | undefined)[] = netzliste.bausteine.map(() => undefined);
   const belegt: { form: Form; lage: Punkt }[] = [];
-  const setze = (i: number, ziel: Punkt) => {
-    const lage = freierPlatz(alle[i], ziel, belegt);
+  const setze = (i: number, ziel: Punkt, neu = true) => {
+    const lage = freierPlatz(
+      alle[i],
+      ziel,
+      neu ? [...festeKaesten, ...belegt] : belegt,
+    );
     orte[i] = lage;
     belegt.push({ form: alle[i], lage });
   };
   netzliste.bausteine.forEach((b, i) => {
-    if (lagen[b.id]) setze(i, lagen[b.id]);
+    if (lagen[b.id]) setze(i, lagen[b.id], false);
   });
-  if (belegt.length < alle.length) {
+  if (!neu && orte.every((o) => o === undefined)) {
     const auto = schichte(netzliste, belegung, alle);
-    netzliste.bausteine.forEach((b, i) => {
-      if (!lagen[b.id]) setze(i, auto[i]);
+    netzliste.bausteine.forEach((_, i) => {
+      setze(i, auto[i]);
+    });
+  } else {
+    netzliste.bausteine.forEach((_, i) => {
+      if (orte[i]) return;
+      const sichtbar =
+        neu &&
+        freierPlatzIn(
+          alle[i],
+          neu.nahe,
+          [...festeKaesten, ...belegt],
+          neu.bereich,
+        );
+      if (neu) {
+        setze(i, sichtbar || neu.nahe);
+        return;
+      }
+      let j = i - 1;
+      while (j >= 0 && !orte[j]) j--;
+      if (j >= 0) {
+        const v = orte[j] as Punkt;
+        setze(i, {
+          x: v.x + alle[j].breite + alle[j].rechts + RASTER + alle[i].links,
+          y: v.y,
+        });
+        return;
+      }
+      // Am Anfang des Texts: links neben den ersten Nachfolger.
+      j = orte.findIndex(Boolean);
+      const n = orte[j] as Punkt;
+      setze(i, {
+        x: n.x - alle[j].links - RASTER - alle[i].rechts - alle[i].breite,
+        y: n.y,
+      });
     });
   }
 
@@ -975,40 +1155,111 @@ export function fuehre(
       pins.map(() => IO_HOEHE),
       () => IO_ABSTAND - IO_HOEHE,
     );
-    return pins.map((pin, i) => {
+    // Gespeicherte bleiben, wo sie sind. Ein neuer Pin neben gespeicherten
+    // nimmt deren Spalte und rückt auf die nächste freie Höhe.
+    const form = rahmenForm(art);
+    const kasten = (p: Punkt): Punkt => ({
+      x: art === "eingang" ? p.x - IO_BREITE : p.x,
+      y: p.y - IO_HOEHE / 2,
+    });
+    const fest = pins.map(
+      (pin) => festeRahmen[rahmenSchluessel(art, pin.name)],
+    );
+    const spalte = fest.find(Boolean)?.x;
+    const gesetzt = fest.filter((p): p is Punkt => p !== undefined);
+    const frei_ = (p: Punkt) =>
+      gesetzt.every((q) => Math.abs(q.y - p.y) >= IO_ABSTAND) &&
+      [...festeKaesten, ...belegt].every((b) =>
+        frei(form, kasten(p), b.form, b.lage),
+      );
+    const stellen = pins.map((_, i): Punkt => {
+      const gespeichert = fest[i];
+      if (gespeichert) return gespeichert;
       // Die Pinhöhe liegt auf dem Raster.
       const y = aufRaster(oben[i] + IO_HOEHE / 2);
-      return {
-        art,
-        x: art === "eingang" ? pinX - IO_BREITE : pinX,
-        y: y - IO_HOEHE / 2,
-        breite: IO_BREITE,
-        hoehe: IO_HOEHE,
-        pin: bildPin(
-          { x: pinX, y },
-          art === "eingang" ? "rechts" : "links",
-          pin,
-          belegte[i],
-        ),
-      };
+      if (spalte === undefined) return { x: pinX, y };
+      let p = { x: spalte, y };
+      for (let r = 1; !frei_(p); r++) {
+        const d = (r >> 1) * RASTER;
+        p = { x: spalte, y: r % 2 === 1 ? y + d + RASTER : y - d };
+      }
+      gesetzt.push(p);
+      belegt.push({ form, lage: kasten(p) });
+      return p;
     });
+    return pins.map((pin, i) => ({
+      art,
+      ...kasten(stellen[i]),
+      breite: IO_BREITE,
+      hoehe: IO_HOEHE,
+      pin: bildPin(
+        stellen[i],
+        art === "eingang" ? "rechts" : "links",
+        pin,
+        belegte[i],
+      ),
+    }));
   };
   const anschluesse = [
     ...rahmen("eingang", netzliste.eingaenge, belegung.ein, aufRaster(einX)),
     ...rahmen("ausgang", netzliste.ausgaenge, belegung.aus, aufRaster(ausX)),
   ];
 
-  // Raster mit Rand für die äußeren Spuren.
+  // Vom Bild davor: die Wege der Netze, deren Pins alle gleich liegen, und
+  // die Farben nach dem Treiber.
+  const alteWege = new Map<number, Segment[]>();
+  const alteFarben = new Map<number, number>();
+  /** Netze, die schon Fahne waren und deren Pins gleich liegen: Sie bleiben es. */
+  const alteFahnen = new Set<number>();
+  if (vorher) {
+    const davor = endpunkte(vorher);
+    const nachSignatur = new Map(
+      [...davor].map(([m, e]) => [e.signatur, m] as const),
+    );
+    const nachTreiber = new Map(
+      [...davor].flatMap(([m, e]) =>
+        e.treiber === undefined ? [] : [[e.treiber, m] as const],
+      ),
+    );
+    const fahnen = new Set(vorher.fahnen.map((f) => f.netz));
+    const ohneWeg = new Set([
+      ...fahnen,
+      ...vorher.konstanten.map((f) => f.netz),
+    ]);
+    const segmenteVon = new Map<number, Segment[]>();
+    for (const seg of vorher.segmente) {
+      const liste = segmenteVon.get(seg.netz) ?? [];
+      liste.push(seg);
+      segmenteVon.set(seg.netz, liste);
+    }
+    for (const [n, e] of endpunkte({ bausteine, anschluesse })) {
+      const t =
+        e.treiber === undefined ? undefined : nachTreiber.get(e.treiber);
+      const farbe = t === undefined ? null : vorher.farben[t];
+      if (farbe != null) alteFarben.set(n, farbe);
+      const m = nachSignatur.get(e.signatur);
+      const wege = m === undefined ? undefined : segmenteVon.get(m);
+      if (m !== undefined && wege && !ohneWeg.has(m)) alteWege.set(n, wege);
+      if (m !== undefined && fahnen.has(m)) alteFahnen.add(n);
+    }
+  }
+
+  // Raster mit Rand für die äußeren Spuren, auch um die alten Wege.
   const kaesten: Kasten[] = [...bausteine, ...anschluesse];
+  const umfang: Kasten[] = [
+    ...kaesten,
+    ...[...alteWege.values()]
+      .flat()
+      .flatMap((seg) => [seg.von, seg.bis])
+      .map((p) => ({ ...p, breite: 0, hoehe: 0 })),
+  ];
   const rand = RASTER * (8 + Math.min(32, netze.length));
   const x0 =
-    Math.floor(Math.min(0, ...kaesten.map((k) => k.x)) / RASTER) * RASTER -
-    rand;
+    Math.floor(Math.min(0, ...umfang.map((k) => k.x)) / RASTER) * RASTER - rand;
   const y0 =
-    Math.floor(Math.min(0, ...kaesten.map((k) => k.y)) / RASTER) * RASTER -
-    rand;
-  const x1 = Math.max(0, ...kaesten.map((k) => k.x + k.breite)) + rand;
-  const y1 = Math.max(0, ...kaesten.map((k) => k.y + k.hoehe)) + rand;
+    Math.floor(Math.min(0, ...umfang.map((k) => k.y)) / RASTER) * RASTER - rand;
+  const x1 = Math.max(0, ...umfang.map((k) => k.x + k.breite)) + rand;
+  const y1 = Math.max(0, ...umfang.map((k) => k.y + k.hoehe)) + rand;
   const breite = Math.ceil((x1 - x0) / RASTER) + 1;
   const hoehe = Math.ceil((y1 - y0) / RASTER) + 1;
 
@@ -1103,7 +1354,49 @@ export function fuehre(
       jeNetz[n].senken,
     );
   const gitter = leer();
+  // Alte Wege bleiben, wenn jede ihrer Kanten noch frei ist: nicht im Kasten,
+  // an keinem fremden Pin, nicht durch eine Beschriftung.
+  const knoten = (p: Punkt) =>
+    ((p.y - y0) / RASTER) * breite + (p.x - x0) / RASTER;
+  const nutzbar = (n: number, k: number) =>
+    (gitter.pin[n] !== 0 || gitter.gesperrt[n] === 0) &&
+    (gitter.reserviert[n] === 0 || gitter.reserviert[n] === k);
+  const passt = (a: number, b: number, k: number) => {
+    if (!nutzbar(a, k) || !nutzbar(b, k)) return false;
+    if (b - a === 1) {
+      return (
+        gitter.kanteW[a] === 0 &&
+        [gitter.knotenW[a], gitter.knotenW[b]].every((w) => w === 0 || w === k)
+      );
+    }
+    return (
+      gitter.kanteS[a] === 0 &&
+      gitter.gesperrtS[a] === 0 &&
+      [gitter.knotenS[a], gitter.knotenS[b]].every((w) => w === 0 || w === k)
+    );
+  };
+  const behalten = new Set<number>();
+  for (const n of fuehrbar) {
+    const wege = alteWege.get(n);
+    if (!wege) continue;
+    const kanten: number[] = [];
+    for (const { von, bis } of wege) {
+      const schritt = von.y === bis.y ? 1 : breite;
+      const [a, b] = [knoten(von), knoten(bis)].sort((p, q) => p - q);
+      for (let i = a; i < b; i += schritt) kanten.push(i, i + schritt);
+    }
+    let gut = true;
+    for (let i = 0; gut && i < kanten.length; i += 2) {
+      gut = passt(kanten[i], kanten[i + 1], n + 1);
+    }
+    if (!gut) continue;
+    for (let i = 0; i < kanten.length; i += 2) {
+      gitter.lege(kanten[i], kanten[i + 1], n + 1);
+    }
+    behalten.add(n);
+  }
   const gescheitert = fuehrbar
+    .filter((n) => !behalten.has(n) && !alteFahnen.has(n))
     .filter((n) => !lege(gitter, n))
     .filter((n) => {
       // Zweiter Anlauf: die Netze vor seinen Pins räumen, es zuerst führen und
@@ -1132,7 +1425,7 @@ export function fuehre(
       });
       return true;
     });
-  const alsFahne = new Set(gescheitert);
+  const alsFahne = new Set([...gescheitert, ...alteFahnen]);
   netze.forEach((netz, n) => {
     if (netz.konstante === undefined && !fuehrbar.includes(n)) alsFahne.add(n);
   });
@@ -1150,7 +1443,9 @@ export function fuehre(
   // Kennfarben. Ein Netz ohne freie Farbe wird neu geführt, bekommt die
   // seltenste Farbe und darf deren Netze nicht kreuzen; sonst wird es zur Fahne.
   const paare = kreuzungen().map((f) => [f.a, f.b] as const);
-  const farben = dsatur(netze.length, paare, KENNFARBEN);
+  const farben = vorher
+    ? behalte(netze.length, paare, KENNFARBEN, alteFarben, behalten)
+    : dsatur(netze.length, paare, KENNFARBEN);
   const ohne = [...new Set(paare.flat())].filter((n) => farben[n] === null);
   for (const n of ohne) gitter.entferne(n + 1);
   gitter.grenze = GRENZE_FARBE;
@@ -1263,5 +1558,11 @@ export function fuehre(
     konstanten,
     marken,
     lagen: Object.fromEntries(bausteine.map((b) => [b.id, { x: b.x, y: b.y }])),
+    rahmen: Object.fromEntries(
+      anschluesse.map((a) => [
+        rahmenSchluessel(a.art, a.pin.name),
+        { x: a.pin.x, y: a.pin.y },
+      ]),
+    ),
   };
 }

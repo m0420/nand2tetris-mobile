@@ -88,7 +88,7 @@ export const Editor = ({
       className={`Editor ${dynamicHeight ? "dynamic-height" : ""} ${className}`}
       style={style}
     >
-      <Suspense fallback="Loading...">
+      <Suspense fallback={<div className="papierschirm" aria-busy="true" />}>
         <CodeMirror
           value={value}
           onChange={onChange}

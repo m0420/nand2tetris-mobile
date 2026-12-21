@@ -41,13 +41,14 @@ const sirene: Funktion = {
 };
 
 // Ein Beispiel, das kein Kurs-Chip ist. Beide Fassungen unterscheiden sich nur
-// in der Reihenfolge der Bauteile.
+// in der Reihenfolge der Bauteile. Eingerückt um zwei: So stehen die Zeilen auf
+// dem iPhone ganz auf der Karte.
 const alarm = (teile: readonly string[]) => `CHIP Alarm {
-    IN door, window, armed;
-    OUT siren;
+  IN door, window, armed;
+  OUT siren;
 
-    PARTS:
-${teile.map((teil) => `    ${teil}`).join("\n")}
+  PARTS:
+${teile.map((teil) => `  ${teil}`).join("\n")}
 }`;
 const oderTeil = "Or(a=door, b=window, out=open);";
 const undTeil = "And(a=open, b=armed, out=siren);";
@@ -170,6 +171,7 @@ export const kapitel01: Record<string, Lektion> = {
     ],
   },
   "1.3": {
+    bauen: msg`Build Not, And, Or`,
     karten: [
       {
         art: "text",

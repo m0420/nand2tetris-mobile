@@ -100,7 +100,7 @@ Eine Schicht füllt sich mit Blau (Tinte), wie viele Dateien grün sind. Volle S
 
 ## Lernen (Tab)
 
-- Ebene 1: Kapitel 1 bis 12, je mit Einheiten (aus `web/src/learn/units.ts`, B3-K), Status „gesehen“ und Buchkapitel als Verweis.
+- Ebene 1: Kapitel 1 bis 12, je mit Einheiten (aus `web/src/mobil/lektionen/verzeichnis.ts`), Status „gesehen“ und Buchkapitel als Verweis.
 - Ebene 2: Einheit mit Video (eigene Datei aus `Videos/`), Bild-in-Bild, „Zur Werkbank: <Chip>“.
 - Ohne Videodateien: Hinweis, wie man Videos über die Dateien-App ablegt.
 - Zusätzlich „HDL-Spickzettel“: Syntax (`CHIP`, `IN`, `OUT`, `PARTS:`, Busse `a[0..7]`, `true`/`false`), ohne Beispiel aus einem Kurs-Chip.

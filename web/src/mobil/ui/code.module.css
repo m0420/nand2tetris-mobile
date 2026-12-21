@@ -35,6 +35,14 @@
   background: var(--farbe-marker);
 }
 
+/* Ein hervorgehobener Name: Fläche und Strichstärke, nicht nur Farbe. */
+.wort {
+  padding: 0;
+  background: var(--farbe-marker);
+  color: inherit;
+  font-weight: var(--schrift-group-gewicht);
+}
+
 .hinweis {
   margin-inline-start: var(--abstand-3);
   color: var(--farbe-ink-2);

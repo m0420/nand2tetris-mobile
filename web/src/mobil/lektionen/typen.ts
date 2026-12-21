@@ -41,4 +41,6 @@ export interface Frage {
 export interface Lektion {
   karten: readonly Karte[];
   fragen: readonly Frage[];
+  /** Beschriftung des Knopfs, der am Ende zur Platine des Kapitels führt. */
+  bauen?: MessageDescriptor;
 }

@@ -1,83 +1,112 @@
-// Die Gesten des Schaltplans als reine Rechnung (kapitel-1.md 2.4). „Bild“ sind
-// Punkte auf der Fläche in pt, „Welt“ die Koordinaten der Zeichnung; dazwischen
-// liegt die Sicht. Alle Maße kommen aus touch.ts.
+// Die Gesten des Schaltplans als reine Rechnung (kapitel-1.md 2.4), in Punkten
+// auf der Fläche. Alle Maße kommen aus touch.ts.
 //
 // Lernschutz: Gefangen wird nur der nächste Anschluss, ob er passt oder nicht.
 import { touch } from "../../theme/touch";
-import type { Punkt } from "./netzliste";
-
-export interface Sicht {
-  zoom: number;
-  x: number;
-  y: number;
-}
-
-export interface Flaeche {
-  breite: number;
-  hoehe: number;
-}
-
-export const zuWelt = (s: Sicht, p: Punkt): Punkt => ({
-  x: (p.x - s.x) / s.zoom,
-  y: (p.y - s.y) / s.zoom,
-});
-
-export const zuBild = (s: Sicht, p: Punkt): Punkt => ({
-  x: p.x * s.zoom + s.x,
-  y: p.y * s.zoom + s.y,
-});
+import {
+  type Flaeche,
+  type Kasten,
+  type Ort,
+  type Ortsplan,
+  type Punkt,
+  SCHIENE,
+  type Sicht,
+  zuWelt,
+} from "../../ui/leitung";
 
 const abstand = (a: Punkt, b: Punkt) => Math.hypot(a.x - b.x, a.y - b.y);
 
+const innen = (k: Kasten, p: Punkt) =>
+  p.x >= k.x && p.x <= k.x + k.breite && p.y >= k.y && p.y <= k.y + k.hoehe;
+
 // --- Treffen und Fangen ----------------------------------------------------
 
-/** Der nächste Mittelpunkt im Umkreis von `radius` pt auf dem Bildschirm. */
-function naechster<T extends Punkt>(
-  punkte: readonly T[],
-  welt: Punkt,
-  zoom: number,
-  radius: number,
-): T | undefined {
-  let beste: T | undefined;
-  let weite = radius;
-  for (const punkt of punkte) {
-    const d = abstand(punkt, welt) * zoom;
+/** Worauf der Finger liegt. */
+export type Ziel =
+  | { art: "pin"; schluessel: string }
+  /** Eine Kachel am Rand; ihr Pin hat denselben Schlüssel. */
+  | { art: "kachel"; schluessel: string }
+  | { art: "teil"; id: string }
+  | { art: "leitung"; id: string }
+  | { art: "leer" };
+
+/**
+ * Der Pin unter dem Finger. Nach außen reicht seine Fläche 44 pt weit um ihn
+ * herum, nach innen nur ein Stück: Der Baustein selbst bleibt zum Ziehen da.
+ */
+export function pinBei(
+  orte: ReadonlyMap<string, Ort>,
+  p: Punkt,
+): string | undefined {
+  let beste: string | undefined;
+  let weite = 1;
+  for (const [schluessel, o] of orte) {
+    const nachInnen = (p.x - o.x) * -o.richtung;
+    const radius = nachInnen > 0 ? o.innen : touch["pin-hit"] * 0.6;
+    if (radius === 0 && nachInnen > 0) continue;
+    const d = Math.hypot(
+      nachInnen / Math.max(1, radius),
+      (p.y - o.y) / (touch["pin-hit"] / 2),
+    );
     if (d <= weite) {
-      beste = punkt;
       weite = d;
+      beste = schluessel;
     }
   }
   return beste;
 }
 
-/** Trefferfläche eines Pins: 44 pt auf dem Bildschirm bei jedem Zoom. */
-export const trefferPin = <T extends Punkt>(
-  pins: readonly T[],
-  welt: Punkt,
-  zoom: number,
-) => naechster(pins, welt, zoom, touch["pin-hit"] / 2);
+/** Der Pin, auf dem ein gezogener Draht einrastet: der nächste im Umkreis. */
+export function fang(
+  orte: ReadonlyMap<string, Ort>,
+  p: Punkt,
+  ausser?: string,
+): string | undefined {
+  let beste: string | undefined;
+  let weite: number = touch["snap-radius"];
+  for (const [schluessel, o] of orte) {
+    const d = abstand(o, p);
+    if (schluessel !== ausser && d <= weite) {
+      weite = d;
+      beste = schluessel;
+    }
+  }
+  return beste;
+}
 
-/** Fang am Ende eines gezogenen Drahts. */
-export const fang = <T extends Punkt>(
-  pins: readonly T[],
-  welt: Punkt,
-  zoom: number,
-) => naechster(pins, welt, zoom, touch["snap-radius"]);
+export function kachelBei(
+  { kacheln }: Pick<Ortsplan, "kacheln">,
+  orte: ReadonlyMap<string, Ort>,
+  p: Punkt,
+): string | undefined {
+  for (const [schluessel, { oben, hoehe }] of kacheln) {
+    const o = orte.get(schluessel);
+    if (!o || p.y < oben || p.y > oben + hoehe) continue;
+    if (o.richtung === 1 ? p.x <= o.x : p.x >= o.x) return schluessel;
+  }
+  return undefined;
+}
 
-/** Unter diesem Zoom wird nicht verdrahtet: Ein Tipp holt 100 %. */
-export const beiTipp = (zoom: number): "waehlen" | "Zoom auf 100 %" =>
-  zoom < touch["zoom-edit-min"] ? "Zoom auf 100 %" : "waehlen";
-
-/** Abstand eines Punkts zu einer Strecke, für den Tipp auf einen Draht. */
-export function zurStrecke(p: Punkt, von: Punkt, nach: Punkt): number {
-  const dx = nach.x - von.x;
-  const dy = nach.y - von.y;
-  const l = dx * dx + dy * dy;
-  const t =
-    l === 0
-      ? 0
-      : Math.max(0, Math.min(1, ((p.x - von.x) * dx + (p.y - von.y) * dy) / l));
-  return abstand(p, { x: von.x + t * dx, y: von.y + t * dy });
+export function zielBei(
+  plan: Ortsplan,
+  p: Punkt,
+  leitungBei: (p: Punkt) => string | undefined,
+): Ziel {
+  // Die Kacheln liegen über allem.
+  const kachel = kachelBei(plan, plan.orte, p);
+  if (kachel) {
+    // Der Punkt selbst ist der Pin, auch wo er auf der Kachel liegt.
+    const o = plan.orte.get(kachel);
+    const amPunkt = o && abstand(o, p) < touch["pin-dot"];
+    return { art: amPunkt ? "pin" : "kachel", schluessel: kachel };
+  }
+  const pin = pinBei(plan.orte, p);
+  if (pin) return { art: "pin", schluessel: pin };
+  // Der zuletzt gezeichnete liegt oben.
+  const teil = [...plan.kaesten].reverse().find(([, k]) => innen(k, p));
+  if (teil) return { art: "teil", id: teil[0] };
+  const id = leitungBei(p);
+  return id ? { art: "leitung", id } : { art: "leer" };
 }
 
 // --- Sicht -------------------------------------------------------------------
@@ -120,174 +149,198 @@ export function zweiFinger(
   };
 }
 
-/** Die ganze Zeichnung mittig, höchstens in 100 %. */
-export function einpassen(
-  kaesten: readonly (Punkt & Flaeche)[],
-  flaeche: Flaeche,
-  rand = 16,
-): Sicht {
-  // Die Taster der Eingänge sind mindestens 44 pt groß und ragen bei kleinem
-  // Zoom über ihren Kasten hinaus. Links liegt dort die Wischkante.
-  const links0 =
-    rand +
-    Math.max(
-      0,
-      (touch["target-min"] - touch["io-size"] * touch["zoom-min"]) / 2,
-    );
-  if (kaesten.length === 0) return { zoom: 1, x: links0, y: rand };
+/** Was zwischen den beiden Schienen frei ist, mit Luft für die Leitungen. */
+export const mitte = (flaeche: Flaeche): Kasten => {
+  const seite = SCHIENE + touch["part-gap"] * 0.7;
+  const rand = touch["part-gap"] / 2;
+  return {
+    x: seite,
+    y: rand,
+    breite: Math.max(1, flaeche.breite - 2 * seite),
+    hoehe: Math.max(1, flaeche.hoehe - 2 * rand),
+  };
+};
+
+/** Alle Bausteine mittig zwischen den Schienen, höchstens in 100 %. */
+export function einpassen(kaesten: readonly Kasten[], flaeche: Flaeche): Sicht {
+  const platz = mitte(flaeche);
+  if (kaesten.length === 0) {
+    return {
+      zoom: 1,
+      x: platz.x + platz.breite / 2,
+      y: platz.y + platz.hoehe / 2,
+    };
+  }
   const links = Math.min(...kaesten.map((k) => k.x));
   const oben = Math.min(...kaesten.map((k) => k.y));
   const breite = Math.max(...kaesten.map((k) => k.x + k.breite)) - links;
   const hoehe = Math.max(...kaesten.map((k) => k.y + k.hoehe)) - oben;
   const zoom = grenzeZoom(
-    Math.min(
-      (flaeche.breite - links0 - rand) / breite,
-      (flaeche.hoehe - 2 * rand) / hoehe,
-    ),
+    Math.min(platz.breite / breite, platz.hoehe / hoehe),
     1,
   );
   // Passt es auch bei 50 % nicht, beginnt die Zeichnung links oben.
-  const versatz = (
-    vorn: number,
-    platz: number,
-    groesse: number,
-    start: number,
-  ) => Math.max(vorn, (platz - groesse * zoom) / 2) - start * zoom;
+  const versatz = (vorn: number, weit: number, groesse: number, ab: number) =>
+    vorn + Math.max(0, (weit - groesse * zoom) / 2) - ab * zoom;
   return {
     zoom,
-    x: versatz(links0, flaeche.breite, breite, links),
-    y: versatz(rand, flaeche.hoehe, hoehe, oben),
+    x: versatz(platz.x, platz.breite, breite, links),
+    y: versatz(platz.y, platz.hoehe, hoehe, oben),
   };
 }
 
-/** Wie schnell die Fläche am Rand mitrollt, in pt je Sekunde. */
-export function rollen(finger: Punkt, flaeche: Flaeche): Punkt {
-  const rand = touch["edge-pan"];
-  const achse = (p: number, laenge: number) => {
-    const tief =
-      p < rand ? rand - p : p > laenge - rand ? laenge - rand - p : 0;
-    return Math.max(-1, Math.min(1, tief / rand)) * touch["edge-pan-speed"];
+/**
+ * Hält die Zeichnung im Bild: Passt sie hinein, bleibt sie ganz zu sehen; ist
+ * sie größer, füllt sie immer mehr als die Hälfte der Fläche.
+ */
+export function haltImBild(
+  sicht: Sicht,
+  kaesten: readonly Kasten[],
+  flaeche: Flaeche,
+): Sicht {
+  if (kaesten.length === 0) return sicht;
+  const platz = mitte(flaeche);
+  const halte = (
+    lage: number,
+    ab: number,
+    bis: number,
+    vorn: number,
+    weit: number,
+  ) => {
+    const rest = Math.min((bis - ab) * sicht.zoom, weit * 0.6);
+    const unten = vorn + rest - bis * sicht.zoom;
+    const oben = vorn + weit - rest - ab * sicht.zoom;
+    return Math.max(unten, Math.min(oben, lage));
   };
   return {
-    x: achse(finger.x, flaeche.breite),
-    y: achse(finger.y, flaeche.hoehe),
+    zoom: sicht.zoom,
+    x: halte(
+      sicht.x,
+      Math.min(...kaesten.map((k) => k.x)),
+      Math.max(...kaesten.map((k) => k.x + k.breite)),
+      platz.x,
+      platz.breite,
+    ),
+    y: halte(
+      sicht.y,
+      Math.min(...kaesten.map((k) => k.y)),
+      Math.max(...kaesten.map((k) => k.y + k.hoehe)),
+      platz.y,
+      platz.hoehe,
+    ),
   };
 }
 
-export const rollSchritt = (tempo: Punkt, ms: number): Punkt => ({
-  x: (tempo.x * ms) / 1000,
-  y: (tempo.y * ms) / 1000,
-});
-
-/** Mittelpunkt der Lupe: über dem Finger, am oberen Rand daneben. */
-export function lupenOrt(finger: Punkt, flaeche: Flaeche): Punkt {
-  const halb = touch["loupe-size"] / 2;
-  const weg = touch["loupe-offset"];
-  const innen = (p: number, laenge: number) =>
-    Math.max(halb, Math.min(laenge - halb, p));
-  if (finger.y - weg - halb >= 0) {
-    return { x: innen(finger.x, flaeche.breite), y: finger.y - weg };
-  }
+/** Rückt die Sicht so wenig wie nötig, bis `k` (Welt) frei zu sehen ist. */
+export function insBild(sicht: Sicht, k: Kasten, flaeche: Flaeche): Sicht {
+  const platz = mitte(flaeche);
+  const rueck = (lo: number, groesse: number, ab: number, weit: number) =>
+    lo < ab || groesse > weit
+      ? ab - lo
+      : Math.min(0, ab + weit - (lo + groesse));
   return {
-    x: finger.x < flaeche.breite / 2 ? finger.x + weg : finger.x - weg,
-    y: innen(finger.y, flaeche.hoehe),
+    ...sicht,
+    x:
+      sicht.x +
+      rueck(
+        k.x * sicht.zoom + sicht.x,
+        k.breite * sicht.zoom,
+        platz.x,
+        platz.breite,
+      ),
+    y:
+      sicht.y +
+      rueck(
+        k.y * sicht.zoom + sicht.y,
+        k.hoehe * sicht.zoom,
+        platz.y,
+        platz.hoehe,
+      ),
+  };
+}
+
+/**
+ * Hält einen gezogenen Baustein zwischen den Schienen. Die Kamera steht still,
+ * solange etwas am Finger hängt: Am Rand bleibt der Baustein liegen.
+ */
+export function imFeld(k: Kasten, sicht: Sicht, flaeche: Flaeche): Punkt {
+  const platz = mitte(flaeche);
+  const halte = (
+    p: number,
+    groesse: number,
+    ab: number,
+    vorn: number,
+    weit: number,
+  ) => {
+    const lo = (vorn - ab) / sicht.zoom;
+    const hi = (vorn + weit - ab) / sicht.zoom - groesse;
+    return Math.max(lo, Math.min(Math.max(lo, hi), p));
+  };
+  return {
+    x: halte(k.x, k.breite, sicht.x, platz.x, platz.breite),
+    y: halte(k.y, k.hoehe, sicht.y, platz.y, platz.hoehe),
   };
 }
 
 // --- Ein oder zwei Finger ----------------------------------------------------
 
-/** Worauf der Finger lag. */
-export type Ziel =
-  | { art: "pin"; schluessel: string }
-  | { art: "teil"; id: string; ecke: Punkt }
-  /** Der Körper eines Rahmenpins (Taster, Lampe); `lage`: sein Pin. */
-  | { art: "rahmen"; schluessel: string; lage: Punkt }
-  | { art: "netz"; netz: number; bei: Punkt }
-  | { art: "leer" };
-
 export type Geste =
-  | { art: "ruhe"; leerGetippt?: number }
+  | { art: "ruhe" }
   | {
       art: "gedrueckt";
       finger: number;
       start: Punkt;
       ziel: Ziel;
-      zuvor?: number;
-      /** Lange gedrückt: Loslassen öffnet das Menü, Ziehen zieht trotzdem. */
+      /** Lange gedrückt: Eine Kachel lässt sich jetzt verschieben. */
       lang?: true;
     }
   | { art: "draht"; finger: number; von: string; bild: Punkt }
+  | { art: "teil"; finger: number; id: string; start: Punkt; bild: Punkt }
+  /** Eine Kachel gleitet entlang ihres Rands. */
   | {
-      art: "teil";
-      finger: number;
-      id: string;
-      start: Punkt;
-      ecke: Punkt;
-      bild: Punkt;
-    }
-  /** Ein Rahmenpin gleitet entlang seines Rands. */
-  | {
-      art: "rahmen";
+      art: "ordnen";
       finger: number;
       schluessel: string;
       start: Punkt;
-      lage: Punkt;
       bild: Punkt;
     }
+  /** Die Kacheln einer Seite rollen, wenn nicht alle auf den Rand passen. */
+  | { art: "rollen"; finger: number; schluessel: string; bild: Punkt }
   | { art: "schwenk"; finger: number; bild: Punkt }
   | { art: "zwei"; finger: [number, number]; bild: [Punkt, Punkt] }
-  /** Nichts mehr, bis alle Finger oben sind (nach langem Druck). */
+  /** Nichts mehr, bis der Finger oben ist. */
   | { art: "verbraucht"; finger: number };
 
 export type Ereignis =
   | { art: "ab"; finger: number; bild: Punkt; ziel: Ziel }
   | { art: "zug"; finger: number; bild: Punkt }
-  | { art: "auf"; finger: number; bild: Punkt; zeit: number }
+  | { art: "auf"; finger: number; bild: Punkt }
   | { art: "abbruch"; finger: number }
   | { art: "lang" };
 
 export type Wirkung =
   | { art: "tipp"; ziel: Ziel; bild: Punkt }
-  | { art: "doppeltipp"; bild: Punkt }
   | { art: "draht-los"; von: string; bild: Punkt }
-  | { art: "teil-los"; id: string; ecke: Punkt }
-  | { art: "rahmen-los"; schluessel: string; y: number }
-  | { art: "menue"; id: string }
+  | { art: "teil-los"; id: string }
+  | { art: "geordnet" }
+  | { art: "details"; id: string }
   | { art: "schwenk"; dx: number; dy: number }
-  | {
-      art: "zwei";
-      vorher: [Punkt, Punkt];
-      nachher: [Punkt, Punkt];
-    };
+  | { art: "rollen"; schluessel: string; dy: number }
+  | { art: "zwei"; vorher: [Punkt, Punkt]; nachher: [Punkt, Punkt] };
 
 export const RUHE: Geste = { art: "ruhe" };
 
-/** Wohin der gezogene Baustein gerade gehört, in Weltkoordinaten. */
-export const teilEcke = (
-  geste: Extract<Geste, { art: "teil" }>,
-  zoom: number,
-): Punkt => ({
-  x: geste.ecke.x + (geste.bild.x - geste.start.x) / zoom,
-  y: geste.ecke.y + (geste.bild.y - geste.start.y) / zoom,
-});
-
-/** Wohin der gezogene Rahmenpin gehört: nur die Höhe folgt dem Finger. */
-export const rahmenHoehe = (
-  geste: Extract<Geste, { art: "rahmen" }>,
-  zoom: number,
-): number => geste.lage.y + (geste.bild.y - geste.start.y) / zoom;
-
+/**
+ * `rollt`: ob die Kacheln über den Rand hinausgehen. Dann rollt ein Zug nach
+ * oben oder unten sie; ein Zug zur Mitte bleibt ein Draht.
+ */
 export function geste(
   zustand: Geste,
   e: Ereignis,
-  zoom: number,
+  rollt = false,
 ): [Geste, Wirkung?] {
   if (e.art === "lang") {
-    if (zustand.art !== "gedrueckt") return [zustand];
-    // Ein Baustein bleibt greifbar: Halten und dann Ziehen zieht ihn.
-    return zustand.ziel.art === "teil"
-      ? [{ ...zustand, lang: true }]
-      : [{ art: "verbraucht", finger: zustand.finger }];
+    return [zustand.art === "gedrueckt" ? { ...zustand, lang: true } : zustand];
   }
   if (e.art === "ab") {
     if (zustand.art === "ruhe") {
@@ -297,14 +350,13 @@ export function geste(
           finger: e.finger,
           start: e.bild,
           ziel: e.ziel,
-          zuvor: zustand.leerGetippt,
         },
       ];
     }
-    // Der zweite Finger bricht ab, was der erste vorhatte: Zoomen und Schieben.
     if (zustand.art === "zwei" || zustand.art === "verbraucht") {
       return [zustand];
     }
+    // Der zweite Finger bricht ab, was der erste vorhatte: Zoomen und Schieben.
     const erster = zustand.art === "gedrueckt" ? zustand.start : zustand.bild;
     return [
       {
@@ -343,37 +395,27 @@ export function geste(
       case "gedrueckt": {
         const { start, ziel, finger } = zustand;
         if (abstand(start, e.bild) <= touch["drag-slop"]) return [zustand];
-        // Zu klein zum Verdrahten: Dann schiebt auch ein Pin nur die Fläche.
-        if (ziel.art === "pin" && beiTipp(zoom) === "waehlen") {
-          return [{ art: "draht", finger, von: ziel.schluessel, bild: e.bild }];
+        const [dx, dy] = [e.bild.x - start.x, e.bild.y - start.y];
+        const bild = e.bild;
+        if (ziel.art === "kachel") {
+          const { schluessel } = ziel;
+          if (zustand.lang) {
+            return [{ art: "ordnen", finger, schluessel, start, bild }];
+          }
+          if (rollt && Math.abs(dy) > 1.5 * Math.abs(dx)) {
+            return [{ art: "rollen", finger, schluessel, bild }];
+          }
+          return [{ art: "draht", finger, von: schluessel, bild }];
         }
-        if (ziel.art === "rahmen") {
-          return [
-            {
-              art: "rahmen",
-              finger,
-              schluessel: ziel.schluessel,
-              start,
-              lage: ziel.lage,
-              bild: e.bild,
-            },
-          ];
+        if (ziel.art === "pin") {
+          return [{ art: "draht", finger, von: ziel.schluessel, bild }];
         }
         if (ziel.art === "teil") {
-          return [
-            {
-              art: "teil",
-              finger,
-              id: ziel.id,
-              start,
-              ecke: ziel.ecke,
-              bild: e.bild,
-            },
-          ];
+          return [{ art: "teil", finger, id: ziel.id, start, bild }];
         }
         return [
-          { art: "schwenk", finger, bild: e.bild },
-          { art: "schwenk", dx: e.bild.x - start.x, dy: e.bild.y - start.y },
+          { art: "schwenk", finger, bild },
+          { art: "schwenk", dx, dy },
         ];
       }
       case "schwenk":
@@ -385,53 +427,38 @@ export function geste(
             dy: e.bild.y - zustand.bild.y,
           },
         ];
-      case "draht":
-      case "teil":
-      case "rahmen":
-        return [{ ...zustand, bild: e.bild }];
-      default:
+      case "rollen":
+        return [
+          { ...zustand, bild: e.bild },
+          {
+            art: "rollen",
+            schluessel: zustand.schluessel,
+            dy: e.bild.y - zustand.bild.y,
+          },
+        ];
+      case "verbraucht":
         return [zustand];
+      default:
+        return [{ ...zustand, bild: e.bild }];
     }
   }
 
   switch (zustand.art) {
     case "gedrueckt": {
-      if (zustand.lang && zustand.ziel.art === "teil") {
-        return [RUHE, { art: "menue", id: zustand.ziel.id }];
+      const { ziel } = zustand;
+      if (zustand.lang && ziel.art === "teil") {
+        return [RUHE, { art: "details", id: ziel.id }];
       }
-      if (zustand.ziel.art === "leer") {
-        const doppelt =
-          zustand.zuvor !== undefined &&
-          e.zeit - zustand.zuvor <= touch["double-tap"];
-        return doppelt
-          ? [RUHE, { art: "doppeltipp", bild: e.bild }]
-          : [
-              { art: "ruhe", leerGetippt: e.zeit },
-              { art: "tipp", ziel: zustand.ziel, bild: e.bild },
-            ];
-      }
-      return [RUHE, { art: "tipp", ziel: zustand.ziel, bild: e.bild }];
+      // Wer eine Kachel hält und nicht zieht, hat es sich anders überlegt.
+      if (zustand.lang && ziel.art === "kachel") return [RUHE];
+      return [RUHE, { art: "tipp", ziel, bild: e.bild }];
     }
     case "draht":
       return [RUHE, { art: "draht-los", von: zustand.von, bild: e.bild }];
     case "teil":
-      return [
-        RUHE,
-        {
-          art: "teil-los",
-          id: zustand.id,
-          ecke: teilEcke({ ...zustand, bild: e.bild }, zoom),
-        },
-      ];
-    case "rahmen":
-      return [
-        RUHE,
-        {
-          art: "rahmen-los",
-          schluessel: zustand.schluessel,
-          y: rahmenHoehe({ ...zustand, bild: e.bild }, zoom),
-        },
-      ];
+      return [RUHE, { art: "teil-los", id: zustand.id }];
+    case "ordnen":
+      return [RUHE, { art: "geordnet" }];
     default:
       return [RUHE];
   }

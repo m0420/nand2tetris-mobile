@@ -20,6 +20,18 @@ export const PROBE = `CHIP Probe {
     Not(in=w1, out=x);
 }`;
 
+/** Halb fertig: offene Pins, eine Konstante und ein loser Name. */
+export const HALB = `CHIP Probe {
+    IN a, b, x[16];
+    OUT out, y[16];
+
+    PARTS:
+    Nand(a=a, b= , out=w1);
+    Or(a=w1, b=true, out= );
+    Not16(in[0..7]=x[8..15], in[8..15]=false, out=y);
+    Not(in=w9, out= );
+}`;
+
 export function SchaltplanProbe({
   text,
   gueltig,
@@ -47,16 +59,15 @@ export function SchaltplanProbe({
       eingaenge={{
         fest: { a: 1 },
         wert: (pin) => (pin === "a" ? 1 : 0),
-        druecke: tu,
-        lasseLos: tu,
-        brichAb: tu,
         kippe: tu,
-        loeseAlle: tu,
+        kippeBit: tu,
+        setze: tu,
+        alleAufNull: tu,
+        format: "dez",
       }}
       editor={{ current: null }}
       onZumFehler={tu}
       onImText={tu}
-      onBusEingang={tu}
       takt={takt}
     />
   );

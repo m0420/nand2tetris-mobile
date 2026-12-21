@@ -1,58 +1,35 @@
+/* Beide Stellungen stehen immer da; hinterlegt ist die, die gilt. */
 .taste {
-  position: relative;
   display: inline-flex;
   box-sizing: border-box;
   flex-direction: column;
   flex: none;
+  gap: var(--abstand-1);
   align-items: center;
   justify-content: center;
-  width: auto;
   min-width: var(--groesse-part-button);
+  max-width: 100%;
   min-height: var(--groesse-part-button);
-  margin: var(--abstand-1);
+  margin: 0;
   padding: var(--abstand-2);
   border: var(--strich-signal-0) solid var(--farbe-signal-0);
-  border-radius: var(--radius-pill);
+  border-radius: var(--radius-control);
   background: var(--farbe-sheet);
   color: var(--farbe-ink);
-  box-shadow: none;
-  transition: none;
   font-family: var(--schrift-digits-schrift);
   font-size: var(--schrift-digits-groesse);
   line-height: var(--schrift-digits-zeile);
   cursor: pointer;
-  /* Halten darf weder scrollen noch das iOS-Menü öffnen. */
-  touch-action: none;
-  user-select: none;
-  -webkit-user-select: none;
-  -webkit-touch-callout: none;
   -webkit-tap-highlight-color: transparent;
 
   &[aria-pressed="true"] {
-    border-width: var(--strich-signal-1);
     border-color: var(--farbe-signal-1);
-    background: var(--farbe-signal-1);
-    color: var(--farbe-on-blue);
-  }
-
-  /* Festgestellt: doppelter Rand und Schloss. */
-  &[data-fest] {
-    outline: var(--strich-current) solid var(--farbe-signal-1);
-    outline-offset: var(--strich-current);
   }
 
   &:focus-visible {
     outline: var(--groesse-focus-width) solid var(--farbe-blue);
     outline-offset: var(--groesse-focus-offset);
   }
-}
-
-.wert {
-  font-weight: var(--schrift-group-gewicht);
-}
-
-.schloss {
-  display: inline-flex;
 }
 
 .name {
@@ -62,20 +39,25 @@
   white-space: nowrap;
 }
 
-/* Die Blase im Schaltplan: feste Schrift, denn sie zoomt mit der Zeichnung. */
-.rund {
-  composes: taste;
-  min-width: 0;
-  min-height: 0;
-  margin: 0;
-  padding: 0;
-  overflow: hidden;
-  font-size: var(--schrift-code-gutter-groesse);
-  line-height: var(--schrift-code-gutter-groesse);
+.stellen {
+  display: flex;
+  border-radius: var(--radius-control);
+  background: var(--farbe-sunken);
 
-  & .schloss {
-    position: absolute;
-    top: 0;
-    right: 0;
+  & > span {
+    padding: var(--abstand-1) var(--abstand-3);
+    border-radius: var(--radius-control);
+    color: var(--farbe-ink-2);
+  }
+
+  & > [data-an] {
+    background: var(--farbe-ink-2);
+    color: var(--farbe-sheet);
+    font-weight: var(--schrift-group-gewicht);
+  }
+
+  [aria-pressed="true"] > & > [data-an] {
+    background: var(--farbe-signal-1);
+    color: var(--farbe-on-blue);
   }
 }

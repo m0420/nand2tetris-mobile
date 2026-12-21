@@ -1,117 +1,20 @@
 // Die Eingänge der Werkbank als reines Modell (docs/design/kapitel-1.md 2.5):
-// Halten ist 1, ein kurzer Tipper ein Puls, Doppeltippen stellt fest.
-import { beruehrung } from "../theme/tokens.gen";
+// Jeder Eingang ist ein Schalter. Er steht auf 0 oder 1, ein Bus auf einer Zahl,
+// und bleibt dort, bis ihn jemand umlegt.
 import type { Format } from "../ui/zahlenblock";
 import { FORMATE } from "./zahlen";
 
-/** Festgestellte Eingänge: Name → Wert, bei Bussen die Bits als Zahl. */
+/** Eingänge, die nicht auf 0 stehen: Name → Wert, bei Bussen die Bits als Zahl. */
 export type Fest = Readonly<Record<string, number>>;
 
-type Zeiten = Readonly<Record<string, number>>;
-
-export interface Eingaenge {
-  fest: Fest;
-  /** Seit wann der Taster gedrückt ist. */
-  gedrueckt: Zeiten;
-  /** Bis wann der Puls läuft. */
-  pulsBis: Zeiten;
-  /** Wann zuletzt kurz getippt wurde, für das Doppeltippen. */
-  getippt: Zeiten;
+export function setze(fest: Fest, pin: string, wert: number): Fest {
+  const { [pin]: _, ...rest } = fest;
+  return wert === 0 ? rest : { ...rest, [pin]: wert };
 }
 
-export const eingaenge = (fest: Fest = {}): Eingaenge => ({
-  fest,
-  gedrueckt: {},
-  pulsBis: {},
-  getippt: {},
-});
-
-const ohne = <T>(werte: Readonly<Record<string, T>>, pin: string) => {
-  const { [pin]: _, ...rest } = werte;
-  return rest;
-};
-
-/** Ein Wert 0 ist nicht festgestellt. */
-export function setzeFest(
-  zustand: Eingaenge,
-  pin: string,
-  wert: number,
-): Eingaenge {
-  return {
-    ...zustand,
-    fest:
-      wert === 0 ? ohne(zustand.fest, pin) : { ...zustand.fest, [pin]: wert },
-  };
-}
-
-export const druecke = (
-  zustand: Eingaenge,
-  pin: string,
-  t: number,
-): Eingaenge => ({
-  ...zustand,
-  gedrueckt: { ...zustand.gedrueckt, [pin]: t },
-});
-
-/** Der Finger ist weg, ohne dass es ein Tipper war (`pointercancel`). */
-export const brichAb = (zustand: Eingaenge, pin: string): Eingaenge => ({
-  ...zustand,
-  gedrueckt: ohne(zustand.gedrueckt, pin),
-});
-
-export function lasseLos(
-  zustand: Eingaenge,
-  pin: string,
-  t: number,
-): Eingaenge {
-  const seit = zustand.gedrueckt[pin];
-  if (seit === undefined) return zustand;
-  const los = brichAb(zustand, pin);
-  // Wer länger drückt, hat gehalten.
-  if (t - seit >= beruehrung["double-tap"]) return los;
-  const davor = zustand.getippt[pin];
-  if (davor !== undefined && t - davor <= beruehrung["double-tap"]) {
-    return setzeFest(
-      {
-        ...los,
-        pulsBis: ohne(los.pulsBis, pin),
-        getippt: ohne(los.getippt, pin),
-      },
-      pin,
-      zustand.fest[pin] ? 0 : 1,
-    );
-  }
-  return {
-    ...los,
-    pulsBis: { ...los.pulsBis, [pin]: t + beruehrung.pulse },
-    getippt: { ...los.getippt, [pin]: t },
-  };
-}
-
-/** 1, solange festgestellt ODER gehalten ODER im Puls. */
-export function wert(zustand: Eingaenge, pin: string, t: number): number {
-  const fest = zustand.fest[pin];
-  if (fest) return fest;
-  return pin in zustand.gedrueckt || (zustand.pulsBis[pin] ?? 0) > t ? 1 : 0;
-}
-
-/** Wann der nächste Puls endet. */
-export function naechsterAblauf(
-  zustand: Eingaenge,
-  t: number,
-): number | undefined {
-  const offen = Object.values(zustand.pulsBis).filter((bis) => bis > t);
-  return offen.length > 0 ? Math.min(...offen) : undefined;
-}
-
-export const loeseAlle = (): Eingaenge => eingaenge();
-
-/** Stellt genau die Eingänge fest, die in der Testzeile nicht 0 sind. */
-export function stelleZeileFest(werte: Fest): Eingaenge {
-  return eingaenge(
-    Object.fromEntries(Object.entries(werte).filter(([, w]) => w !== 0)),
-  );
-}
+/** Die Eingänge einer Testzeile; was dort 0 ist, steht auf 0. */
+export const ausZeile = (werte: Fest): Fest =>
+  Object.fromEntries(Object.entries(werte).filter(([, w]) => w !== 0));
 
 // --- Die Felder `fest` und `format` in /layouts/<Kapitel>/<Chip>.json ---------------------------
 

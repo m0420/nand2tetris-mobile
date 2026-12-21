@@ -16,7 +16,7 @@
   flex: 1 0 auto;
   /* Zwei Eingänge übereinander bleiben immer sichtbar. */
   min-height: calc(var(--groesse-target) * 3);
-  overflow: hidden;
+  overflow: clip;
   background: var(--farbe-paper);
   /* Ein Finger schiebt, zwei zoomen: beides macht der Schaltplan selbst. */
   touch-action: none;
@@ -26,9 +26,14 @@
   -webkit-tap-highlight-color: transparent;
 
   /* Gesperrt: der letzte gültige Stand, entsättigt. */
-  &[data-gesperrt] .bild {
+  &[data-gesperrt] > .bild {
     filter: grayscale(1);
     opacity: 0.55;
+  }
+
+  /* Um den Ring herum tritt alles andere zurück. */
+  &[data-gedimmt] > :not(.ueber) {
+    opacity: 0.45;
   }
 }
 
@@ -44,20 +49,39 @@
   fill: var(--farbe-rule);
 }
 
+/* Unter den Kacheln, über der Zeichnung: Hier stehen Ein- und Ausgänge, egal wohin man schiebt. */
+.schiene {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: var(--schiene);
+  background: var(--farbe-sunken);
+  pointer-events: none;
+
+  &[data-seite="ein"] {
+    left: 0;
+  }
+
+  &[data-seite="aus"] {
+    right: 0;
+  }
+}
+
 /* Die Verzögerung je Stufe setzt die Komponente. Ein Wechsel blendet in
    `--dauer-tap` über (120 ms, auch bei reduzierter Bewegung): Er färbt nur um. */
 .draht,
-.abzweig,
-.ausgang {
-  transition-property: stroke, stroke-width, opacity, fill;
+.kachel {
+  transition-property: stroke, stroke-width;
   transition-duration: var(--dauer-tap);
 }
 
 .draht {
   fill: none;
-  stroke: var(--farbe-ink);
-  stroke-width: var(--strich-signal-0);
+  stroke: var(--farbe-ink-3);
+  /* Klein gezoomt werden Leitungen dünner, sonst liefen sie zusammen. */
+  stroke-width: calc(var(--strich-wire-0) * var(--duenn, 1));
   stroke-linecap: round;
+  pointer-events: none;
 
   &[data-wert="0"] {
     stroke: var(--farbe-signal-0);
@@ -65,120 +89,145 @@
 
   &[data-wert="1"] {
     stroke: var(--farbe-signal-1);
-    stroke-width: var(--strich-signal-1);
+    stroke-width: calc(var(--strich-wire-1) * var(--duenn, 1));
   }
 
   &[data-bus] {
-    stroke-width: calc(var(--strich-signal-1) * 2);
+    stroke: var(--farbe-ink-2);
+    stroke-width: calc(var(--strich-wire-bus) * var(--duenn, 1));
   }
 
-  /* Kennfarben bleiben in der Simulation; den Wert sagt die Strichstärke. */
-  &[data-farbe="1"] {
-    stroke: var(--farbe-wire-1);
-  }
-
-  &[data-farbe="2"] {
-    stroke: var(--farbe-wire-2);
-  }
-
-  &[data-farbe="3"] {
-    stroke: var(--farbe-wire-3);
-  }
-
-  &[data-farbe="4"] {
-    stroke: var(--farbe-wire-4);
-  }
-
-  &[data-farbe="5"] {
-    stroke: var(--farbe-wire-5);
-  }
-
-  &[data-farbe][data-wert="0"] {
-    opacity: 0.45;
-  }
-
-  &[data-hervor] {
+  [data-hervor] > &:not([data-wert="1"]) {
     stroke: var(--farbe-ink);
-    stroke-width: var(--strich-signal-1);
-    opacity: 1;
   }
 }
 
-.abzweig {
-  fill: var(--farbe-ink);
+/* Der Hof trennt Leitungen, die sich kreuzen. */
+.hof {
+  fill: none;
+  stroke: var(--farbe-paper);
+  stroke-width: calc(var(--strich-wire-halo) * var(--duenn, 1));
+  pointer-events: none;
 
-  &[data-wert="0"] {
-    fill: var(--farbe-signal-0);
+  [data-hervor] > & {
+    stroke: var(--farbe-blue-wash);
   }
 
-  &[data-wert="1"] {
-    fill: var(--farbe-signal-1);
-  }
-
-  &[data-farbe="1"] {
-    fill: var(--farbe-wire-1);
-  }
-
-  &[data-farbe="2"] {
-    fill: var(--farbe-wire-2);
-  }
-
-  &[data-farbe="3"] {
-    fill: var(--farbe-wire-3);
-  }
-
-  &[data-farbe="4"] {
-    fill: var(--farbe-wire-4);
-  }
-
-  &[data-farbe="5"] {
-    fill: var(--farbe-wire-5);
-  }
-
-  &[data-hervor] {
-    fill: var(--farbe-ink);
+  [data-hervor] > &[data-gemeint] {
+    stroke: var(--farbe-marker);
+    stroke-width: calc(var(--strich-wire-halo) + var(--strich-wire-bus));
   }
 }
 
+/* Wo sich ein Netz teilt: ein Strich ohne Länge mit runden Enden. So färbt er
+   sich um wie seine Leitung. */
+.knoten {
+  composes: draht;
+
+  &[data-wert],
+  &[data-bus],
+  & {
+    stroke-width: calc(var(--strich-wire-halo) * var(--duenn, 1));
+  }
+}
+
+/* Der ganze Kasten nimmt den Finger an, zu sehen ist nur die Form. */
 .teil {
+  fill: transparent;
+  outline: none;
+
+  &:focus-visible {
+    stroke: var(--farbe-blue);
+    stroke-width: var(--strich-wire-1);
+  }
+}
+
+.umriss {
   fill: var(--farbe-sheet);
   stroke: var(--farbe-ink);
-  stroke-width: var(--strich-signal-0);
+  stroke-width: var(--strich-part);
+  stroke-linejoin: round;
+  pointer-events: none;
 
-  /* Gewählt, oder eben hinzugefügt und kurz hervorgehoben. */
-  &:focus-visible,
-  &[data-gewaehlt],
-  [data-neu] > & {
+  [data-gewaehlt] > & {
     stroke: var(--farbe-blue);
-    stroke-width: var(--strich-current);
+    stroke-width: var(--strich-wire-0);
   }
 }
 
-.text {
+.text,
+.name,
+.bits {
   fill: var(--farbe-ink);
   font-family: var(--schrift-footnote-schrift);
   pointer-events: none;
 }
 
+/* Über der Form, mit Hof: auf dem Raster und neben Leitungen lesbar. */
 .name {
-  fill: var(--farbe-ink);
-  font-family: var(--schrift-footnote-schrift);
   font-weight: var(--schrift-group-gewicht);
+  stroke: var(--farbe-paper);
+  stroke-width: var(--strich-wire-1);
+  paint-order: stroke;
+
+  [data-gewaehlt] > & {
+    fill: var(--farbe-blue);
+  }
+}
+
+.linie {
+  composes: umriss;
+  fill: none;
+}
+
+.zeichen {
+  fill: var(--farbe-ink-3);
+  font-family: var(--schrift-footnote-schrift);
   pointer-events: none;
+}
+
+/* Am Ziel auf der Leitung, mit Hof, damit sie auf jedem Grund lesbar sind. */
+.bits {
+  font-family: var(--schrift-digits-schrift);
+  stroke: var(--farbe-paper);
+  stroke-width: var(--strich-wire-bus);
+  paint-order: stroke;
+}
+
+.stummel {
+  stroke: var(--farbe-ink);
+  stroke-width: var(--strich-wire-0);
+}
+
+.schild {
+  fill: var(--farbe-sheet);
+  stroke: var(--farbe-ink);
+  stroke-width: var(--strich-part);
+
+  [data-lose] > & {
+    stroke: var(--farbe-coral);
+    stroke-dasharray: 4 3;
+  }
 }
 
 .pin {
   fill: var(--farbe-sheet);
   stroke: var(--farbe-ink);
-  stroke-width: var(--strich-signal-0);
+  stroke-width: calc(var(--strich-wire-0) * var(--klein, 1));
+  pointer-events: none;
 
   &[data-belegt] {
     fill: var(--farbe-ink);
   }
 
+  /* Solange verbunden wird, wachsen alle Pins gleich: Keiner wird empfohlen. */
+  [data-verbindet] &:not([data-aktiv]) {
+    stroke: var(--farbe-blue);
+  }
+
   &[data-aktiv] {
     fill: var(--farbe-blue);
-    stroke: var(--farbe-blue);
+    stroke: var(--farbe-sheet);
   }
 }
 
@@ -192,73 +241,12 @@
   }
 }
 
-.ausgang {
-  fill: var(--farbe-sheet);
-  stroke: var(--farbe-signal-0);
-  stroke-width: var(--strich-signal-0);
-
-  &[data-wert="1"] {
-    stroke: var(--farbe-signal-1);
-    stroke-width: var(--strich-signal-1);
-  }
-}
-
-.schild {
-  fill: var(--farbe-sheet);
-  stroke: var(--farbe-rule);
-  stroke-width: var(--strich-signal-0);
-
-  &[data-farbe="1"] {
-    stroke: var(--farbe-wire-1);
-  }
-
-  &[data-farbe="2"] {
-    stroke: var(--farbe-wire-2);
-  }
-
-  &[data-farbe="3"] {
-    stroke: var(--farbe-wire-3);
-  }
-
-  &[data-farbe="4"] {
-    stroke: var(--farbe-wire-4);
-  }
-
-  &[data-farbe="5"] {
-    stroke: var(--farbe-wire-5);
-  }
-
-  &[data-hervor] {
-    stroke: var(--farbe-ink);
-    stroke-width: var(--strich-current);
-  }
-}
-
-/* Eine Fahne steht für einen Draht, der anderswo weitergeht. */
-.fahne {
-  composes: schild;
-  stroke-dasharray: 3 2;
-}
-
 .gummi {
+  fill: none;
   stroke: var(--farbe-blue);
-  stroke-width: var(--strich-current);
-  stroke-dasharray: 6 4;
+  stroke-width: var(--strich-wire-1);
+  stroke-linecap: round;
   pointer-events: none;
-}
-
-/* Was ein Finger zieht, folgt ihm ohne Verzug (`--zug-x/y` in Welteinheiten,
-   gesetzt am DOM). Losgelassen oder ausgewichen, gleitet es federnd an seinen
-   Platz. */
-.zug {
-  --zug-x: 0px;
-  --zug-y: 0px;
-  transform: translate(var(--zug-x), var(--zug-y));
-  transition: transform var(--dauer-ui) var(--kurve-ease-out);
-
-  &[data-zieht] {
-    transition: none;
-  }
 }
 
 /* Ein gezogener Baustein hebt sich ab wie ein App-Symbol; beim Loslassen
@@ -268,19 +256,9 @@
   transform-origin: center;
   transition: transform var(--dauer-tap) ease-out;
 
-  [data-gehoben] > & {
-    transform: scale(1.03);
+  &[data-gehoben] {
+    transform: scale(1.04);
   }
-}
-
-/* Wo das Gezogene landet. */
-.platz {
-  fill: none;
-  stroke: var(--farbe-blue);
-  stroke-width: var(--strich-signal-0);
-  stroke-dasharray: 4 4;
-  opacity: 0.6;
-  pointer-events: none;
 }
 
 .schatten {
@@ -288,44 +266,151 @@
   flood-opacity: 0.25;
 }
 
-.glas {
-  fill: var(--farbe-sheet);
-}
-
-.ring {
-  fill: none;
-  stroke: var(--farbe-ink);
-  stroke-width: var(--strich-current);
-}
-
-/* Ein Taster sitzt über seinem Eingang; die Sicht kommt als CSS-Variablen,
-   so folgt er Schwenk und Zoom ohne Render. */
-.taster {
+/* Ein- und Ausgänge des Chips. Die Höhe über dem Rand setzt `male`. */
+.kachel {
   position: absolute;
-  top: calc(
-    var(--sicht-y) +
-    var(--welt-y) *
-    var(--sicht-zoom) -
-    var(--taster) /
-    2
-  );
-  left: calc(
-    var(--sicht-x) +
-    var(--welt-x) *
-    var(--sicht-zoom) -
-    var(--taster) /
-    2
-  );
+  top: 0;
   display: flex;
-  width: var(--taster);
-  height: var(--taster);
-  transform: translate(
-    calc(var(--zug-x) * var(--sicht-zoom)),
-    calc(var(--zug-y) * var(--sicht-zoom))
-  );
+  box-sizing: border-box;
+  flex-direction: column;
+  gap: 0;
+  align-items: center;
+  justify-content: center;
+  width: calc(var(--schiene) - var(--abstand-2));
+  height: var(--hoehe);
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  border: var(--strich-part) solid var(--farbe-signal-0);
+  border-radius: var(--radius-control);
+  background: var(--farbe-sheet);
+  color: var(--farbe-ink);
+  transform: translateY(var(--oben));
+  cursor: pointer;
 
-  & > * {
-    flex: 1;
+  &[data-seite="ein"] {
+    left: var(--abstand-2);
+  }
+
+  &[data-seite="aus"] {
+    right: var(--abstand-2);
+    cursor: default;
+  }
+
+  &[data-wert="1"] {
+    border-color: var(--farbe-signal-1);
+  }
+
+  &[data-seite="aus"][data-wert="1"] {
+    background: var(--farbe-signal-1);
+    color: var(--farbe-on-blue);
+  }
+
+  &[data-gehoben] {
+    border-color: var(--farbe-blue);
+  }
+
+  &:focus-visible {
+    outline: var(--groesse-focus-width) solid var(--farbe-blue);
+    outline-offset: calc(var(--groesse-focus-width) * -1);
+  }
+}
+
+.kachelName,
+.zahl,
+.stellen {
+  max-width: 100%;
+  font-family: var(--schrift-digits-schrift);
+  font-size: var(--schrift-code-gutter-groesse);
+  line-height: var(--schrift-code-gutter-zeile);
+  white-space: nowrap;
+}
+
+.kachelName {
+  font-weight: var(--schrift-group-gewicht);
+}
+
+/* Beide Stellungen stehen immer da; hinterlegt ist die, die gilt. */
+.stellen {
+  display: flex;
+  border-radius: var(--radius-control);
+  background: var(--farbe-sunken);
+
+  & > span {
+    width: var(--abstand-5);
+    border-radius: var(--radius-control);
+    color: var(--farbe-ink-2);
+    text-align: center;
+  }
+
+  & > [data-an] {
+    background: var(--farbe-ink-2);
+    color: var(--farbe-sheet);
+    font-weight: var(--schrift-group-gewicht);
+  }
+
+  [data-wert="1"] > & > [data-an] {
+    background: var(--farbe-signal-1);
+    color: var(--farbe-on-blue);
+  }
+}
+
+/* Die Pins der Kacheln liegen über ihnen; neben ihnen gehen Finger hindurch. */
+.kachelPins {
+  composes: bild;
+  pointer-events: none;
+
+  & .treffer {
+    pointer-events: all;
+  }
+}
+
+.leer {
+  position: absolute;
+  inset: 0 var(--schiene);
+  display: grid;
+  place-content: center;
+  padding: var(--abstand-4);
+  text-align: center;
+  pointer-events: none;
+}
+
+/* Sagt, worauf der Finger steht, den er selbst verdeckt. */
+.blase {
+  position: absolute;
+  top: 0;
+  left: 0;
+  padding: var(--abstand-1) var(--abstand-3);
+  border-radius: var(--radius-pill);
+  background: var(--farbe-ink);
+  color: var(--farbe-sheet);
+  font-family: var(--schrift-digits-schrift);
+  overflow-wrap: anywhere;
+  transform: translate(var(--x), var(--y)) translateX(-50%);
+  pointer-events: none;
+}
+
+.meldung {
+  position: absolute;
+  /* Zwischen den Kacheln: Schalten geht auch, während etwas da steht. */
+  right: var(--schiene);
+  bottom: var(--abstand-2);
+  left: var(--schiene);
+  margin-inline: var(--abstand-2);
+  display: flex;
+  gap: var(--abstand-2);
+  flex-wrap: wrap;
+  align-items: safe center;
+  justify-content: space-between;
+  max-height: calc(100% - var(--abstand-4));
+  overflow-y: auto;
+
+  & > :first-child {
+    flex: 1 1 60%;
+  }
+
+  & > button {
+    flex: none;
   }
 }
 
@@ -334,31 +419,6 @@
   position: absolute;
   inset: 0;
   pointer-events: none;
-}
-
-.bus {
-  display: flex;
-  box-sizing: border-box;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  min-width: 0;
-  overflow: hidden;
-  border: var(--strich-signal-1) solid var(--farbe-signal-0);
-  border-radius: var(--radius-pill);
-  background: var(--farbe-sheet);
-  color: var(--farbe-ink);
-  font-family: var(--schrift-digits-schrift);
-  font-size: var(--schrift-code-gutter-groesse);
-  line-height: var(--schrift-code-gutter-groesse);
-  cursor: pointer;
-
-  & > span {
-    max-width: 100%;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
 }
 
 .hinweis {
@@ -373,16 +433,36 @@
   background: var(--farbe-sheet);
 }
 
+/* Immer gleich hoch, was auch darin steht: Die Zeichnung springt nicht. */
 .leiste {
   display: flex;
+  box-sizing: border-box;
   flex: none;
-  flex-wrap: wrap;
   gap: var(--abstand-1);
   align-items: center;
-  justify-content: center;
+  /* Das letzte liegt immer rechts am Daumen, nichts wandert. */
+  justify-content: space-between;
   min-width: 0;
+  min-height: var(--groesse-toolbar);
   padding: var(--abstand-1) var(--abstand-2);
   border-top: var(--strich-signal-0) solid var(--farbe-rule);
+
+  & > button {
+    flex: none;
+    padding-inline: var(--abstand-3);
+  }
+
+  /* Der Satz gibt nach, die Knöpfe nicht. */
+  & > :not(button):first-child {
+    flex: 1 1 0;
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+}
+
+/* So große Knöpfe passen nicht in eine Zeile. */
+:global(:root[data-schrift="ax"]) .leiste {
+  flex-wrap: wrap;
 }
 
 /* Quer ist die Höhe knapp: Hinweis und Leiste teilen sich eine Zeile. */
@@ -403,5 +483,9 @@
 
   .leiste {
     grid-area: 2 / 2;
+  }
+
+  .leiste:nth-child(2) {
+    grid-column: 1 / -1;
   }
 }

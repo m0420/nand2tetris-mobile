@@ -68,41 +68,32 @@ test("Werkbank Pins", async ({ page }) => {
   await sheet(page).getByRole("button", { name: "Resize sheet" }).tap();
   await tab(page, "Pins").tap();
 
-  const a = sheet(page).getByRole("button", { name: /^a(, latched)?$/ });
+  const a = sheet(page).getByRole("button", { name: "a", exact: true });
   const out = (value: number) =>
     sheet(page).getByRole("img", { name: `out: ${value}` });
   await expect(out(0)).toBeVisible();
 
-  // Halten: 1, solange der Finger liegt, auch über den Puls hinaus.
-  const box = await a.boundingBox();
-  if (!box) throw new Error("Der Taster a ist nicht zu sehen");
-  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
-  await page.mouse.down();
-  await expect(out(1)).toBeVisible();
-  await page.waitForTimeout(900);
-  await expect(out(1)).toBeVisible();
-  await page.mouse.up();
-  await expect(out(0)).toBeVisible({ timeout: 400 });
-
-  // Doppeltipp: festgestellt.
+  // Ein Tipp stellt auf 1, der nächste auf 0.
   await a.tap();
-  await a.tap();
-  await expect(a).toHaveAccessibleName("a, latched");
-  await expect(a).toHaveAttribute("data-fest", "true");
-  await page.waitForTimeout(900);
+  await expect(a).toHaveAttribute("aria-pressed", "true");
   await expect(out(1)).toBeVisible();
+  await a.tap();
+  await expect(a).toHaveAttribute("aria-pressed", "false");
+  await expect(out(0)).toBeVisible();
 
   // Die Datei merkt es sich über einen Neustart hinaus.
+  await a.tap();
+  await expect(out(1)).toBeVisible();
   await page.reload();
   await sheet(page).getByRole("button", { name: "Resize sheet" }).tap();
-  await expect(a).toHaveAccessibleName("a, latched");
+  await expect(a).toHaveAttribute("aria-pressed", "true");
   await expect(out(1)).toBeVisible();
 
-  await sheet(page)
-    .getByRole("button", { name: "↺ Release inputs 1" })
-    .tap();
-  await expect(a).toHaveAccessibleName("a");
+  const null_ = sheet(page).getByRole("button", { name: "All to 0" });
+  await null_.tap();
+  await expect(a).toHaveAttribute("aria-pressed", "false");
   await expect(out(0)).toBeVisible();
+  await expect(null_).toBeDisabled();
 });
 
 test("Werkbank Fokus: nur das Werk, die Kapsel und das Ergebnis", async ({

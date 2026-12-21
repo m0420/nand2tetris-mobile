@@ -27,10 +27,7 @@ const taster = (name: string) => screen.getByRole("button", { name });
 const aktuell = () => document.querySelector("tr[aria-current]")?.textContent;
 const ausgang = () =>
   screen.getByRole("img", { name: /^Output out/ }).getAttribute("aria-label");
-const druecke = (name: string) => {
-  fireEvent.pointerDown(taster(name), { button: 0 });
-  fireEvent.pointerUp(taster(name), { button: 0 });
-};
+const druecke = (name: string) => fireEvent.click(taster(name));
 
 describe("Spickzettel von Nand", () => {
   it("setzt die Eingänge mit einer Zeile und zeigt den Ausgang im Symbol", async () => {

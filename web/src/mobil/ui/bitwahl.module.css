@@ -1,0 +1,36 @@
+.gruppe {
+  display: flex;
+  flex-direction: column;
+  gap: var(--abstand-2);
+  min-width: 0;
+  color: var(--farbe-ink);
+}
+
+/* Wie am Bus: acht Spalten, das höchste Bit links oben. Die Wahl ist blau,
+   denn Rot heißt Signal 1. */
+.bits {
+  display: grid;
+  grid-template-columns: repeat(8, minmax(var(--groesse-target), 1fr));
+}
+
+.bit {
+  min-height: var(--groesse-target);
+  margin: 0;
+  padding: 0;
+  border: var(--strich-hair) solid var(--farbe-rule);
+  background: var(--farbe-sheet);
+  color: var(--farbe-ink);
+  font-family: var(--schrift-digits-schrift);
+  font-size: var(--schrift-digits-groesse);
+  cursor: pointer;
+
+  &[aria-pressed="true"] {
+    background: var(--farbe-blue);
+    color: var(--farbe-on-blue);
+  }
+}
+
+/* Zweistellige Nummern brauchen bei sehr großer Schrift mehr Platz. */
+:global(:root[data-schrift="ax"]) .bits {
+  grid-template-columns: repeat(4, 1fr);
+}

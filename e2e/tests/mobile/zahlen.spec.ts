@@ -92,19 +92,10 @@ test("Bauteile Liste", async ({ page }) => {
     .tap();
   await zeigePins(page);
   const pins = blatt(page);
-  // Doppeltipp stellt fest: And liegt an 1 und 1.
   for (const name of ["a", "b"]) {
-    const taste = pins.getByRole("button", {
-      name: new RegExp(`^${name}(, latched)?$`),
-    });
-    // Unter Last kommt der zweite Tipp sonst zu spät für den Doppeltipp.
-    await expect(async () => {
-      await taste.tap();
-      await taste.tap();
-      await expect(taste).toHaveAttribute("data-fest", "true", {
-        timeout: 500,
-      });
-    }).toPass();
+    const taste = pins.getByRole("button", { name, exact: true });
+    await taste.tap();
+    await expect(taste).toHaveAttribute("aria-pressed", "true");
   }
 
   await pins.getByRole("button", { name: "Show internal wires" }).tap();

@@ -1,79 +1,22 @@
 import {
-  brichAb,
-  druecke,
-  type Eingaenge,
-  eingaenge,
-  lasseLos,
+  ausZeile,
   liesFest,
   liesFormat,
-  loeseAlle,
-  naechsterAblauf,
   schreibeFest,
   schreibeFormat,
-  stelleZeileFest,
+  setze,
   vorgabeFormat,
-  wert,
 } from "./eingaenge";
-import {
-  BEREIT,
-  bewerte,
-  type TestlaufEreignis,
-  testlaufReducer,
-} from "./testlauf";
-
-const tippe = (z: Eingaenge, pin: string, t: number, dauer = 80) =>
-  lasseLos(druecke(z, pin, t), pin, t + dauer);
 
 describe("Eingänge", () => {
-  it("ist beim Halten 1 und danach wieder 0", () => {
-    const gehalten = druecke(eingaenge(), "a", 0);
-    expect(wert(gehalten, "a", 5000)).toBe(1);
-    const los = lasseLos(gehalten, "a", 5000);
-    expect(wert(los, "a", 5000)).toBe(0);
-    expect(los.fest).toEqual({});
+  it("steht auf 1, bis ihn jemand auf 0 stellt", () => {
+    const an = setze(setze({}, "a", 1), "sel", 5);
+    expect(an).toEqual({ a: 1, sel: 5 });
+    expect(setze(an, "a", 0)).toEqual({ sel: 5 });
   });
 
-  it("gibt beim Loslassen unter 300 ms einen Puls von 600 ms", () => {
-    const z = tippe(eingaenge(), "a", 1000, 299);
-    expect(wert(z, "a", 1299 + 599)).toBe(1);
-    expect(wert(z, "a", 1299 + 600)).toBe(0);
-    expect(naechsterAblauf(z, 1300)).toBe(1299 + 600);
-    expect(wert(tippe(eingaenge(), "a", 0, 300), "a", 301)).toBe(0);
-  });
-
-  it("stellt mit zwei Tippern in 300 ms fest und löst ebenso", () => {
-    const fest = tippe(tippe(eingaenge(), "a", 0), "a", 200);
-    expect(fest.fest).toEqual({ a: 1 });
-    expect(wert(fest, "a", 100_000)).toBe(1);
-    const geloest = tippe(tippe(fest, "a", 1000), "a", 1200);
-    expect(geloest.fest).toEqual({});
-    expect(wert(geloest, "a", 1281)).toBe(0);
-  });
-
-  it("zählt zwei langsame Tipper einzeln", () => {
-    const z = tippe(tippe(eingaenge(), "a", 0), "a", 500);
-    expect(z.fest).toEqual({});
-  });
-
-  it("macht aus einem abgebrochenen Druck keinen Tipper", () => {
-    const z = brichAb(druecke(eingaenge(), "a", 0), "a");
-    expect(wert(z, "a", 1)).toBe(0);
-  });
-
-  it("hält zwei Eingänge mit zwei Daumen", () => {
-    const z = druecke(druecke(eingaenge(), "a", 0), "b", 10);
-    expect([wert(z, "a", 20), wert(z, "b", 20)]).toEqual([1, 1]);
-  });
-
-  it("löst alle, auch Busse", () => {
-    expect(loeseAlle().fest).toEqual({});
-  });
-
-  it("stellt mit der Testzeile genau deren 1-Eingänge fest", () => {
-    expect(stelleZeileFest({ a: 0, b: 1, sel: 2 }).fest).toEqual({
-      b: 1,
-      sel: 2,
-    });
+  it("übernimmt eine Testzeile ganz, auch ihre Nullen", () => {
+    expect(ausZeile({ a: 0, b: 1, sel: 2 })).toEqual({ b: 1, sel: 2 });
   });
 
   it("überlebt Sichern und Laden und lässt andere Felder stehen", () => {
@@ -121,26 +64,5 @@ describe("Eingänge", () => {
       const gewaehlt = liesFormat(schreibeFormat("{}", "hex"));
       expect(gewaehlt ?? vorgabeFormat(not16, breiten)).toBe("hex");
     });
-  });
-
-  it("bleibt von einem Testlauf unberührt", () => {
-    const vorher = eingaenge({ a: 1 });
-    const kopie = structuredClone(vorher);
-    const ergebnis = bewerte("|a|\n|0|", "|a|\n|0|");
-    if (!ergebnis) throw new Error("Ausgabe nicht lesbar");
-    const lauf: TestlaufEreignis[] = [
-      { art: "start", generation: 1 },
-      {
-        art: "gerechnet",
-        generation: 1,
-        ergebnis,
-        spur: [{ line: 1, rows: 1, echo: "", count: 1 }],
-        fertig: true,
-      },
-      { art: "weiter", generation: 1 },
-    ];
-    lauf.reduce(testlaufReducer, BEREIT);
-    expect(vorher).toEqual(kopie);
-    expect(wert(vorher, "a", 0)).toBe(1);
   });
 });

@@ -1,20 +1,14 @@
 import { EingangsTaste } from "./eingangs_taste";
 
 const nichts = () => undefined;
-const taste = (wert: number, fest: boolean) => (
-  <EingangsTaste
-    name="a"
-    wert={wert}
-    fest={fest}
-    onDruecke={nichts}
-    onLasseLos={nichts}
-    onAbbruch={nichts}
-    onKippe={nichts}
-  />
-);
 
 export const zustaende = [
-  { id: "aus", darstellung: taste(0, false) },
-  { id: "an", darstellung: taste(1, false) },
-  { id: "fest", darstellung: taste(1, true) },
+  {
+    id: "aus",
+    darstellung: <EingangsTaste name="a" wert={0} onKippe={nichts} />,
+  },
+  {
+    id: "an",
+    darstellung: <EingangsTaste name="a" wert={1} onKippe={nichts} />,
+  },
 ];

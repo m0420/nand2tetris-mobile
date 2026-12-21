@@ -50,9 +50,9 @@ export const zustaende = [
       ueber: (
         <Aktionsring
           label="Part Probe"
-          mitte={{ x: 168, y: 104 }}
+          mitte={{ x: 136, y: 76 }}
           radius={72}
-          flaeche={{ breite: BREITE, hoehe: 240 }}
+          flaeche={{ breite: BREITE, hoehe: 280 }}
           aktionen={aktionen}
         />
       ),

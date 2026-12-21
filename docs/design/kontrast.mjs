@@ -1,6 +1,6 @@
 // Prüft die Farbpaare aus tokens.json gegen WCAG 2.2 AA.
 // Text: mindestens 4.5:1. Grafische Bedeutungsträger (Drähte): mindestens 3:1.
-// Kennfarben (contrast.distinct): je zwei mit CIEDE2000 mindestens 15, auch
+// Signalfarben (contrast.distinct): je zwei mit CIEDE2000 mindestens 15, auch
 // unter simulierter Deuteranopie und Protanopie.
 // Aufruf: node docs/design/kontrast.mjs   → Exit 0, wenn alles reicht.
 import { readFileSync } from "node:fs";

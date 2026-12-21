@@ -11,7 +11,7 @@ const css = readFileSync(resolve("src/mobil/ui/schaltbild.module.css"), "utf8");
 
 describe("Schaltbild-Drähte", () => {
   it("blenden jeden Wechsel mindestens 80 ms über", () => {
-    const regel = /\.draht,\s*\.abzweig,\s*\.ausgang\s*\{([^}]*)\}/.exec(css);
+    const regel = /\.draht,\s*\.kachel\s*\{([^}]*)\}/.exec(css);
     expect(regel).not.toBeNull();
     const name = /transition-duration:\s*var\(--dauer-([a-z-]+)\)/.exec(
       regel?.[1] ?? "",

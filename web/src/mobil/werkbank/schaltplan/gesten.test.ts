@@ -1,211 +1,228 @@
+import { describe, expect, it } from "vitest";
 import { touch } from "../../theme/touch";
+import type { Ort, Ortsplan } from "../../ui/leitung";
 import {
-  beiTipp,
   type Ereignis,
   einpassen,
   fang,
-  type Geste,
   geste,
-  lupenOrt,
+  haltImBild,
+  imFeld,
+  insBild,
+  mitte,
+  pinBei,
   RUHE,
-  rollen,
-  rollSchritt,
-  trefferPin,
   type Wirkung,
   type Ziel,
+  zielBei,
   zoomAn,
-  zuBild,
-  zurStrecke,
-  zuWelt,
-  zweiFinger,
 } from "./gesten";
 
-const zooms = [0.5, 0.75, 1, 1.5, 2];
-const pin = (x: number, y = 0, name = "p") => ({ x, y, name });
+const ort = (x: number, y: number, richtung: 1 | -1, innen = 18): Ort => ({
+  x,
+  y,
+  richtung,
+  innen,
+});
 
-// Die Abnahme zählt Testnamen im Log; grüne Tests nennt Vitest sonst nicht.
-beforeEach(({ task }) => console.log(task.name));
+/** Spielt Ereignisse ab und sammelt, was sie bewirken. */
+function spiele(ereignisse: Ereignis[], rollt = false) {
+  let zustand = RUHE;
+  const wirkungen: Wirkung[] = [];
+  for (const e of ereignisse) {
+    const [neu, w] = geste(zustand, e, rollt);
+    zustand = neu;
+    if (w) wirkungen.push(w);
+  }
+  return { zustand, wirkungen };
+}
+const ab = (ziel: Ziel, x = 100, y = 100, finger = 1): Ereignis => ({
+  art: "ab",
+  finger,
+  bild: { x, y },
+  ziel,
+});
+const zug = (x: number, y: number, finger = 1): Ereignis => ({
+  art: "zug",
+  finger,
+  bild: { x, y },
+});
+const auf = (x: number, y: number, finger = 1): Ereignis => ({
+  art: "auf",
+  finger,
+  bild: { x, y },
+});
 
-describe("schaltplan gesten", () => {
-  it("Griff: der Trefferradius ist bei jedem Zoom mindestens 22 pt", () => {
-    for (const zoom of zooms) {
-      // 22 pt auf dem Bildschirm, in Weltkoordinaten umgerechnet.
-      expect(trefferPin([pin(22 / zoom)], pin(0), zoom)).toBeDefined();
-      expect(trefferPin([pin(23 / zoom)], pin(0), zoom)).toBeUndefined();
+describe("Treffen", () => {
+  const orte = new Map([
+    ["n:a", ort(100, 100, -1)],
+    ["n:b", ort(100, 118, -1)],
+    ["n:out", ort(160, 109, 1)],
+  ]);
+
+  it("reicht außen 22 pt und mehr, innen nur ein Stück", () => {
+    expect(pinBei(orte, { x: 78, y: 100 })).toBe("n:a");
+    expect(pinBei(orte, { x: 182, y: 109 })).toBe("n:out");
+    expect(pinBei(orte, { x: 130, y: 109 })).toBeUndefined();
+  });
+
+  it("nimmt bei dichten Pins den näheren", () => {
+    expect(pinBei(orte, { x: 95, y: 106 })).toBe("n:a");
+    expect(pinBei(orte, { x: 95, y: 112 })).toBe("n:b");
+  });
+
+  it("Lernschutz: Gefangen wird der nächste, gleich ob er passt", () => {
+    expect(fang(orte, { x: 104, y: 104 }, "n:out")).toBe("n:a");
+    expect(fang(orte, { x: 104, y: 104 }, "n:a")).toBe("n:b");
+    expect(fang(orte, { x: 100, y: 118 + touch["snap-radius"] + 1 })).toBe(
+      undefined,
+    );
+  });
+
+  it("stellt Kacheln über Pins, Pins über Bausteine, Bausteine über Leitungen", () => {
+    const plan: Ortsplan = {
+      orte: new Map([...orte, [":x", ort(60, 100, 1, 0)]]),
+      kaesten: new Map([["n", { x: 100, y: 60, breite: 60, hoehe: 90 }]]),
+      kacheln: new Map([[":x", { oben: 78, hoehe: 44 }]]),
+    };
+    const bei = (x: number, y: number) =>
+      zielBei(plan, { x, y }, () => "leitung").art;
+    expect(bei(30, 100)).toBe("kachel");
+    expect(bei(58, 100)).toBe("pin");
+    expect(bei(66, 100)).toBe("pin");
+    expect(bei(130, 70)).toBe("teil");
+    expect(bei(250, 300)).toBe("leitung");
+  });
+});
+
+describe("Gesten", () => {
+  it("tippt unter 8 pt und zieht darüber", () => {
+    const ziel: Ziel = { art: "teil", id: "n" };
+    expect(
+      spiele([ab(ziel), zug(105, 103), auf(105, 103)]).wirkungen,
+    ).toMatchObject([{ art: "tipp", ziel }]);
+    expect(spiele([ab(ziel), zug(120, 100), auf(120, 100)]).wirkungen).toEqual([
+      { art: "teil-los", id: "n" },
+    ]);
+  });
+
+  it("zieht aus Pin und Kachel einen Draht", () => {
+    for (const ziel of [
+      { art: "pin", schluessel: "p" },
+      { art: "kachel", schluessel: "p" },
+    ] as const) {
+      expect(spiele([ab(ziel), zug(140, 100), auf(200, 90)]).wirkungen).toEqual(
+        [{ art: "draht-los", von: "p", bild: { x: 200, y: 90 } }],
+      );
     }
   });
 
-  it("Griff: von zwei Pins im Radius gewinnt der nähere Mittelpunkt", () => {
-    const pins = [pin(0, 0, "a"), pin(0, 48, "b")];
-    for (const zoom of [0.5, 0.75]) {
-      expect(trefferPin(pins, pin(0, 20), zoom)?.name).toBe("a");
-      expect(trefferPin(pins, pin(0, 28), zoom)?.name).toBe("b");
-    }
-  });
-
-  it("Griff: unter zoom-edit-min holt ein Tipp 100 % und wählt nichts", () => {
-    expect(beiTipp(0.5)).toBe("Zoom auf 100 %");
-    expect(beiTipp(touch["zoom-edit-min"] - 0.01)).toBe("Zoom auf 100 %");
-    expect(beiTipp(touch["zoom-edit-min"])).toBe("waehlen");
-    expect(beiTipp(2)).toBe("waehlen");
-  });
-
-  it("Griff: der Fang greift innerhalb 32 pt und nicht darüber", () => {
-    for (const zoom of zooms) {
-      expect(fang([pin(32 / zoom)], pin(0), zoom)).toBeDefined();
-      expect(fang([pin(32.5 / zoom)], pin(0), zoom)).toBeUndefined();
-    }
-  });
-
-  const lauf = (ereignisse: Ereignis[], zoom = 1) => {
-    let zustand: Geste = RUHE;
-    const wirkungen: Wirkung[] = [];
-    for (const e of ereignisse) {
-      const [neu, wirkung] = geste(zustand, e, zoom);
-      zustand = neu;
-      if (wirkung) wirkungen.push(wirkung);
-    }
-    return wirkungen;
-  };
-  const p = (x: number, y = 0) => ({ x, y });
-  const ab = (ziel: Ziel, finger = 1, x = 0): Ereignis => ({
-    art: "ab",
-    finger,
-    bild: p(x),
-    ziel,
-  });
-  const zug = (x: number, finger = 1): Ereignis => ({
-    art: "zug",
-    finger,
-    bild: p(x),
-  });
-  const auf = (x: number, zeit = 0, finger = 1): Ereignis => ({
-    art: "auf",
-    finger,
-    bild: p(x),
-    zeit,
-  });
-  const aPin: Ziel = { art: "pin", schluessel: "a" };
-  const leer: Ziel = { art: "leer" };
-
-  it("unterscheidet Tipp und Ziehen am Zitterweg", () => {
-    expect(lauf([ab(aPin), zug(8), auf(8)])).toEqual([
-      { art: "tipp", ziel: aPin, bild: p(8) },
+  it("verschiebt eine Kachel erst nach langem Druck", () => {
+    const { wirkungen, zustand } = spiele([
+      ab({ art: "kachel", schluessel: "p" }),
+      { art: "lang" },
+      zug(100, 160),
     ]);
-    expect(lauf([ab(aPin), zug(9), auf(90)])).toEqual([
-      { art: "draht-los", von: "a", bild: p(90) },
-    ]);
-  });
-
-  it("Griff: unter zoom-edit-min zieht ein Pin keinen Draht", () => {
-    expect(lauf([ab(aPin), zug(40), auf(40)], 0.5).map((w) => w.art)).toEqual([
-      "schwenk",
-    ]);
-  });
-
-  it("legt einen gezogenen Baustein in Weltkoordinaten ab", () => {
-    const teil: Ziel = { art: "teil", id: "Not#0", ecke: p(16, 32) };
-    expect(lauf([ab(teil), zug(20), auf(50)], 0.5)).toEqual([
-      { art: "teil-los", id: "Not#0", ecke: p(116, 32) },
-    ]);
-  });
-
-  it("zieht einen Rahmenpin nur entlang des Rands und legt ihn ab", () => {
-    const rahmen: Ziel = { art: "rahmen", schluessel: "ein:a", lage: p(0, 48) };
-    const runter = (y: number, art: "zug" | "auf"): Ereignis =>
-      art === "zug"
-        ? { art, finger: 1, bild: p(30, y) }
-        : { art, finger: 1, bild: p(30, y), zeit: 0 };
+    expect(wirkungen).toEqual([]);
+    expect(zustand.art).toBe("ordnen");
+    // Gehalten und losgelassen legt den Schalter nicht um.
     expect(
-      lauf([ab(rahmen), runter(40, "zug"), runter(40, "auf")], 0.5),
-    ).toEqual([{ art: "rahmen-los", schluessel: "ein:a", y: 128 }]);
-    // Ein Tipp bleibt ein Tipp: Er schaltet den Eingang.
-    expect(lauf([ab(rahmen), auf(0)]).map((w) => w.art)).toEqual(["tipp"]);
-  });
-
-  it("ein zweiter Finger zoomt und verbindet nichts", () => {
-    const wirkungen = lauf([
-      ab(aPin),
-      ab(leer, 2, 100),
-      zug(-10),
-      auf(-10),
-      auf(100, 0, 2),
-    ]);
-    expect(wirkungen.map((w) => w.art)).toEqual(["zwei"]);
-  });
-
-  it("erkennt das Doppeltippen auf leerer Fläche", () => {
-    expect(
-      lauf([ab(leer), auf(0, 100), ab(leer), auf(0, 350)]).map((w) => w.art),
-    ).toEqual(["tipp", "doppeltipp"]);
-    expect(
-      lauf([ab(leer), auf(0, 100), ab(leer), auf(0, 500)]).map((w) => w.art),
-    ).toEqual(["tipp", "tipp"]);
-  });
-
-  it("nach einem langen Druck passiert beim Loslassen nichts", () => {
-    expect(lauf([ab(aPin), { art: "lang" }, zug(40), auf(40)])).toEqual([]);
-  });
-
-  it("nach langem Druck auf einen Baustein: Ziehen zieht, Loslassen öffnet das Menü", () => {
-    const teil: Ziel = { art: "teil", id: "Not#0", ecke: p(16, 32) };
-    expect(lauf([ab(teil), { art: "lang" }, zug(40), auf(40)])).toEqual([
-      { art: "teil-los", id: "Not#0", ecke: p(56, 32) },
-    ]);
-    expect(lauf([ab(teil), { art: "lang" }, auf(0)])).toEqual([
-      { art: "menue", id: "Not#0" },
-    ]);
-  });
-
-  it("abgebrochen heißt: nichts", () => {
-    expect(
-      lauf([ab(aPin), zug(40), { art: "abbruch", finger: 1 }, auf(40)]),
+      spiele([
+        ab({ art: "kachel", schluessel: "p" }),
+        { art: "lang" },
+        auf(100, 100),
+      ]).wirkungen,
     ).toEqual([]);
   });
 
-  it("zoomt um den Punkt unter den Fingern und hält die Grenzen", () => {
-    const sicht = { zoom: 1, x: 10, y: 20 };
-    const an = { x: 100, y: 100 };
-    const welt = zuWelt(sicht, an);
-    expect(zuBild(zoomAn(sicht, an, 2, 2), welt)).toEqual(an);
-    expect(zoomAn(sicht, an, 9, 2).zoom).toBe(2);
-    expect(zoomAn(sicht, an, 9, 3).zoom).toBe(3);
-    expect(zoomAn(sicht, an, 0.1, 2).zoom).toBe(0.5);
-    expect(zweiFinger(sicht, [p(0), p(100)], [p(0), p(200)], 2).zoom).toBe(2);
+  it("rollt Kacheln nur, wenn sie nicht alle passen, und nur senkrecht", () => {
+    const start = ab({ art: "kachel", schluessel: "p" });
+    expect(spiele([start, zug(102, 140)], true).zustand.art).toBe("rollen");
+    expect(spiele([start, zug(140, 102)], true).zustand.art).toBe("draht");
+    expect(spiele([start, zug(102, 140)], false).zustand.art).toBe("draht");
   });
 
-  it("passt ein, höchstens in 100 %", () => {
-    const klein = [{ x: 0, y: 0, breite: 100, hoehe: 100 }];
-    expect(einpassen(klein, { breite: 400, hoehe: 400 })).toEqual({
-      zoom: 1,
-      x: 150,
-      y: 150,
-    });
-    const gross = [{ x: 0, y: 0, breite: 4000, hoehe: 100 }];
-    expect(einpassen(gross, { breite: 400, hoehe: 400 })).toMatchObject({
-      zoom: 0.5,
-      // Links weiter eingerückt: Die Taster ragen über ihren Kasten hinaus.
-      x: 16 + (touch["target-min"] - touch["io-size"] / 2) / 2,
-    });
+  it("der zweite Finger bricht den Draht ab und zoomt", () => {
+    const { zustand, wirkungen } = spiele([
+      ab({ art: "pin", schluessel: "p" }),
+      zug(150, 100),
+      ab({ art: "leer" }, 200, 200, 2),
+      zug(220, 220, 2),
+      auf(220, 220, 2),
+    ]);
+    expect(wirkungen.map((w) => w.art)).toEqual(["zwei"]);
+    expect(zustand.art).toBe("schwenk");
   });
 
-  it("rollt am Rand, höchstens mit 600 pt je Sekunde", () => {
-    const flaeche = { breite: 400, hoehe: 400 };
-    expect(rollen(p(200, 200), flaeche)).toEqual(p(0, 0));
-    expect(rollen(p(20, 390), flaeche)).toEqual(p(300, -450));
-    expect(rollen(p(-50, 200), flaeche)).toEqual(p(600, 0));
-    expect(rollSchritt(p(600, -300), 100)).toEqual(p(60, -30));
+  it("schwenkt genau so weit wie der Finger, ohne Nachlauf", () => {
+    const { wirkungen, zustand } = spiele([
+      ab({ art: "leer" }),
+      zug(120, 100),
+      zug(150, 110),
+      auf(150, 110),
+    ]);
+    expect(wirkungen).toEqual([
+      { art: "schwenk", dx: 20, dy: 0 },
+      { art: "schwenk", dx: 30, dy: 10 },
+    ]);
+    expect(zustand).toEqual(RUHE);
+  });
+});
+
+describe("Sicht", () => {
+  const flaeche = { breite: 393, hoehe: 480 };
+
+  it("hält beim Zoomen den Punkt unter den Fingern", () => {
+    const vorher = { zoom: 1, x: 10, y: 20 };
+    const nachher = zoomAn(vorher, { x: 200, y: 100 }, 1.5, 2);
+    expect((200 - nachher.x) / nachher.zoom).toBeCloseTo(190);
+    expect(zoomAn(vorher, { x: 0, y: 0 }, 9, 2).zoom).toBe(2);
+    expect(zoomAn(vorher, { x: 0, y: 0 }, 0.1, 2).zoom).toBe(touch["zoom-min"]);
   });
 
-  it("setzt die Lupe über den Finger, am oberen Rand daneben", () => {
-    const flaeche = { breite: 400, hoehe: 400 };
-    expect(lupenOrt(p(200, 300), flaeche)).toEqual(p(200, 228));
-    expect(lupenOrt(p(100, 40), flaeche)).toEqual(p(172, 48));
-    expect(lupenOrt(p(300, 40), flaeche)).toEqual(p(228, 48));
+  it("passt alles zwischen die Kacheln ein", () => {
+    const k = { x: -50, y: 30, breite: 296, hoehe: 220 };
+    const s = einpassen([k], flaeche);
+    const platz = mitte(flaeche);
+    expect(k.x * s.zoom + s.x).toBeGreaterThanOrEqual(platz.x - 0.01);
+    expect((k.x + k.breite) * s.zoom + s.x).toBeLessThanOrEqual(
+      platz.x + platz.breite + 0.01,
+    );
+    expect(einpassen([{ ...k, breite: 40, hoehe: 40 }], flaeche).zoom).toBe(1);
   });
 
-  it("misst den Abstand zum Draht", () => {
-    expect(zurStrecke(p(5, 5), p(0), p(10))).toBe(5);
-    expect(zurStrecke(p(20, 0), p(0), p(10))).toBe(10);
+  it("hält die Zeichnung ganz im Bild, wenn sie hineinpasst", () => {
+    const platz = mitte(flaeche);
+    const klein = { x: 0, y: 0, breite: 80, hoehe: 200 };
+    expect(
+      haltImBild({ zoom: 1, x: 5000, y: -5000 }, [klein], flaeche),
+    ).toEqual({ zoom: 1, x: platz.x + platz.breite - 80, y: platz.y });
+    const frei = { zoom: 1, x: platz.x + 5, y: platz.y + 5 };
+    expect(haltImBild(frei, [klein], flaeche)).toEqual(frei);
+    // Größer als die Fläche: Mehr als die Hälfte bleibt gefüllt.
+    const gross = { x: 0, y: 0, breite: 900, hoehe: 200 };
+    const { x } = haltImBild({ zoom: 1, x: -5000, y: 100 }, [gross], flaeche);
+    expect((x + 900 - platz.x) / platz.breite).toBeCloseTo(0.6);
+  });
+
+  it("lässt einen gezogenen Baustein am Rand liegen, statt mitzurollen", () => {
+    const s = { zoom: 0.5, x: 20, y: 10 };
+    const platz = mitte(flaeche);
+    const k = { x: 9000, y: -9000, breite: 72, hoehe: 104 };
+    const p = imFeld(k, s, flaeche);
+    expect((p.x + 72) * s.zoom + s.x).toBeCloseTo(platz.x + platz.breite);
+    expect(p.y * s.zoom + s.y).toBeCloseTo(platz.y);
+    const drin = { ...k, x: 300, y: 200 };
+    expect(imFeld(drin, s, flaeche)).toEqual({ x: 300, y: 200 });
+  });
+
+  it("rückt nur so weit, bis Neues zu sehen ist", () => {
+    const s = { zoom: 1, x: 0, y: 0 };
+    const drin = { x: 150, y: 100, breite: 72, hoehe: 104 };
+    expect(insBild(s, drin, flaeche)).toEqual(s);
+    const rechts = insBild(s, { ...drin, x: 400 }, flaeche);
+    const platz = mitte(flaeche);
+    expect(400 + 72 + rechts.x).toBeCloseTo(platz.x + platz.breite);
+    expect(rechts.y).toBe(0);
   });
 });

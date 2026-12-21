@@ -1,0 +1,13 @@
+language js
+
+// `scrollIntoView` rollt jeden scrollbaren Vorfahren mit, nicht nur das
+// Rollfeld: Der Inhalt eines Blatts rutschte über den Rand, die Reiter
+// verschwanden, die Tabelle schluckte die Wischgesten. `rueckeInsBild()` aus
+// ui/ins_bild.ts rollt nur das nächste [data-rollfeld]. Ausnahme:
+// ui/bildschirm.tsx rollt die Seite gewollt zum Feld mit Fokus.
+JsCallExpression(callee = JsStaticMemberExpression(member = $member)) as $found where {
+  not $filename <: r".*/src/mobil/ui/bildschirm\.tsx",
+  not $filename <: r".*\.test\.[jt]sx?",
+  $member <: r"scrollIntoView",
+  register_diagnostic(span=$found, message="S26: scrollIntoView rollt jeden Vorfahren mit; rueckeInsBild() aus ui/ins_bild.ts nutzen")
+}

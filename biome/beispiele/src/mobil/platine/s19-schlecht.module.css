@@ -1,0 +1,11 @@
+.blatt {
+  transition: height var(--dauer-ui) var(--kurve-ease-out); /* FUND */
+}
+
+.zeile {
+  transition-property: background-color, transform; /* FUND */
+}
+
+.alles {
+  transition: all var(--dauer-tap); /* FUND */
+}

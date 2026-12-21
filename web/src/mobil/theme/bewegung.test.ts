@@ -120,9 +120,8 @@ const keyframes = (text: string): Map<string, string[]> => {
 const dauerName = (wert: string): string | null =>
   wert.match(/var\(--dauer-([a-z-]+)\)/)?.[1] ?? null;
 
-const pruefe = (datei: string): Fund[] => {
-  const text = ohneKommentare(lies(datei));
-  const rel = datei;
+const pruefeText = (quelle: string, rel: string): Fund[] => {
+  const text = ohneKommentare(quelle);
   const funde: Fund[] = [];
   const frames = keyframes(text);
   const melde = (art: Fund["art"], name: string) =>
@@ -158,6 +157,11 @@ const pruefe = (datei: string): Fund[] => {
   // ohne Verwendung wird nicht geprüft.
   return funde;
 };
+const pruefe = (datei: string): Fund[] => pruefeText(lies(datei), datei);
+
+// R7: Suspense-Ersatz aus rohem Text oder null.
+const ROHER_ERSATZ =
+  /fallback=(?:"|\{\s*null\s*\}|\{\s*<(?:div|p|span)>\s*[^<{\s])/;
 
 const alle = [
   ...dateien("src/mobil", ".css"),
@@ -204,12 +208,35 @@ describe("Bewegung (R3, R4)", () => {
       ...dateien("src/shell", ".tsx"),
       "src/App.tsx",
     ].filter((d) => !d.endsWith(".test.tsx"));
-    const roh = quellen.filter((d) =>
-      /fallback=(?:"|\{\s*null\s*\}|\{\s*<(?:div|p|span)>\s*[^<{\s])/.test(
-        lies(d),
-      ),
-    );
+    const roh = quellen.filter((d) => ROHER_ERSATZ.test(lies(d)));
     expect(roh).toEqual([]);
+  });
+
+  it("Umkehrprobe: der Scanner meldet schlechte Eigenschaften, Dauern und Ersatz", () => {
+    const schlecht = pruefeText(
+      ".a { transition: height var(--dauer-tap); }\n.b { animation: lang var(--dauer-celebrate); }\n@keyframes lang { from { width: 0; } to { width: 1px; } }",
+      "probe.css",
+    );
+    expect(schlecht).toContainEqual({
+      datei: "probe.css",
+      art: "Eigenschaft",
+      name: "height",
+    });
+    expect(schlecht).toContainEqual({
+      datei: "probe.css",
+      art: "Dauer",
+      name: "celebrate",
+    });
+    expect(schlecht).toContainEqual({
+      datei: "probe.css",
+      art: "Eigenschaft",
+      name: "width",
+    });
+    expect(ROHER_ERSATZ.test("<Suspense fallback={null}>")).toBe(true);
+    expect(ROHER_ERSATZ.test('<Suspense fallback="Lädt">')).toBe(true);
+    expect(ROHER_ERSATZ.test("<Suspense fallback={<Papierschirm />}>")).toBe(
+      false,
+    );
   });
 
   it("theme.md nennt die Regeln R1 bis R7", () => {

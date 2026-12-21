@@ -1,0 +1,18 @@
+language js
+
+// Ein React-Zustand je `pointermove` rendert 60- bis 120-mal pro Sekunde.
+// Zugbewegungen schreiben in einen Ref oder direkt ins DOM (rAF), Zustand
+// setzt erst das Ende der Geste.
+or {
+  JsxAttribute(name = $name, initializer = $wert) as $found where {
+    $name <: r"on(?:Pointer|Touch|Mouse)Move",
+    $wert <: r"(?s).*[^\w.]set[A-Z]\w*\(.*"
+  },
+  JsCallExpression(callee = $callee, arguments = $args) as $found where {
+    $callee <: r"(?s).*\.addEventListener",
+    $args <: r"(?s)\(\s*[\"'`](?:pointer|touch|mouse)move[\"'`].*[^\w.]set[A-Z]\w*\(.*"
+  }
+} where {
+  not $filename <: r".*\.test\.[jt]sx?",
+  register_diagnostic(span=$found, message="S24: kein setState im Zug (pointermove), Ref oder rAF benutzen")
+}

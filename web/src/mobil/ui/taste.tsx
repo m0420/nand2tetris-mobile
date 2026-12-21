@@ -2,6 +2,7 @@ import { type PointerEvent, type ReactNode, useState } from "react";
 import { createPortal } from "react-dom";
 import { signal } from "../../shell/feedback";
 import { useGeste } from "../ebenen/use_geste";
+import { karteAttr } from "./karte";
 import stil from "./taste.module.css";
 
 export type TasteProps = {
@@ -103,7 +104,7 @@ export function Grossansicht({
   kappe,
 }: Pick<TasteProps, "label" | "kappe">) {
   return (
-    <div className={stil.grossansicht} aria-hidden>
+    <div {...karteAttr("hinweis", { zusatz: stil.grossansicht })} aria-hidden>
       <span>{kappe}</span>
       <span>{label}</span>
     </div>

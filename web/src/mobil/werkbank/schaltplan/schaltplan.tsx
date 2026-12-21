@@ -10,11 +10,13 @@ import { useLingui } from "@lingui/react/macro";
 import type { ProgressData } from "@nand2tetris/components/stores/progress.store.js";
 import type { Span } from "@nand2tetris/simulator/languages/base.js";
 import {
+  Profiler,
   type ReactNode,
   type Ref,
   type RefObject,
   useEffect,
   useImperativeHandle,
+  useLayoutEffect,
   useMemo,
   useReducer,
   useRef,
@@ -26,6 +28,7 @@ import { allowedParts } from "../../../shell/part_picker";
 import { dauer } from "../../theme/bewegung";
 import { dauerMs, dynamik } from "../../theme/tokens.gen";
 import { touch } from "../../theme/touch";
+import { Aktionsring } from "../../ui/aktionsring";
 import { Knopf } from "../../ui/knopf";
 import { markiert } from "../../ui/markiert";
 import {
@@ -33,6 +36,7 @@ import {
   type Netzbild,
   pinSchluessel,
   Schaltbild,
+  type SchaltbildGriff,
 } from "../../ui/schaltbild";
 // biome-ignore lint/suspicious/noShadowRestrictedNames: framework.md 4.4 nennt den Baustein <Symbol>
 import { Symbol } from "../../ui/symbol";
@@ -41,7 +45,15 @@ import { useBildschirmZustand } from "../../zustand/bildschirm_zustand";
 import { BauteilBlatt } from "../bauteil_blatt";
 import { layoutPfad } from "../eingaenge";
 import { ListenBlatt, NameBlatt, TeilBlatt } from "./blaetter";
-import { type Bereich, fuehre, raste, rechtsNeben } from "./fuehrung";
+import {
+  type Bereich,
+  fuehre,
+  rahmenSchluessel,
+  raste,
+  rasteRahmen,
+  rechtsNeben,
+  weiche,
+} from "./fuehrung";
 import type { Bild } from "./geometrie";
 import {
   beiTipp,
@@ -53,6 +65,7 @@ import {
   geste,
   lupenOrt,
   RUHE,
+  rahmenHoehe,
   rollen,
   rollSchritt,
   type Sicht,
@@ -61,6 +74,7 @@ import {
   type Wirkung,
   type Ziel,
   zoomAn,
+  zuBild,
   zurStrecke,
   zuWelt,
   zweiFinger,
@@ -421,6 +435,27 @@ export function Schaltplan({
         : schreibePlaetze(alt, neu),
     );
   };
+  // Verschieben macht „Rückgängig“ wie eine Textänderung rückgängig. Ein
+  // Schritt gilt nur für den Text, unter dem er geschah; sonst ist der Editor
+  // dran.
+  const layoutVerlauf = useRef<{
+    zurueck: LayoutSchritt[];
+    vor: LayoutSchritt[];
+  }>({ zurueck: [], vor: [] });
+  useEffect(() => {
+    layoutVerlauf.current = { zurueck: [], vor: [] };
+  }, [pfad]);
+  /** Ein Zug ist fertig: Er liegt und lässt sich zurücknehmen. */
+  const legeAb = (neu: Platz[], rahmen?: Lagen) => {
+    if (!plaetze || !aktuell) return;
+    const vorher = { plaetze, rahmen: rahmenLagen };
+    const nachher = { plaetze: neu, rahmen: { ...rahmenLagen, ...rahmen } };
+    if (JSON.stringify(vorher) === JSON.stringify(nachher)) return;
+    const v = layoutVerlauf.current;
+    v.zurueck.push({ text: aktuell.hdl.text, vorher, nachher });
+    v.vor = [];
+    speichere(nachher.plaetze, nachher.rahmen);
+  };
   /** Ein eben hinzugefügter Baustein: seine Platznummer und wohin er soll. */
   const frisch = useRef<{ nr: number; nahe: Punkt; bereich: Bereich }>(
     undefined,
@@ -447,12 +482,18 @@ export function Schaltplan({
       ? alle
       : Object.fromEntries(Object.entries(alle).filter(([k]) => k !== id));
   }, [gezeigt, plaetze, pfad]);
-  // Der Baustein, den ein Finger gerade zieht, und sein Rasterplatz.
-  const [schwebe, setSchwebe] = useState<{ id: string; lage: Punkt }>();
+  // Was ein Finger gerade zieht, und wohin es und die ausgewichenen
+  // Rahmenpins rasten. Es ändert sich nur, wenn eine neue Zelle erreicht ist.
+  const [schwebe, setSchwebe] = useState<Schwebe>();
   const schwebeRef = useRef(schwebe);
   const wirkLagen = useMemo(
-    () => (lagen && schwebe ? { ...lagen, [schwebe.id]: schwebe.lage } : lagen),
+    () =>
+      lagen && schwebe?.lage ? { ...lagen, [schwebe.id]: schwebe.lage } : lagen,
     [lagen, schwebe],
+  );
+  const wirkRahmen = useMemo(
+    () => (schwebe ? { ...rahmenLagen, ...schwebe.rahmen } : rahmenLagen),
+    [rahmenLagen, schwebe],
   );
   const faktor = schriftFaktor();
   /** Das Bild vor dem jetzigen; während eines Zugs das vor dem Zug. */
@@ -461,7 +502,7 @@ export function Schaltplan({
     () =>
       gezeigt && wirkLagen
         ? (fuehre(gezeigt.netze, wirkLagen, faktor, {
-            rahmen: rahmenLagen,
+            rahmen: wirkRahmen,
             vorher: vorherBild.current,
             neu: frisch.current && {
               nahe: frisch.current.nahe,
@@ -469,7 +510,7 @@ export function Schaltplan({
             },
           }) ?? undefined)
         : undefined,
-    [gezeigt, wirkLagen, faktor, rahmenLagen],
+    [gezeigt, wirkLagen, faktor, wirkRahmen],
   );
   if (bild && !schwebe) vorherBild.current = bild;
   // Was einmal liegt, bleibt liegen.
@@ -502,10 +543,19 @@ export function Schaltplan({
     bild && flaeche
       ? einpassen(kaesten(bild), flaeche)
       : { zoom: 1, x: 0, y: 0 };
-  const sicht = eigene ?? passend();
-  const sichtRef = useRef(sicht);
-  sichtRef.current = sicht;
+  // Während einer Geste gilt die Sicht im Ref und am DOM; `eigene` bekommt
+  // sie erst an ihrem Ende. So rendert Schwenken und Zoomen nichts.
+  const sichtRef = useRef<Sicht>(gemerkt ?? { zoom: 1, x: 0, y: 0 });
+  if (eigene === null) sichtRef.current = passend();
+  const sicht = sichtRef.current;
+  const schaltbild = useRef<SchaltbildGriff>(null);
+  /** Zeigt `neu` sofort, ohne Render. */
   const zeigeSicht = (neu: Sicht) => {
+    sichtRef.current = neu;
+    schaltbild.current?.sicht(neu);
+  };
+  /** Zeigt `neu` und merkt sie sich: für Knöpfe und das Ende einer Geste. */
+  const setzeSicht = (neu: Sicht) => {
     sichtRef.current = neu;
     setSicht(neu);
   };
@@ -522,7 +572,7 @@ export function Schaltplan({
   // Eingepasst wird beim Öffnen, nach dem Drehen und auf Knopf. Bis zur ersten
   // Berührung folgt die Sicht dem Bild (Laden, Größe der Fläche); danach steht
   // sie, auch nach einem Zug, Hinzufügen oder Löschen.
-  const halteSicht = () => zeigeSicht(sichtRef.current);
+  const halteSicht = () => setzeSicht(sichtRef.current);
   // Sanft dorthin, wo etwas Neues liegt; bei reduzierter Bewegung sofort.
   const gleitet = useRef(0);
   const gleite = (ziel: Sicht) => {
@@ -530,7 +580,7 @@ export function Schaltplan({
     const von = sichtRef.current;
     const lang = dauer("ui");
     if (lang <= 0) {
-      zeigeSicht(ziel);
+      setzeSicht(ziel);
       return;
     }
     const anfang = performance.now();
@@ -543,6 +593,7 @@ export function Schaltplan({
         y: von.y + (ziel.y - von.y) * k,
       });
       if (anteil < 1) gleitet.current = requestAnimationFrame(schritt);
+      else setzeSicht(ziel);
     });
   };
   useEffect(() => () => cancelAnimationFrame(gleitet.current), []);
@@ -704,6 +755,9 @@ export function Schaltplan({
     const welt = zuWelt(s, p);
     const pin = trefferPin(punkte, welt, s.zoom);
     if (pin) return { art: "pin", schluessel: pin.schluessel };
+    const rahmen = bild.anschluesse.find((a) => innen(a, welt));
+    if (rahmen)
+      return rahmenZiel(rahmenSchluessel(rahmen.art, rahmen.pin.name));
     const teil = bild.bausteine.find((b) => innen(b, welt));
     if (teil) {
       return { art: "teil", id: teil.id, ecke: { x: teil.x, y: teil.y } };
@@ -719,13 +773,21 @@ export function Schaltplan({
       : { art: "netz", netz, bei: welt };
   };
 
+  /** Ein Rahmenpin unter dem Finger; die Taster melden ihn selbst. */
+  const rahmenZiel = (schluessel: string): Ziel => {
+    const lage = bild?.rahmen[schluessel];
+    return lage && aktuell
+      ? { art: "rahmen", schluessel, lage }
+      : { art: "leer" };
+  };
+
   const gesteRef = useRef<Geste>(RUHE);
   const [, neuZeichnen] = useReducer((n: number) => n + 1, 0);
 
   const tipp = (ziel: Ziel, p: Punkt) => {
     const s = sichtRef.current;
     if (ziel.art === "pin" && beiTipp(s.zoom) !== "waehlen") {
-      zeigeSicht(zoomAn(s, p, 1, maxZoom()));
+      setzeSicht(zoomAn(s, p, 1, maxZoom()));
       return;
     }
     if (ziel.art === "pin") {
@@ -756,7 +818,7 @@ export function Schaltplan({
         zeigeSicht(zweiFinger(s, w.vorher, w.nachher, maxZoom()));
         break;
       case "doppeltipp":
-        zeigeSicht(passend());
+        setzeSicht(passend());
         break;
       case "tipp":
         tipp(w.ziel, w.bild);
@@ -775,23 +837,26 @@ export function Schaltplan({
         break;
       }
       case "teil-los": {
+        const zug = schwebeRef.current;
         const lage =
-          schwebeRef.current?.id === w.id
-            ? schwebeRef.current.lage
+          zug?.id === w.id && zug.lage
+            ? zug.lage
             : aktuell &&
               lagen &&
-              raste(
-                aktuell.netze,
-                lagen,
-                w.id,
-                w.ecke,
-                faktor,
-                vorherBild.current?.anschluesse,
-              );
+              raste(aktuell.netze, lagen, w.id, w.ecke, faktor);
         if (aktuell && lagen && plaetze && lage) {
-          speichere(
+          legeAb(
             haltFest(plaetze, aktuell.hdl.teile, { ...lagen, [w.id]: lage }),
+            zug?.rahmen,
           );
+          signal({ type: "press" });
+        }
+        break;
+      }
+      case "rahmen-los": {
+        const zug = schwebeRef.current;
+        if (plaetze && zug?.id === w.schluessel) {
+          legeAb(plaetze, zug.rahmen);
           signal({ type: "press" });
         }
         break;
@@ -803,65 +868,187 @@ export function Schaltplan({
     }
   };
 
-  /** Der gezogene Baustein rastet unter dem Finger ein, Zelle für Zelle. */
+  // Ziehen rendert nicht je `pointermove` (f-feinschliff.md F1): Was der
+  // Finger hält, folgt ihm über `transform` am DOM. Gerechnet wird höchstens
+  // einmal je Bild, gerendert nur, wenn es in eine neue Zelle rastet.
+  /** Das zuletzt gezeichnete Bild; daran misst sich der Versatz. */
+  const gezeichnet = useRef<Bild>(undefined);
+  /** Hält das Gezogene genau unter dem Finger. */
+  const zeigeZug = () => {
+    const g = gesteRef.current;
+    const b = gezeichnet.current;
+    const zoom = sichtRef.current.zoom;
+    if (!b) return;
+    if (g.art === "teil") {
+      const k = b.bausteine.find((x) => x.id === g.id);
+      const ecke = teilEcke(g, zoom);
+      if (k) {
+        schaltbild.current?.versatz(g.id, { x: ecke.x - k.x, y: ecke.y - k.y });
+      }
+    } else if (g.art === "rahmen") {
+      const p = b.rahmen[g.schluessel];
+      if (p) {
+        schaltbild.current?.versatz(g.schluessel, {
+          x: 0,
+          y: rahmenHoehe(g, zoom) - p.y,
+        });
+      }
+    }
+  };
+  /** Rastet das Gezogene ein; Rahmenpins im Weg weichen entlang ihres Rands. */
   const folge = () => {
     const g = gesteRef.current;
-    if (g.art !== "teil" || !aktuell || !lagen) return;
-    const lage = raste(
-      aktuell.netze,
-      lagen,
-      g.id,
-      teilEcke(g, sichtRef.current.zoom),
-      faktor,
-      vorherBild.current?.anschluesse,
-    );
+    if (g.art === "draht") {
+      neuZeichnen();
+      return;
+    }
+    if ((g.art !== "teil" && g.art !== "rahmen") || !aktuell || !lagen) return;
+    const zoom = sichtRef.current.zoom;
     const alt = schwebeRef.current;
-    if (alt && alt.lage.x === lage.x && alt.lage.y === lage.y) return;
+    // Wer ausgewichen ist, bleibt, wo er hin ist, bis der Zug endet.
+    const anschluesse = (vorherBild.current?.anschluesse ?? []).map((a) => {
+      const p = alt?.rahmen[rahmenSchluessel(a.art, a.pin.name)];
+      return p ? { ...a, pin: { ...a.pin, ...p } } : a;
+    });
+    let neu: Schwebe;
+    if (g.art === "teil") {
+      const lage = raste(aktuell.netze, lagen, g.id, teilEcke(g, zoom), faktor);
+      if (alt?.lage && gleich(alt.lage, lage)) {
+        zeigeZug();
+        return;
+      }
+      const weicht = weiche(
+        aktuell.netze,
+        { ...lagen, [g.id]: lage },
+        faktor,
+        anschluesse,
+      );
+      neu = { id: g.id, lage, rahmen: { ...alt?.rahmen, ...weicht } };
+    } else {
+      const ziel = rasteRahmen(
+        aktuell.netze,
+        lagen,
+        g.schluessel,
+        rahmenHoehe(g, zoom),
+        faktor,
+        anschluesse,
+      );
+      const jetzt = alt?.rahmen[g.schluessel];
+      if (!ziel || (alt && jetzt && gleich(jetzt, ziel))) {
+        zeigeZug();
+        return;
+      }
+      neu = {
+        id: g.schluessel,
+        rahmen: { ...alt?.rahmen, [g.schluessel]: ziel },
+      };
+    }
     // Anheben fühlt sich an wie ein Druck, jede neue Zelle wie ein Tick.
     signal({ type: alt ? "key" : "press" });
-    schwebeRef.current = { id: g.id, lage };
-    setSchwebe(schwebeRef.current);
+    schwebeRef.current = neu;
+    setSchwebe(neu);
   };
   const folgeRef = useRef(folge);
   folgeRef.current = folge;
+  const bildAnfrage = useRef(0);
+  const plane = () => {
+    if (bildAnfrage.current) return;
+    bildAnfrage.current = requestAnimationFrame(() => {
+      bildAnfrage.current = 0;
+      folgeRef.current();
+    });
+  };
+  useEffect(() => () => cancelAnimationFrame(bildAnfrage.current), []);
+  /** Nach „Rückgängig“ gleitet alles, was sich bewegt, an seinen Platz. */
+  const gleiteAlles = useRef(false);
+  // Vor dem Malen: Versatz des Gezogenen neu, und was ausgewichen ist, gleitet
+  // von seinem alten Ort an den neuen.
+  useLayoutEffect(() => {
+    const alt = gezeichnet.current;
+    gezeichnet.current = bild;
+    if (!bild) return;
+    zeigeZug();
+    const g = gesteRef.current;
+    const gezogen =
+      g.art === "teil" ? g.id : g.art === "rahmen" ? g.schluessel : undefined;
+    const alles = gleiteAlles.current;
+    gleiteAlles.current = false;
+    if (!alt || (!alles && gezogen === undefined)) return;
+    const griff = schaltbild.current;
+    const gleite = (schluessel: string, von: Punkt, nach: Punkt) => {
+      if (schluessel !== gezogen && !gleich(von, nach)) {
+        griff?.setze(schluessel, { x: von.x - nach.x, y: von.y - nach.y });
+      }
+    };
+    for (const [k, p] of Object.entries(bild.rahmen)) {
+      const q = alt.rahmen[k];
+      if (q) gleite(k, q, p);
+    }
+    if (!alles) return;
+    for (const k of bild.bausteine) {
+      const q = alt.bausteine.find((x) => x.id === k.id);
+      if (q) gleite(k.id, q, k);
+    }
+  }, [bild]);
 
   const sende = (e: Ereignis) => {
     if (e.art === "ab" && eigene === null) halteSicht();
-    const [neu, wirkung] = geste(gesteRef.current, e, sichtRef.current.zoom);
-    gesteRef.current = neu;
-    neuZeichnen();
-    if (neu.art !== "ruhe") cancelAnimationFrame(gleitet.current);
-    if (wirkung) wirke(wirkung);
-    if (neu.art === "teil") {
+    // Losgelassen vor dem nächsten Bild: erst rasten, dann ablegen.
+    if (e.art !== "zug" && bildAnfrage.current) {
+      cancelAnimationFrame(bildAnfrage.current);
+      bildAnfrage.current = 0;
       folge();
-    } else if (schwebeRef.current) {
+    }
+    const alt = gesteRef.current;
+    const [neu, wirkung] = geste(alt, e, sichtRef.current.zoom);
+    gesteRef.current = neu;
+    if (neu.art !== "ruhe") cancelAnimationFrame(gleitet.current);
+    // Ziehen, Schwenken und Zoomen schließen den Ring.
+    if (neu.art !== alt.art && neu.art !== "gedrueckt" && neu.art !== "ruhe") {
+      setTeilWahl(undefined);
+    }
+    if (wirkung) wirke(wirkung);
+    const zug = schwebeRef.current;
+    if (zug && neu.art !== "teil" && neu.art !== "rahmen") {
+      // Losgelassen gleitet es auf seinen Platz, abgebrochen zurück.
       schwebeRef.current = undefined;
       setSchwebe(undefined);
+      schaltbild.current?.setze(zug.id);
+    }
+    if (neu.art === "teil" || neu.art === "rahmen" || neu.art === "draht") {
+      plane();
+    }
+    if (neu.art !== alt.art) {
+      if (neu.art === "ruhe" && sichtRef.current !== eigene) {
+        setSicht(sichtRef.current);
+      }
+      neuZeichnen();
     }
   };
 
   const zug = gesteRef.current;
-  const zieht = zug.art === "draht" || zug.art === "teil";
+  const zieht =
+    zug.art === "draht" || zug.art === "teil" || zug.art === "rahmen";
   // Am Rand rollt die Fläche mit.
   useEffect(() => {
     if (!zieht || !flaeche) return;
     let letzte = performance.now();
     let bildfolge = requestAnimationFrame(function weiter(jetzt) {
       const g = gesteRef.current;
-      if (g.art !== "draht" && g.art !== "teil") return;
+      if (g.art !== "draht" && g.art !== "teil" && g.art !== "rahmen") return;
       const weg = rollSchritt(rollen(g.bild, flaeche), jetzt - letzte);
       letzte = jetzt;
       if (weg.x !== 0 || weg.y !== 0) {
         const s = sichtRef.current;
         zeigeSicht({ ...s, x: s.x - weg.x, y: s.y - weg.y });
-        // Der gezogene Baustein bleibt unter dem Finger.
-        if (g.art === "teil") {
+        // Was der Finger hält, bleibt unter ihm.
+        if (g.art === "teil" || g.art === "rahmen") {
           gesteRef.current = {
             ...g,
             start: { x: g.start.x - weg.x, y: g.start.y - weg.y },
           };
-          folgeRef.current();
         }
+        folgeRef.current();
       }
       bildfolge = requestAnimationFrame(weiter);
     });
@@ -1054,11 +1241,11 @@ export function Schaltplan({
     frisch.current = undefined;
     vorherBild.current = null;
     const bekannt = sieh(verlaufVon(pfad), aktuell.hdl.text);
-    speichere(
+    legeAb(
       haltFest(plaetze, aktuell.hdl.teile, neu.lagen, bekannt),
       neu.rahmen,
     );
-    zeigeSicht(einpassen(kaesten(neu), flaeche));
+    setzeSicht(einpassen(kaesten(neu), flaeche));
     signal({ type: "press" });
   };
 
@@ -1178,30 +1365,6 @@ export function Schaltplan({
         {t`Cancel`}
       </Knopf>
     </>
-  ) : wahlTeil ? (
-    <>
-      <Knopf
-        variante="zerstoerend"
-        symbol={<Symbol name="trash" />}
-        onDruck={() => entferne(wahlTeil)}
-      >
-        {t`Delete`}
-      </Knopf>
-      <Knopf
-        variante="still"
-        symbol={<Symbol name="copy" />}
-        onDruck={() => verdopple(wahlTeil)}
-      >
-        {t`Duplicate`}
-      </Knopf>
-      <Knopf
-        variante="still"
-        symbol={<Symbol name="text" />}
-        onDruck={() => imText(wahlTeil)}
-      >
-        {t`Show in text`}
-      </Knopf>
-    </>
   ) : (
     <>
       {istAx() ? (
@@ -1222,17 +1385,9 @@ export function Schaltplan({
           {t`Part`}
         </Knopf>
       )}
-      {symbol("undo", t`Undo`, () => {
-        halteSicht();
-        verlaufVon(pfad).richtung = -1;
-        editor.current?.rueckgaengig();
-      })}
-      {symbol("redo", t`Redo`, () => {
-        halteSicht();
-        verlaufVon(pfad).richtung = 1;
-        editor.current?.wiederholen();
-      })}
-      {symbol("fit", t`Fit`, () => zeigeSicht(passend()))}
+      {symbol("undo", t`Undo`, () => blaettere(-1))}
+      {symbol("redo", t`Redo`, () => blaettere(1))}
+      {symbol("fit", t`Fit`, () => setzeSicht(passend()))}
       {symbol("graph", t`Tidy up`, raeumeAuf)}
       {festZahl > 0 && (
         <Knopf
@@ -1248,9 +1403,75 @@ export function Schaltplan({
     </>
   );
 
+  /** Rückgängig (-1) oder wiederholen (1): erst ein Zug, dann der Text. */
+  const blaettere = (richtung: -1 | 1) => {
+    halteSicht();
+    const v = layoutVerlauf.current;
+    const [von, nach] = richtung < 0 ? [v.zurueck, v.vor] : [v.vor, v.zurueck];
+    const schritt = von.at(-1);
+    if (schritt && schritt.text === aktuell?.hdl.text) {
+      von.pop();
+      nach.push(schritt);
+      const ziel = richtung < 0 ? schritt.vorher : schritt.nachher;
+      gleiteAlles.current = true;
+      speichere(ziel.plaetze, ziel.rahmen);
+      signal({ type: "press" });
+      return;
+    }
+    verlaufVon(pfad).richtung = richtung;
+    if (richtung < 0) editor.current?.rueckgaengig();
+    else editor.current?.wiederholen();
+  };
+
+  // Ein Tipp auf einen Baustein: Seine Aktionen legen sich um ihn.
+  const ringKasten =
+    wahlTeil && bild?.bausteine.find((b) => b.id === wahlTeil.id);
+  const ring = wahlTeil && ringKasten && bild && flaeche && (
+    <Aktionsring
+      key={ringKasten.id}
+      label={t`Actions for ${bausteinName(bild.bausteine, ringKasten.id)}`}
+      mitte={zuBild(sicht, {
+        x: ringKasten.x + ringKasten.breite / 2,
+        y: ringKasten.y + ringKasten.hoehe / 2,
+      })}
+      radius={
+        (Math.hypot(ringKasten.breite, ringKasten.hoehe) / 2) * sicht.zoom +
+        touch["target-min"] * 0.75
+      }
+      flaeche={flaeche}
+      aktionen={[
+        {
+          symbol: "trash",
+          label: t`Delete`,
+          zerstoerend: true,
+          onDruck: () => entferne(wahlTeil),
+        },
+        {
+          symbol: "copy",
+          label: t`Duplicate`,
+          onDruck: () => verdopple(wahlTeil),
+        },
+        {
+          symbol: "text",
+          label: t`Show in text`,
+          onDruck: () => imText(wahlTeil),
+        },
+        {
+          symbol: "more",
+          label: t`Details`,
+          onDruck: () => {
+            setTeilWahl(undefined);
+            setTeilMenue(wahlTeil.id);
+          },
+        },
+      ]}
+    />
+  );
+
   return (
-    <>
+    <Profiler id="schaltplan" onRender={zaehleCommit}>
       <Schaltbild
+        griff={schaltbild}
         zeichnung={bild ?? LEER}
         sicht={sicht}
         netze={netze}
@@ -1291,9 +1512,15 @@ export function Schaltplan({
         gesperrt={sperre !== undefined}
         hinweis={hinweis}
         leiste={leiste}
+        ueber={ring || undefined}
         onGroesse={(breite, hoehe) => setFlaeche({ breite, hoehe })}
-        onAb={(finger, p) =>
-          sende({ art: "ab", finger, bild: p, ziel: zielBei(p) })
+        onAb={(finger, p, rahmen) =>
+          sende({
+            art: "ab",
+            finger,
+            bild: p,
+            ziel: rahmen ? rahmenZiel(rahmen) : zielBei(p),
+          })
         }
         onZug={(finger, p) => sende({ art: "zug", finger, bild: p })}
         onAuf={(finger, p, zeit) =>
@@ -1312,7 +1539,7 @@ export function Schaltplan({
         }}
         onPin={(schluessel) => {
           if (beiTipp(sicht.zoom) === "waehlen") tippePin(schluessel);
-          else zeigeSicht({ ...sicht, zoom: 1 });
+          else setzeSicht({ ...sicht, zoom: 1 });
         }}
       />
       <BauteilBlatt
@@ -1352,9 +1579,37 @@ export function Schaltplan({
         onWahl={tippePin}
         onSchliessen={() => setListe(false)}
       />
-    </>
+    </Profiler>
   );
 }
+
+/**
+ * Testhaken (f-feinschliff.md F1): zählt die React-Commits des Schaltplans,
+ * damit E2E prüft, dass Ziehen keinen Commit je Schritt auslöst. Nur im
+ * Entwicklungsbau; dort ruft React `onRender` auf.
+ */
+function zaehleCommit() {
+  if (!import.meta.env.DEV) return;
+  const haken = window as { __n2tSchaltplanCommits?: number };
+  haken.__n2tSchaltplanCommits = (haken.__n2tSchaltplanCommits ?? 0) + 1;
+}
+
+/** Was ein Finger zieht: ein Baustein auf `lage` oder ein Rahmenpin. */
+interface Schwebe {
+  id: string;
+  lage?: Punkt;
+  /** Rahmenpins an ihrem neuen Ort, der gezogene eingeschlossen. */
+  rahmen: Lagen;
+}
+
+/** Ein Zug, den „Rückgängig“ zurücknimmt; gilt nur unter `text`. */
+interface LayoutSchritt {
+  text: string;
+  vorher: { plaetze: Platz[]; rahmen: Lagen };
+  nachher: { plaetze: Platz[]; rahmen: Lagen };
+}
+
+const gleich = (a: Punkt, b: Punkt) => a.x === b.x && a.y === b.y;
 
 /** Vor dem ersten Bild: eine leere Fläche. */
 const LEER = {

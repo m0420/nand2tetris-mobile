@@ -247,16 +247,40 @@
   pointer-events: none;
 }
 
+/* Was ein Finger zieht, folgt ihm ohne Verzug (`--zug-x/y` in Welteinheiten,
+   gesetzt am DOM). Losgelassen oder ausgewichen, gleitet es federnd an seinen
+   Platz. */
+.zug {
+  --zug-x: 0px;
+  --zug-y: 0px;
+  transform: translate(var(--zug-x), var(--zug-y));
+  transition: transform var(--dauer-ui) var(--kurve-ease-out);
+
+  &[data-zieht] {
+    transition: none;
+  }
+}
+
 /* Ein gezogener Baustein hebt sich ab wie ein App-Symbol; beim Loslassen
    setzt er sich weich. */
-.baustein {
+.koerper {
   transform-box: fill-box;
   transform-origin: center;
   transition: transform var(--dauer-tap) ease-out;
 
-  &[data-gehoben] {
+  [data-gehoben] > & {
     transform: scale(1.03);
   }
+}
+
+/* Wo das Gezogene landet. */
+.platz {
+  fill: none;
+  stroke: var(--farbe-blue);
+  stroke-width: var(--strich-signal-0);
+  stroke-dasharray: 4 4;
+  opacity: 0.6;
+  pointer-events: none;
 }
 
 .schatten {
@@ -274,13 +298,42 @@
   stroke-width: var(--strich-current);
 }
 
+/* Ein Taster sitzt über seinem Eingang; die Sicht kommt als CSS-Variablen,
+   so folgt er Schwenk und Zoom ohne Render. */
 .taster {
   position: absolute;
+  top: calc(
+    var(--sicht-y) +
+    var(--welt-y) *
+    var(--sicht-zoom) -
+    var(--taster) /
+    2
+  );
+  left: calc(
+    var(--sicht-x) +
+    var(--welt-x) *
+    var(--sicht-zoom) -
+    var(--taster) /
+    2
+  );
   display: flex;
+  width: var(--taster);
+  height: var(--taster);
+  transform: translate(
+    calc(var(--zug-x) * var(--sicht-zoom)),
+    calc(var(--zug-y) * var(--sicht-zoom))
+  );
 
   & > * {
     flex: 1;
   }
+}
+
+/* Über der Zeichnung; nur was darin greifbar ist, fängt den Finger. */
+.ueber {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
 }
 
 .bus {

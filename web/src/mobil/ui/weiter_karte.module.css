@@ -1,29 +1,13 @@
 .karte {
   display: flex;
-  box-sizing: border-box;
   align-items: center;
   gap: var(--abstand-3);
   width: 100%;
-  min-height: var(--groesse-continue-card);
   margin: 0;
-  padding: var(--abstand-2) var(--abstand-4);
-  border: var(--strich-part) solid var(--farbe-blue);
-  border-radius: var(--radius-card);
-  background: var(--farbe-sheet);
-  color: var(--farbe-ink);
   font:
     var(--schrift-body-gewicht) var(--schrift-body-groesse) /
     var(--schrift-body-zeile) var(--schrift-body-schrift);
   text-align: start;
-  box-shadow: none;
-  transition: transform var(--dauer-tap) var(--kurve-ease-out);
-  touch-action: manipulation;
-  -webkit-tap-highlight-color: transparent;
-  cursor: pointer;
-
-  &:active {
-    transform: scale(0.97);
-  }
 }
 
 .text {

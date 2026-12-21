@@ -1,0 +1,94 @@
+.ring {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+/* Jede Aktion: ihr Kreis mit der Mitte auf ihrem Ort, darunter ihr Wort. Nur
+   der Kreis nimmt Berührungen an; die Trefferfläche ist genau er. */
+.aktion {
+  position: absolute;
+  top: calc(var(--ort-y) - var(--groesse-target) / 2);
+  left: var(--ort-x);
+  display: flex;
+  flex-direction: column;
+  gap: var(--abstand-1);
+  align-items: center;
+  pointer-events: none;
+  translate: -50% 0;
+  /* Entfalten aus der Mitte des Dings, eine Aktion nach der anderen. Bei
+     reduzierter Bewegung ist `--dauer-ui` null: Dann bleibt das Einblenden. */
+  animation:
+    einblenden var(--dauer-fade) linear both,
+    entfalten var(--dauer-ui) var(--kurve-ease-out) both;
+  animation-delay: calc(var(--nr) * var(--dauer-row-stagger-long));
+
+  [data-reduziert] > & {
+    animation: einblenden var(--dauer-fade) linear both;
+  }
+}
+
+.kreis {
+  display: grid;
+  box-sizing: border-box;
+  flex: none;
+  place-items: center;
+  width: var(--groesse-target);
+  height: var(--groesse-target);
+  padding: 0;
+  border: var(--strich-signal-0) solid var(--farbe-rule);
+  border-radius: var(--radius-pill);
+  background: var(--farbe-sheet);
+  box-shadow: var(--schatten-sheet);
+  color: var(--farbe-ink);
+  cursor: pointer;
+  pointer-events: auto;
+  transition: transform var(--dauer-tap) var(--kurve-ease-out);
+  -webkit-tap-highlight-color: transparent;
+
+  [data-zerstoerend] > & {
+    border-color: var(--farbe-coral);
+    background: var(--farbe-coral-wash);
+    color: var(--farbe-coral);
+  }
+
+  &:focus-visible {
+    outline: var(--groesse-focus-width) solid var(--farbe-blue);
+    outline-offset: var(--groesse-focus-offset);
+  }
+
+  &:active {
+    transform: scale(0.92);
+  }
+}
+
+.wort {
+  max-width: calc(var(--groesse-target) * 2);
+  overflow: hidden;
+  padding: 0 var(--abstand-1);
+  border-radius: var(--radius-pill);
+  background: var(--farbe-sheet);
+  color: var(--farbe-ink);
+  font-family: var(--schrift-footnote-schrift);
+  font-size: var(--schrift-footnote-groesse);
+  line-height: var(--schrift-footnote-zeile);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+@keyframes einblenden {
+  from {
+    opacity: 0;
+  }
+}
+
+/* Eine Feder: über das Ziel hinaus, dann zurück. */
+@keyframes entfalten {
+  from {
+    transform: translate(var(--her-x), var(--her-y)) scale(0.3);
+  }
+
+  70% {
+    transform: scale(1.06);
+  }
+}

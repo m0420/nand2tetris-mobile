@@ -181,7 +181,7 @@ const rahmenForm = (art: BildAnschluss["art"]): Form => ({
 });
 
 /** Schlüssel eines Rahmenpins in `Bild.rahmen`. */
-const rahmenSchluessel = (art: BildAnschluss["art"], name: string) =>
+export const rahmenSchluessel = (art: BildAnschluss["art"], name: string) =>
   `${art === "eingang" ? "ein" : "aus"}:${name}`;
 
 /**
@@ -208,6 +208,139 @@ export function raste(
     })),
   ];
   return freierPlatz(alle[i], ziel, belegt);
+}
+
+/** Ecke des Kastens eines Rahmenpins, dessen Pin bei `p` liegt. */
+const rahmenEcke = (art: BildAnschluss["art"], p: Punkt): Punkt => ({
+  x: art === "eingang" ? p.x - IO_BREITE : p.x,
+  y: p.y - IO_HOEHE / 2,
+});
+
+/** Was einem Rahmenpin im Weg stehen kann: Bausteine und andere Rahmenpins. */
+interface Umgebung {
+  belegt: { form: Form; lage: Punkt }[];
+  /** Pins derselben Spalte; ihnen hält er `IO_ABSTAND` Abstand. */
+  nachbarn: Punkt[];
+}
+
+/**
+ * Nächste freie Höhe eines Rahmenpins in seiner Spalte (F1), auf dem Raster.
+ * Er bewegt sich nur entlang des Rands, nie quer.
+ */
+function freieHoehe(
+  art: BildAnschluss["art"],
+  x: number,
+  wunsch: number,
+  { belegt, nachbarn }: Umgebung,
+): number {
+  const form = rahmenForm(art);
+  const y0 = aufRaster(wunsch);
+  const passt = (y: number) =>
+    nachbarn.every((q) => Math.abs(q.y - y) >= IO_ABSTAND) &&
+    belegt.every((b) => frei(form, rahmenEcke(art, { x, y }), b.form, b.lage));
+  for (let r = 0; r < 400; r++) {
+    for (const y of r === 0 ? [y0] : [y0 + r * RASTER, y0 - r * RASTER]) {
+      if (passt(y)) return y;
+    }
+  }
+  return y0;
+}
+
+const rahmenUmgebung = (
+  netzliste: Netzliste,
+  lagen: Lagen,
+  schrift: number,
+  anschluesse: readonly BildAnschluss[],
+  ohne: string,
+  art: BildAnschluss["art"],
+): Umgebung => {
+  const alle = formen(netzliste, schrift);
+  return {
+    belegt: netzliste.bausteine.flatMap((b, j) =>
+      lagen[b.id] ? [{ form: alle[j], lage: lagen[b.id] }] : [],
+    ),
+    nachbarn: anschluesse
+      .filter(
+        (a) => a.art === art && rahmenSchluessel(a.art, a.pin.name) !== ohne,
+      )
+      .map((a) => a.pin),
+  };
+};
+
+/**
+ * Wohin ein gezogener Rahmenpin einrastet (F1): auf die freie Höhe nahe
+ * `wunsch`, in seiner Spalte. `lagen` sind die Bausteine, `anschluesse` die
+ * Rahmenpins, wie sie gerade liegen. Gibt den Punkt des Pins zurück.
+ */
+export function rasteRahmen(
+  netzliste: Netzliste,
+  lagen: Lagen,
+  schluessel: string,
+  wunsch: number,
+  schrift: number,
+  anschluesse: readonly BildAnschluss[],
+): Punkt | undefined {
+  const a = anschluesse.find(
+    (b) => rahmenSchluessel(b.art, b.pin.name) === schluessel,
+  );
+  if (!a) return undefined;
+  const umgebung = rahmenUmgebung(
+    netzliste,
+    lagen,
+    schrift,
+    anschluesse,
+    schluessel,
+    a.art,
+  );
+  return { x: a.pin.x, y: freieHoehe(a.art, a.pin.x, wunsch, umgebung) };
+}
+
+/**
+ * Rahmenpins, die einem Baustein an seiner Lage im Weg stehen, rücken entlang
+ * ihres Rands auf die nächste freie Höhe (F1). Die anderen bleiben, und kein
+ * Baustein bewegt sich. Gibt nur die verschobenen Pins zurück, Schlüssel wie
+ * `Bild.rahmen`.
+ */
+export function weiche(
+  netzliste: Netzliste,
+  lagen: Lagen,
+  schrift: number,
+  anschluesse: readonly BildAnschluss[],
+): Lagen {
+  const verschoben: Lagen = {};
+  let jetzt = anschluesse.map((a) => ({ ...a, pin: { ...a.pin } }));
+  for (const a of anschluesse) {
+    const schluessel = rahmenSchluessel(a.art, a.pin.name);
+    const umgebung = rahmenUmgebung(
+      netzliste,
+      lagen,
+      schrift,
+      jetzt,
+      schluessel,
+      a.art,
+    );
+    const form = rahmenForm(a.art);
+    const ecke = rahmenEcke(a.art, a.pin);
+    // Im Weg ist ein Teil erst, wenn es in Kasten, Stummel oder Schild ragt;
+    // der Abstand, den `frei` verlangt, gilt nur für den neuen Platz.
+    const imWeg = umgebung.belegt.some(
+      ({ form: f, lage }) =>
+        lage.x < ecke.x + form.breite + form.rechts &&
+        ecke.x - form.links < lage.x + f.breite &&
+        lage.y < ecke.y + form.hoehe &&
+        ecke.y < lage.y + f.hoehe,
+    );
+    if (!imWeg) continue;
+    const y = freieHoehe(a.art, a.pin.x, a.pin.y, umgebung);
+    if (y === a.pin.y) continue;
+    verschoben[schluessel] = { x: a.pin.x, y };
+    jetzt = jetzt.map((b) =>
+      b.pin.name === a.pin.name && b.art === a.art
+        ? { ...b, pin: { ...b.pin, y } }
+        : b,
+    );
+  }
+  return verschoben;
 }
 
 // ------------------------------------------------------------- Schichtung

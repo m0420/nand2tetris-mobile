@@ -1,5 +1,12 @@
 import { afterEach, describe, expect, it } from "vitest";
-import { fuehre, KENNFARBEN, raste } from "./fuehrung";
+import {
+  fuehre,
+  KENNFARBEN,
+  rahmenSchluessel,
+  raste,
+  rasteRahmen,
+  weiche,
+} from "./fuehrung";
 import {
   type Bild,
   type BildAnschluss,
@@ -634,5 +641,76 @@ describe("Güte", () => {
     );
     const median = [...zeiten].sort((a, b) => a - b)[2];
     expect(median).toBeLessThan(50);
+  });
+});
+
+/** `Not` aus einem `Nand`: `in` links, `out` rechts. */
+const nicht: Netzliste = {
+  eingaenge: [einBit("in")],
+  ausgaenge: [einBit("out")],
+  bausteine: [teil("Nand", ["a", "b"])],
+  netze: [
+    { name: "in", treiber: ein(0), senken: [an("Nand"), an("Nand", 1)] },
+    { name: "out", treiber: an("Nand"), senken: [ein(0)] },
+  ],
+};
+
+describe("Rahmenpins (F1)", () => {
+  const rahmenpin = (b: Bild, art: "eingang" | "ausgang") => {
+    const a = b.anschluesse.find((x) => x.art === art);
+    if (!a) throw new Error(art);
+    return a;
+  };
+
+  it("weichen einem Teil entlang ihres Rands aus; nur sie bewegen sich", () => {
+    const b = zeichne(nicht);
+    const out = rahmenpin(b, "ausgang");
+    // Das Teil genau auf den Kasten von `out` legen.
+    const lagen = { Nand: { x: out.x, y: out.y } };
+    const weg = weiche(nicht, lagen, 1, b.anschluesse);
+    expect(Object.keys(weg)).toEqual([rahmenSchluessel("ausgang", "out")]);
+    const neu = weg["aus:out"];
+    expect(neu.x).toBe(out.pin.x);
+    expect(Math.abs(neu.y % 16)).toBe(0);
+    // Danach liegt `out` frei.
+    const fest = fuehre(nicht, lagen, 1, { rahmen: weg });
+    expect(fest).not.toBeNull();
+    const teilKasten = fest?.bausteine[0];
+    const outKasten = fest && rahmenpin(fest, "ausgang");
+    if (!teilKasten || !outKasten) throw new Error("kein Bild");
+    const ueber =
+      outKasten.x < teilKasten.x + teilKasten.breite &&
+      teilKasten.x < outKasten.x + outKasten.breite &&
+      outKasten.y < teilKasten.y + teilKasten.hoehe &&
+      teilKasten.y < outKasten.y + outKasten.hoehe;
+    expect(ueber).toBe(false);
+  });
+
+  it("weicht nicht, wenn nichts im Weg ist", () => {
+    const b = zeichne(nicht);
+    const lagen = { Nand: { x: b.bausteine[0].x, y: b.bausteine[0].y } };
+    expect(weiche(nicht, lagen, 1, b.anschluesse)).toEqual({});
+  });
+
+  it("rastet einen gezogenen Pin in seiner Spalte auf das Raster", () => {
+    const b = zeichne(nicht);
+    const ein_ = rahmenpin(b, "eingang");
+    const lagen = { Nand: { x: b.bausteine[0].x, y: b.bausteine[0].y } };
+    const ziel = rasteRahmen(
+      nicht,
+      lagen,
+      "ein:in",
+      ein_.pin.y + 101,
+      1,
+      b.anschluesse,
+    );
+    expect(ziel).toEqual({ x: ein_.pin.x, y: expect.any(Number) });
+    expect(Math.abs((ziel?.y ?? 1) % 16)).toBe(0);
+    expect(Math.abs((ziel?.y ?? 0) - (ein_.pin.y + 101))).toBeLessThanOrEqual(
+      8,
+    );
+    expect(
+      rasteRahmen(nicht, lagen, "ein:gibtsnicht", 0, 1, b.anschluesse),
+    ).toBeUndefined();
   });
 });

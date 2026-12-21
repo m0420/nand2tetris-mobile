@@ -140,7 +140,6 @@ export function WerkbankTastaturzeile({
   // Die iOS-Formularleiste nähme über der Zeile noch eine zweite Höhe weg.
   useEffect(() => {
     void setKeyboardAccessoryBarVisible(false);
-    return () => void setKeyboardAccessoryBarVisible(true);
   }, []);
 
   // Erst die Tastatur schließen, sonst bleibt das Ergebnis verdeckt.

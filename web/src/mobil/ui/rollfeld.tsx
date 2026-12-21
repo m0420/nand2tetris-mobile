@@ -6,5 +6,9 @@ import stile from "./rollfeld.module.css";
  * bleiben.
  */
 export function Rollfeld({ children }: { children: ReactNode }) {
-  return <div className={stile.rollfeld}>{children}</div>;
+  return (
+    <div className={stile.rollfeld} data-rollfeld>
+      {children}
+    </div>
+  );
 }

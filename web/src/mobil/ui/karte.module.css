@@ -1,22 +1,74 @@
+/* Die einzige Stelle, an der eine Karte ihre Rundung, Fläche und ihren
+   Innenabstand bekommt (theme.md, Kartenfamilie). Alle Karten der App tragen
+   `data-karte`; ui/einheit.test.ts und der E2E-Test „Einheit Karten“ prüfen
+   das. */
 .karte {
+  box-sizing: border-box;
   min-width: 0;
   padding: var(--abstand-4);
+  border: var(--strich-part) solid transparent;
   border-radius: var(--radius-card);
-  background: var(--farbe-sheet);
+  background-color: var(--karte-flaeche, var(--farbe-sheet));
   color: var(--farbe-ink);
+  box-shadow: none;
 }
 
+/* Inhalt: Text und Bilder auf der Fläche, ohne Rand und Schatten. Fläche und
+   Randfarbe darf ein Blatt mit eigener Palette setzen (`--karte-flaeche`,
+   `--karte-rand`, Spickzettel); Rundung und Abstände nie. */
 .still {
+  border-color: var(--karte-rand, transparent);
   box-shadow: none;
 }
 
 /* Rand oder Schatten, nie beides (theme.md, Abstände und Formen). */
 .betont {
-  border: var(--strich-part) solid var(--farbe-blue);
+  border-color: var(--farbe-blue);
 }
 
+/* Hinweis: schwebt, trägt den Schatten statt des Rands. */
 .hinweis {
   box-shadow: var(--schatten-float);
+}
+
+/* Aktion: eine ganz antippbare Karte mit blauem Rand (Weiter-Karte). */
+.aktion {
+  min-height: var(--groesse-continue-card);
+  padding-block: var(--abstand-2);
+  border-color: var(--farbe-blue);
+}
+
+/* Zeile: eine Karte je Eintrag in einer Folge (Schicht). */
+.zeile {
+  min-height: var(--groesse-builtin-row);
+  padding-block: var(--abstand-2);
+}
+
+/* Kachel: ein Eintrag im Raster (Abzeichen), enger an den Seiten. */
+.kachel {
+  padding-inline: var(--abstand-3);
+}
+
+/* Liste: die Karte trägt Zeilen, die selbst bis an den Rand reichen. */
+.liste {
+  padding: 0;
+  overflow: hidden;
+  border-width: 0;
+}
+
+/* Antippbare Karten: Skalierung und Abdunkeln, nur transform und opacity (R3). */
+.druck {
+  cursor: pointer;
+  touch-action: manipulation;
+  transition:
+    transform var(--dauer-tap) var(--kurve-ease-out),
+    opacity var(--dauer-tap) var(--kurve-ease-out);
+  -webkit-tap-highlight-color: transparent;
+
+  &:active {
+    transform: scale(0.97);
+    opacity: 0.85;
+  }
 }
 
 .schliessbar {
@@ -46,7 +98,7 @@
 }
 
 /* Der Innenabstand von Textflächen wächst bei AX mit. */
-:global(:root[data-schrift="ax"]) .karte {
+:global(:root[data-schrift="ax"]) :is(.still, .betont, .hinweis) {
   padding: var(--abstand-6);
 }
 

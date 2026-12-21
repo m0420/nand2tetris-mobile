@@ -1,0 +1,8 @@
+.eigene-karte {
+  border-radius: var(--radius-card); /* FUND */
+  background: var(--farbe-sheet);
+}
+
+.schwebend {
+  box-shadow: var(--schatten-float); /* FUND */
+}

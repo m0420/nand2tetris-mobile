@@ -63,9 +63,17 @@ const farben = (gruppe) =>
 const schatten = (gruppe) =>
   ohneKommentar(gruppe).map(([k, v]) => deklaration(`schatten-${k}`, v));
 
+// Das Blatt des Grundsteins hat eigene Namen: --spick-<name>.
+const spickFarben = (gruppe) =>
+  ohneKommentar(gruppe).map(([k, v]) => deklaration(`spick-${k}`, v));
+
 function typo(t) {
   const basis = t["dynamic-type"].base;
-  return ohneKommentar(t.type).flatMap(([stufe, spec]) =>
+  const stufen = [
+    ...ohneKommentar(t.type),
+    ...ohneKommentar(t.spick.type).map(([k, spec]) => [`spick-${k}`, spec]),
+  ];
+  return stufen.flatMap(([stufe, spec]) =>
     ohneKommentar(spec).map(([k, v]) => {
       const suffix = TYPO_SUFFIX[k] ?? fehler(`type.${stufe}.${k} ist unbekannt`);
       let wert;
@@ -116,10 +124,12 @@ function css(t) {
     kastenAusZeilen(':root,\n:root[data-theme="light"]', [
       ...farben(t.color.light),
       ...schatten(t.shadow.light),
+      ...spickFarben(t.spick.color.light),
     ]),
     kastenAusZeilen(':root[data-theme="dark"]', [
       ...farben(t.color.dark),
       ...schatten(t.shadow.dark),
+      ...spickFarben(t.spick.color.dark),
     ]),
     // Erhöhter Kontrast (prefers-contrast: more) überschreibt nur diese Farben.
     kastenAusZeilen(':root[data-kontrast="mehr"]', farben(t["color-more"].light)),
@@ -133,6 +143,7 @@ function css(t) {
       ...t.space.map((v, i) => deklaration(`abstand-${i + 1}`, pixel(v))),
       ...ohneKommentar(t.radius).map(([k, v]) => deklaration(`radius-${k}`, pixel(v))),
       ...ohneKommentar(t.stroke).map(([k, v]) => deklaration(`strich-${k}`, pixel(v))),
+      ...ohneKommentar(t.spick.layout).map(([k, v]) => deklaration(`spick-${k}`, pixel(v))),
       ...ohneKommentar(t.size).map(([k, v]) => deklaration(`groesse-${k}`, groesse(v))),
       ...ohneKommentar(t.opacity).map(([k, v]) =>
         deklaration(`deckkraft-${k}`, zahl(v)),
@@ -228,6 +239,12 @@ export function erzeuge(quelle) {
   const sortiert = (a) => [...a].sort().join(",");
   if (sortiert(farbKeys) !== sortiert(schluessel(t.color.dark))) {
     fehler("color.light und color.dark haben verschiedene Farben");
+  }
+  if (
+    sortiert(schluessel(t.spick.color.light)) !==
+    sortiert(schluessel(t.spick.color.dark))
+  ) {
+    fehler("spick.color.light und spick.color.dark haben verschiedene Farben");
   }
   for (const k of schluessel(t["color-more"].light)) {
     if (!farbKeys.includes(k)) fehler(`color-more: ${k} ist keine Farbe`);

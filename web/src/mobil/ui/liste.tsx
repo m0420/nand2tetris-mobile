@@ -1,12 +1,13 @@
 import type { ReactNode } from "react";
 import fokus from "./fokus.module.css";
+import { karteAttr } from "./karte";
 import stile from "./liste.module.css";
 // biome-ignore lint/suspicious/noShadowRestrictedNames: framework.md 4.4 nennt den Baustein <Symbol>
 import { Symbol, type SymbolName } from "./symbol";
 import { Text } from "./text";
 
 export function Liste({ children }: { children: ReactNode }) {
-  return <ul className={stile.liste}>{children}</ul>;
+  return <ul {...karteAttr("liste", { zusatz: stile.liste })}>{children}</ul>;
 }
 
 interface ZeileProps {

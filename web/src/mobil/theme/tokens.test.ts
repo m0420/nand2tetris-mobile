@@ -16,6 +16,11 @@ interface Tokens {
   color: { light: Record<string, string>; dark: Record<string, string> };
   "color-more": { light: Record<string, string>; dark: Record<string, string> };
   touch: Record<string, number | string>;
+  spick: {
+    color: { light: Record<string, string>; dark: Record<string, string> };
+    layout: Record<string, number>;
+    type: Record<string, unknown>;
+  };
 }
 
 interface Erzeuger {
@@ -80,6 +85,37 @@ describe("Farbe", () => {
     for (const [name, wert] of Object.entries(t["color-more"].dark)) {
       expect(dunkel, name).toContain(`--farbe-${name}: ${wert};`);
     }
+  });
+});
+
+describe("Spickzettel", () => {
+  it("Spick: Farben in Hell und Dunkel, Maße und Ziffernschrift stehen als --spick-*", () => {
+    const css = readFileSync(CSS, "utf8");
+    const { spick } = quelle();
+    const hell = blockVon(css, ':root[data-theme="light"]');
+    const dunkel = blockVon(css, ':root[data-theme="dark"]');
+    expect(Object.keys(spick.color.light).sort()).toEqual(
+      Object.keys(spick.color.dark).sort(),
+    );
+    for (const [name, wert] of Object.entries(spick.color.light)) {
+      expect(hell, name).toContain(`--spick-${name}: ${wert};`);
+    }
+    for (const [name, wert] of Object.entries(spick.color.dark)) {
+      expect(dunkel, name).toContain(`--spick-${name}: ${wert};`);
+    }
+    for (const [name, wert] of Object.entries(spick.layout)) {
+      expect(css, name).toContain(`--spick-${name}: ${wert}px;`);
+    }
+    for (const stufe of Object.keys(spick.type)) {
+      expect(css, stufe).toContain(`--schrift-spick-${stufe}-groesse:`);
+    }
+  });
+
+  it("Spick: eine Zeile ist mindestens so hoch wie ein Ziel", () => {
+    const { spick, touch: t } = quelle();
+    expect(spick.layout["zeile-hoehe"]).toBeGreaterThanOrEqual(
+      Number(t["target-min"]),
+    );
   });
 });
 

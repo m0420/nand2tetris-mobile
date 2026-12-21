@@ -3,14 +3,11 @@
 
 import { isOk, Ok } from "@davidsouther/jiffies/result.ts";
 import { t } from "@lingui/core/macro";
-import { Trans } from "@lingui/react/macro";
 import type { Chip } from "@nand2tetris/simulator/chip/chip.js";
 import { useEffect, useReducer, useState } from "react";
 import { Laden } from "../ui/laden";
 import { markiert } from "../ui/markiert";
-import { Pin } from "../ui/pin";
-import { Stapel } from "../ui/stapel";
-import { Tabelle } from "../ui/tabelle";
+import { Spickzettel } from "../ui/spickzettel";
 import { Text } from "../ui/text";
 
 export interface Leitung {
@@ -26,44 +23,37 @@ export interface Belegung {
   tabelle?: number[][];
 }
 
+/**
+ * Der Spickzettel eines Chips aus einzelnen Bits: Symbol, Taster und Tabelle.
+ * Die Taster stehen im Symbol, nicht daneben.
+ */
 export function AusprobierAnsicht({
+  name,
   eingaenge,
   ausgaenge,
   tabelle,
-  onSchalten,
-}: Belegung & { onSchalten: (name: string, bit: number) => void }) {
-  const namen = [...eingaenge, ...ausgaenge].map((l) => l.name);
+  onKippe,
+  onZeile,
+  onTakt,
+}: Belegung & {
+  name: string;
+  onKippe: (eingang: string) => void;
+  onZeile: (zeile: number) => void;
+  onTakt?: () => void;
+}) {
   // Die Zeile der Tabelle, die der Belegung entspricht.
   const zeile = eingaenge.reduce((n, { wert }) => n * 2 + (wert & 1), 0);
   return (
-    <Stapel abstand="4">
-      <Text als="h3" art="group" farbe="ink-2">
-        <Trans>Inputs</Trans>
-      </Text>
-      {eingaenge.map(({ name, breite, wert }) => (
-        <Pin
-          key={name}
-          name={name}
-          breite={breite}
-          wert={wert}
-          onSchalten={(bit) => onSchalten(name, bit)}
-        />
-      ))}
-      <Text als="h3" art="group" farbe="ink-2">
-        <Trans>Outputs</Trans>
-      </Text>
-      {ausgaenge.map(({ name, breite, wert }) => (
-        <Pin key={name} name={name} breite={breite} wert={wert} />
-      ))}
-      {tabelle && (
-        <Tabelle
-          label={t`Truth table`}
-          kopf={namen}
-          zeilen={tabelle}
-          markiert={zeile}
-        />
-      )}
-    </Stapel>
+    <Spickzettel
+      name={name}
+      eingaenge={eingaenge}
+      ausgaenge={ausgaenge}
+      tabelle={tabelle}
+      zeile={zeile}
+      onKippe={onKippe}
+      onZeile={onZeile}
+      onTakt={onTakt}
+    />
   );
 }
 
@@ -74,11 +64,16 @@ const leitungen = (pins: Chip["ins"]): Leitung[] =>
     wert: busVoltage,
   }));
 
-/** Alle Belegungen eines kleinen Chips aus einzelnen Bits. */
+/**
+ * Alle Belegungen eines kleinen Chips aus einzelnen Bits. Ein Chip mit Takt hat
+ * keine: Sein Ausgang hängt vom Takt davor ab, nicht nur von den Eingängen.
+ */
 function wahrheitstabelle(chip: Chip): number[][] | undefined {
   const ein = [...chip.ins.entries()];
   const alle = [...ein, ...chip.outs.entries()];
-  if (ein.length > 3 || alle.some((pin) => pin.width > 1)) return undefined;
+  if (chip.clocked || ein.length > 3 || alle.some((pin) => pin.width > 1)) {
+    return undefined;
+  }
   const zeilen = Array.from({ length: 2 ** ein.length }, (_, n) => {
     ein.forEach((pin, i) => {
       pin.busVoltage = (n >> (ein.length - 1 - i)) & 1;
@@ -129,18 +124,38 @@ export function Ausprobieren({ chip: name }: { chip: string }) {
   }
   if (!geladen) return <Laden aktiv />;
   const { chip, tabelle } = geladen;
+  const setze = (pin: string, wert: number) => {
+    const ein = chip.ins.get(pin);
+    if (ein) ein.busVoltage = wert;
+  };
   return (
     <AusprobierAnsicht
+      name={name}
       eingaenge={leitungen(chip.ins)}
       ausgaenge={leitungen(chip.outs)}
       tabelle={tabelle}
-      onSchalten={(pin, bit) => {
-        const ein = chip.ins.get(pin);
-        if (!ein) return;
-        ein.busVoltage ^= 1 << bit;
+      onKippe={(pin) => {
+        setze(pin, (chip.ins.get(pin)?.busVoltage ?? 0) ^ 1);
         chip.eval();
         zeige();
       }}
+      onZeile={(zeile) => {
+        const belegung = tabelle?.[zeile] ?? [];
+        for (const [i, pin] of [...chip.ins.entries()].entries()) {
+          setze(pin.name, belegung[i] ?? 0);
+        }
+        chip.eval();
+        zeige();
+      }}
+      onTakt={
+        chip.clocked
+          ? () => {
+              chip.tick();
+              chip.tock();
+              zeige();
+            }
+          : undefined
+      }
     />
   );
 }

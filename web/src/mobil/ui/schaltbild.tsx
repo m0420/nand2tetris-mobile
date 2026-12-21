@@ -6,8 +6,10 @@ import {
   type CSSProperties,
   type PointerEvent,
   type ReactNode,
+  type Ref,
   useEffect,
   useId,
+  useImperativeHandle,
   useRef,
 } from "react";
 import { useGeste } from "../ebenen/use_geste";
@@ -80,6 +82,27 @@ export interface Taster {
 export const pinSchluessel = (teil: string | null, pin: string) =>
   `${teil ?? ""}:${pin}`;
 
+/** Schlüssel eines Rahmenpins, wie `Bild.rahmen` ihn führt: `ein:a`, `aus:out`. */
+export const rahmenSchluessel = (a: {
+  art: "eingang" | "ausgang";
+  pin: { name: string };
+}) => `${a.art === "eingang" ? "ein" : "aus"}:${a.pin.name}`;
+
+export type Sicht = Punkt & { zoom: number };
+
+/**
+ * Was Gesten ohne React-Render ändern (f-feinschliff.md F1): Ein `pointermove`
+ * schreibt direkt ins DOM, gerendert wird erst bei einem Zustandswechsel.
+ */
+export interface SchaltbildGriff {
+  /** Zeigt die Sicht sofort: Zeichnung, Raster und Taster. */
+  sicht(s: Sicht): void;
+  /** Verschiebt Baustein `id` oder Rahmenpin `ein:a` sofort um `d` (Welt). */
+  versatz(schluessel: string, d: Punkt): void;
+  /** Lässt ihn federnd an seinen Platz gleiten, auf Wunsch von `von` aus. */
+  setze(schluessel: string, von?: Punkt): void;
+}
+
 /** „Nand“, bei mehreren gleichen „Nand 2“: für VoiceOver und die Liste. */
 export function bausteinName(
   bausteine: readonly { id: string; name: string }[],
@@ -94,7 +117,10 @@ export function bausteinName(
 
 export interface SchaltbildProps {
   zeichnung: Zeichnung;
-  sicht: Punkt & { zoom: number };
+  sicht: Sicht;
+  /** Nur zum Ansehen (Spickzettel): Teile und Pins sind keine Schaltflächen. */
+  statisch?: boolean;
+  griff?: Ref<SchaltbildGriff>;
   netze: readonly Netzbild[];
   /** Werte der Chip-Ausgänge; fehlt einer, gilt „ohne Simulation“. */
   ausgaenge: ReadonlyMap<string, number>;
@@ -111,7 +137,10 @@ export interface SchaltbildProps {
   gummi?: { von: Punkt; nach: Punkt };
   /** Gewählter Baustein; die Leiste zeigt seine Aktionen. */
   teil?: string;
-  /** Der Baustein, den ein Finger gerade zieht: Er hebt sich ab. */
+  /**
+   * Was ein Finger gerade zieht, Baustein-ID oder Rahmenpin `ein:a`: Es hebt
+   * sich ab, und gestrichelt zeigt sich, wo es landet.
+   */
   gehoben?: string;
   /** Eben hinzugefügt: kurz hervorgehoben. */
   neu?: string;
@@ -120,8 +149,11 @@ export interface SchaltbildProps {
   /** Hinweiszeile über der Fläche und Leiste darunter. */
   hinweis?: ReactNode;
   leiste?: ReactNode;
+  /** Über der Zeichnung, in Punkten der Fläche: der Aktionsring. */
+  ueber?: ReactNode;
   onGroesse?: (breite: number, hoehe: number) => void;
-  onAb?: (finger: number, punkt: Punkt) => void;
+  /** `rahmen`: Der Finger hat einen Taster gegriffen und zieht ihn. */
+  onAb?: (finger: number, punkt: Punkt, rahmen?: string) => void;
   onZug?: (finger: number, punkt: Punkt) => void;
   onAuf?: (finger: number, punkt: Punkt, zeit: number) => void;
   onAbbruch?: (finger: number) => void;
@@ -142,6 +174,8 @@ const kuerze = (text: string, breite: number, schrift: number) => {
 export function Schaltbild({
   zeichnung,
   sicht,
+  statisch,
+  griff,
   netze,
   ausgaenge,
   taster,
@@ -158,6 +192,7 @@ export function Schaltbild({
   gesperrt,
   hinweis,
   leiste,
+  ueber,
   onGroesse,
   onAb,
   onZug,
@@ -170,6 +205,8 @@ export function Schaltbild({
   const { t } = useLingui();
   const id = useId();
   const flaeche = useRef<HTMLDivElement>(null);
+  const bildRef = useRef<SVGGElement>(null);
+  const musterRef = useRef<SVGPatternElement>(null);
   const melde = useRef(onGroesse);
   melde.current = onGroesse;
 
@@ -207,6 +244,57 @@ export function Schaltbild({
       if (ausgang.art === "langerDruck" && teil) onLang?.(teil);
     },
   );
+
+  useImperativeHandle(griff, () => {
+    const alle = (schluessel: string) =>
+      flaeche.current?.querySelectorAll<HTMLElement | SVGElement>(
+        `[data-zug="${CSS.escape(schluessel)}"]`,
+      ) ?? [];
+    const lege = (el: HTMLElement | SVGElement, d: Punkt) => {
+      el.style.setProperty("--zug-x", `${d.x}px`);
+      el.style.setProperty("--zug-y", `${d.y}px`);
+    };
+    return {
+      sicht(s) {
+        bildRef.current?.setAttribute(
+          "transform",
+          `translate(${s.x} ${s.y}) scale(${s.zoom})`,
+        );
+        const muster = musterRef.current;
+        if (muster) {
+          muster.setAttribute("x", String(s.x));
+          muster.setAttribute("y", String(s.y));
+          muster.setAttribute("width", String(RASTER * s.zoom));
+          muster.setAttribute("height", String(RASTER * s.zoom));
+        }
+        const el = flaeche.current;
+        if (!el) return;
+        for (const [name, wert] of Object.entries(sichtStil(s))) {
+          el.style.setProperty(name, wert);
+        }
+        el.dataset.zoom = String(Math.round(s.zoom * 100));
+        el.dataset.sicht = sichtText(s);
+      },
+      versatz(schluessel, d) {
+        for (const el of alle(schluessel)) {
+          el.dataset.zieht = "";
+          lege(el, d);
+        }
+      },
+      setze(schluessel, von) {
+        for (const el of alle(schluessel)) {
+          if (von) {
+            el.dataset.zieht = "";
+            lege(el, von);
+          }
+          // Erst steht der Versatz, dann gleitet er weg (R5).
+          el.getBoundingClientRect();
+          delete el.dataset.zieht;
+          lege(el, { x: 0, y: 0 });
+        }
+      },
+    };
+  }, []);
 
   const punkt = (e: PointerEvent): Punkt => {
     const rand = flaeche.current?.getBoundingClientRect();
@@ -276,18 +364,20 @@ export function Schaltbild({
           cy={p.y}
           r={(aktiv ? touch["pin-dot-active"] : touch["pin-dot"]) / 2}
         />
-        <circle
-          className={stil.treffer}
-          role="button"
-          tabIndex={0}
-          aria-label={name}
-          aria-pressed={schluessel === gewaehlt}
-          cx={p.x}
-          cy={p.y}
-          r={touch["pin-hit"] / 2 / sicht.zoom}
-          // Finger und Maus laufen über die Fläche; das hier ist VoiceOver.
-          onClick={(e) => e.detail === 0 && onPin?.(schluessel)}
-        />
+        {!statisch && (
+          <circle
+            className={stil.treffer}
+            role="button"
+            tabIndex={0}
+            aria-label={name}
+            aria-pressed={schluessel === gewaehlt}
+            cx={p.x}
+            cy={p.y}
+            r={touch["pin-hit"] / 2 / sicht.zoom}
+            // Finger und Maus laufen über die Fläche; das hier ist VoiceOver.
+            onClick={(e) => e.detail === 0 && onPin?.(schluessel)}
+          />
+        )}
       </g>
     );
   };
@@ -316,7 +406,86 @@ export function Schaltbild({
   const io = touch["io-size"] / 2;
   const mitte = (a: Zeichnung["anschluesse"][number]) =>
     a.pin.x + (a.art === "eingang" ? -1 : 1) * touch["io-stub"];
-  const raster = 16 * sicht.zoom;
+  const raster = RASTER * sicht.zoom;
+  /** Ein Taster, den ein Finger über `drag-slop` hinaus zieht, wird gezogen. */
+  const tasterZug = useRef<{ finger: number; start: Punkt; los: boolean }>(
+    undefined,
+  );
+
+  /** Ein Rahmenpin mit Stummel, Lampe und Pin; er verschiebt sich als Ganzes. */
+  const rahmenpin = (a: Zeichnung["anschluesse"][number]) => {
+    const schluessel = rahmenSchluessel(a);
+    const wert = ausgaenge.get(a.pin.name);
+    const x = mitte(a);
+    return (
+      <g
+        key={schluessel}
+        className={stil.zug}
+        data-zug={statisch ? undefined : schluessel}
+        data-gehoben={schluessel === gehoben || undefined}
+      >
+        {linie(a.pin.netz, a.pin, { x, y: a.pin.y }, "stummel")}
+        {a.art === "ausgang" && (
+          <g
+            className={stil.koerper}
+            role="img"
+            aria-label={
+              wert === undefined
+                ? t`Output ${a.pin.name}`
+                : t`Output ${a.pin.name}, value ${wert}`
+            }
+          >
+            <circle
+              className={stil.ausgang}
+              data-wert={a.pin.breite > 1 ? undefined : wert}
+              cx={x}
+              cy={a.pin.y}
+              r={io}
+            />
+            {text(
+              x,
+              a.pin.y - schrift / 2,
+              kuerze(a.pin.name, 2 * io, schrift),
+              "middle",
+            )}
+            {text(
+              x,
+              a.pin.y + schrift / 2,
+              kuerze(String(wert ?? "–"), 2 * io, schrift),
+              "middle",
+              stil.name,
+            )}
+          </g>
+        )}
+        {pin(
+          null,
+          a.pin,
+          a.art === "eingang"
+            ? t`Input ${a.pin.name}, connection`
+            : t`Output ${a.pin.name}, connection`,
+        )}
+      </g>
+    );
+  };
+  /** Wo das Gezogene landet: sein Kasten, gestrichelt. */
+  const platz = () => {
+    if (!gehoben) return null;
+    const b =
+      bausteine.find((k) => k.id === gehoben) ??
+      zeichnung.anschluesse.find((a) => rahmenSchluessel(a) === gehoben);
+    return (
+      b && (
+        <rect
+          className={stil.platz}
+          x={b.x}
+          y={b.y}
+          width={b.breite}
+          height={b.hoehe}
+          rx={6}
+        />
+      )
+    );
+  };
 
   return (
     <div className={stil.schaltplan}>
@@ -326,28 +495,29 @@ export function Schaltbild({
         className={stil.flaeche}
         data-testid="schaltplan"
         data-zoom={Math.round(sicht.zoom * 100)}
-        data-sicht={`${Math.round(sicht.x)},${Math.round(sicht.y)},${sicht.zoom}`}
+        data-sicht={sichtText(sicht)}
         data-gesperrt={gesperrt || undefined}
-        {...langer}
+        style={sichtStil(sicht) as CSSProperties}
+        {...(statisch ? {} : langer)}
         onPointerDown={(e) => {
-          if (eigen(e) || e.button !== 0) return;
+          if (statisch || eigen(e) || e.button !== 0) return;
           langer.onPointerDown(e);
           // Das Ziehen darf die Fläche verlassen.
           e.currentTarget.setPointerCapture?.(e.pointerId);
           onAb?.(e.pointerId, punkt(e));
         }}
         onPointerMove={(e) => {
-          if (eigen(e)) return;
+          if (statisch || eigen(e)) return;
           langer.onPointerMove(e);
           onZug?.(e.pointerId, punkt(e));
         }}
         onPointerUp={(e) => {
-          if (eigen(e)) return;
+          if (statisch || eigen(e)) return;
           langer.onPointerUp(e);
           onAuf?.(e.pointerId, punkt(e), e.timeStamp);
         }}
         onPointerCancel={(e) => {
-          if (eigen(e)) return;
+          if (statisch || eigen(e)) return;
           langer.onPointerCancel();
           onAbbruch?.(e.pointerId);
         }}
@@ -369,6 +539,7 @@ export function Schaltbild({
               />
             </filter>
             <pattern
+              ref={musterRef}
               id={`${id}-raster`}
               patternUnits="userSpaceOnUse"
               x={sicht.x}
@@ -381,19 +552,12 @@ export function Schaltbild({
           </defs>
           <rect width="100%" height="100%" fill={`url(#${id}-raster)`} />
           <g
+            ref={bildRef}
             id={`${id}-bild`}
             transform={`translate(${sicht.x} ${sicht.y}) scale(${sicht.zoom})`}
           >
             {zeichnung.segmente.map((s, i) =>
               linie(s.netz, s.von, s.bis, `s${i}`),
-            )}
-            {zeichnung.anschluesse.map((a) =>
-              linie(
-                a.pin.netz,
-                a.pin,
-                { x: mitte(a), y: a.pin.y },
-                `stummel-${a.art}-${a.pin.name}`,
-              ),
             )}
             {zeichnung.punkte.map((p) => (
               <circle
@@ -405,87 +569,64 @@ export function Schaltbild({
                 r={3}
               />
             ))}
+            {platz()}
             {bausteine.map((b) => (
               <g
                 key={b.id}
-                className={stil.baustein}
+                className={stil.zug}
+                data-zug={statisch ? undefined : b.id}
                 data-gehoben={b.id === gehoben || undefined}
-                data-neu={b.id === neu || undefined}
-                filter={b.id === gehoben ? `url(#${id}-schatten)` : undefined}
               >
-                <rect
-                  className={stil.teil}
-                  data-teil={b.id}
-                  data-gewaehlt={b.id === auswahl || undefined}
-                  aria-pressed={b.id === auswahl}
-                  role="button"
-                  tabIndex={0}
-                  aria-label={t`Part ${bausteinName(bausteine, b.id)}`}
-                  x={b.x}
-                  y={b.y}
-                  width={b.breite}
-                  height={b.hoehe}
-                  rx={6}
-                  onClick={(e) => e.detail === 0 && onBausteinMenue?.(b.id)}
-                />
-                {text(
-                  b.x + b.breite / 2,
-                  b.y + schrift * 0.9,
-                  kuerze(b.name, b.breite - 8, schrift * 1.25),
-                  "middle",
-                  stil.name,
-                  schrift * 1.25,
+                <g
+                  className={stil.koerper}
+                  data-neu={b.id === neu || undefined}
+                  filter={b.id === gehoben ? `url(#${id}-schatten)` : undefined}
+                >
+                  <rect
+                    className={stil.teil}
+                    data-teil={b.id}
+                    data-gewaehlt={b.id === auswahl || undefined}
+                    {...(statisch
+                      ? {}
+                      : {
+                          role: "button",
+                          tabIndex: 0,
+                          "aria-pressed": b.id === auswahl,
+                          "aria-label": t`Part ${bausteinName(bausteine, b.id)}`,
+                          onClick: (e: { detail: number }) =>
+                            e.detail === 0 && onBausteinMenue?.(b.id),
+                        })}
+                    x={b.x}
+                    y={b.y}
+                    width={b.breite}
+                    height={b.hoehe}
+                    rx={6}
+                  />
+                  {text(
+                    b.x + b.breite / 2,
+                    b.y + schrift * 0.9,
+                    kuerze(b.name, b.breite - 8, schrift * 1.25),
+                    "middle",
+                    stil.name,
+                    schrift * 1.25,
+                  )}
+                  {b.pins.map((p) => (
+                    <g key={`${p.seite}${p.y}`}>
+                      {text(
+                        p.seite === "links" ? p.x + 8 : p.x - 8,
+                        p.y,
+                        kuerze(p.name, b.breite / 2 - 8, schrift),
+                        p.seite === "links" ? "start" : "end",
+                      )}
+                    </g>
+                  ))}
+                </g>
+                {b.pins.map((p) =>
+                  pin(b.id, p, `${bausteinName(bausteine, b.id)}.${p.name}`),
                 )}
-                {b.pins.map((p) => (
-                  <g key={`${p.seite}${p.y}`}>
-                    {text(
-                      p.seite === "links" ? p.x + 8 : p.x - 8,
-                      p.y,
-                      kuerze(p.name, b.breite / 2 - 8, schrift),
-                      p.seite === "links" ? "start" : "end",
-                    )}
-                  </g>
-                ))}
               </g>
             ))}
-            {zeichnung.anschluesse
-              .filter((a) => a.art === "ausgang")
-              .map((a) => {
-                const wert = ausgaenge.get(a.pin.name);
-                const x = mitte(a);
-                return (
-                  <g
-                    key={a.pin.name}
-                    role="img"
-                    aria-label={
-                      wert === undefined
-                        ? t`Output ${a.pin.name}`
-                        : t`Output ${a.pin.name}, value ${wert}`
-                    }
-                  >
-                    <circle
-                      className={stil.ausgang}
-                      data-wert={a.pin.breite > 1 ? undefined : wert}
-                      cx={x}
-                      cy={a.pin.y}
-                      r={io}
-                    />
-                    {text(
-                      x,
-                      a.pin.y - schrift / 2,
-                      kuerze(a.pin.name, 2 * io, schrift),
-                      "middle",
-                    )}
-                    {text(
-                      x,
-                      a.pin.y + schrift / 2,
-                      kuerze(String(wert ?? "–"), 2 * io, schrift),
-                      "middle",
-                      stil.name,
-                    )}
-                  </g>
-                );
-              })}
+            {zeichnung.anschluesse.map(rahmenpin)}
             {zeichnung.marken.map((m) => (
               <g key={`m${m.kasten.x},${m.kasten.y}`}>
                 {text(
@@ -500,20 +641,6 @@ export function Schaltbild({
             {zeichnung.fahnen.map((s, i) => schild(s, stil.fahne, `f${i}`))}
             {zeichnung.konstanten.map((s, i) =>
               schild(s, stil.schild, `k${i}`),
-            )}
-            {zeichnung.anschluesse.map((a) =>
-              pin(
-                null,
-                a.pin,
-                a.art === "eingang"
-                  ? t`Input ${a.pin.name}, connection`
-                  : t`Output ${a.pin.name}, connection`,
-              ),
-            )}
-            {bausteine.flatMap((b) =>
-              b.pins.map((p) =>
-                pin(b.id, p, `${bausteinName(bausteine, b.id)}.${p.name}`),
-              ),
             )}
             {gummi && (
               <line
@@ -577,21 +704,62 @@ export function Schaltbild({
           .map((a) => {
             const taste = taster.find((e) => e.name === a.pin.name);
             if (!taste) return null;
-            // Bei jedem Zoom mindestens 44 pt.
-            const groesse = Math.max(
-              touch["target-min"],
-              touch["io-size"] * sicht.zoom,
-            );
+            const schluessel = rahmenSchluessel(a);
+            // Ein Druck bleibt ein Druck, bis der Finger zieht: Dann gleitet
+            // der Eingang am Rand entlang, und der Druck zählt nicht.
+            const zieht = (e: PointerEvent) => {
+              const z = tasterZug.current;
+              if (statisch || !z || z.finger !== e.pointerId) return false;
+              if (!z.los) {
+                const p = punkt(e);
+                if (
+                  Math.hypot(p.x - z.start.x, p.y - z.start.y) <=
+                  touch["drag-slop"]
+                ) {
+                  return false;
+                }
+                z.los = true;
+                taste.onAbbruch();
+                onAb?.(e.pointerId, z.start, schluessel);
+              }
+              return true;
+            };
             return (
               <div
                 key={a.pin.name}
-                className={stil.taster}
+                className={`${stil.taster} ${stil.zug}`}
                 data-eigen=""
-                style={{
-                  left: mitte(a) * sicht.zoom + sicht.x - groesse / 2,
-                  top: a.pin.y * sicht.zoom + sicht.y - groesse / 2,
-                  width: groesse,
-                  height: groesse,
+                data-zug={statisch ? undefined : schluessel}
+                data-gehoben={schluessel === gehoben || undefined}
+                style={
+                  {
+                    "--welt-x": `${mitte(a)}px`,
+                    "--welt-y": `${a.pin.y}px`,
+                  } as CSSProperties
+                }
+                onPointerDown={(e) => {
+                  if (e.button !== 0) return;
+                  tasterZug.current = {
+                    finger: e.pointerId,
+                    start: punkt(e),
+                    los: false,
+                  };
+                }}
+                onPointerMove={(e) => {
+                  if (zieht(e)) onZug?.(e.pointerId, punkt(e));
+                }}
+                onPointerUp={(e) => {
+                  const z = tasterZug.current;
+                  tasterZug.current = undefined;
+                  if (z?.los && z.finger === e.pointerId) {
+                    onAuf?.(e.pointerId, punkt(e), e.timeStamp);
+                  }
+                }}
+                onPointerCancel={(e) => {
+                  const z = tasterZug.current;
+                  tasterZug.current = undefined;
+                  if (z?.los && z.finger === e.pointerId)
+                    onAbbruch?.(e.pointerId);
                 }}
               >
                 {taste.breite > 1 ? (
@@ -619,8 +787,28 @@ export function Schaltbild({
               </div>
             );
           })}
+        {ueber && (
+          <div className={stil.ueber} data-eigen="">
+            {ueber}
+          </div>
+        )}
       </div>
       {leiste && <div className={stil.leiste}>{leiste}</div>}
     </div>
   );
 }
+
+/** Rasterweite der Zeichnung in Weltkoordinaten (`geometrie.ts`). */
+const RASTER = 16;
+
+const sichtText = (s: Sicht) =>
+  `${Math.round(s.x)},${Math.round(s.y)},${s.zoom}`;
+
+/** Die Sicht als CSS-Variablen: Danach richten sich die Taster aus. */
+const sichtStil = (s: Sicht): Record<string, string> => ({
+  "--sicht-x": `${s.x}px`,
+  "--sicht-y": `${s.y}px`,
+  "--sicht-zoom": String(s.zoom),
+  // Bei jedem Zoom mindestens 44 pt.
+  "--taster": `${Math.max(touch["target-min"], touch["io-size"] * s.zoom)}px`,
+});

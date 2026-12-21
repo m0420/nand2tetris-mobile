@@ -28,6 +28,10 @@
   --farbe-wire-5: #4A4B0F;
   --schatten-sheet: 0 -2px 24px rgba(28, 35, 51, 0.10);
   --schatten-float: 0 8px 28px rgba(28, 35, 51, 0.16);
+  --spick-karte: #FFF8E6;
+  --spick-rand: #E8D9AE;
+  --spick-grund: #F7EDD0;
+  --spick-zeile: #FFE69B;
 }
 
 :root[data-theme="dark"] {
@@ -57,6 +61,10 @@
   --farbe-wire-5: #6F7125;
   --schatten-sheet: 0 -2px 24px rgba(0, 0, 0, 0.45);
   --schatten-float: 0 8px 28px rgba(0, 0, 0, 0.50);
+  --spick-karte: #262A36;
+  --spick-rand: #3A4054;
+  --spick-grund: #1A1D26;
+  --spick-zeile: #43391A;
 }
 
 :root[data-kontrast="mehr"] {
@@ -126,6 +134,11 @@
   --schrift-digits-zeile: 1.1765rem;
   --schrift-digits-gewicht: 500;
   --schrift-digits-ziffern: tabular-nums;
+  --schrift-spick-ziffer-schrift: var(--schrift-mono);
+  --schrift-spick-ziffer-groesse: 1.4118rem;
+  --schrift-spick-ziffer-zeile: 1.8824rem;
+  --schrift-spick-ziffer-gewicht: 600;
+  --schrift-spick-ziffer-ziffern: tabular-nums;
   --abstand-1: 4px;
   --abstand-2: 8px;
   --abstand-3: 12px;
@@ -146,6 +159,10 @@
   --strich-current: 2.5px;
   --strich-signal-1: 3px;
   --strich-symbol: 1.75px;
+  --spick-luecke: 16px;
+  --spick-symbol-hoehe: 176px;
+  --spick-symbol-breite: 312px;
+  --spick-zeile-hoehe: 48px;
   --groesse-target: 44px;
   --groesse-key-width: 40px;
   --groesse-key-height: 44px;

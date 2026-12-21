@@ -1,5 +1,6 @@
 import { signal } from "../../shell/feedback";
 import fokus from "./fokus.module.css";
+import { karteAttr } from "./karte";
 // biome-ignore lint/suspicious/noShadowRestrictedNames: framework.md 4.4 nennt den Baustein <Symbol>
 import { Symbol } from "./symbol";
 import { Text } from "./text";
@@ -21,7 +22,10 @@ export function WeiterKarte({
   return (
     <button
       type="button"
-      className={`${stile.karte} ${fokus.ring}`}
+      {...karteAttr("aktion", {
+        druck: true,
+        zusatz: `${stile.karte} ${fokus.ring}`,
+      })}
       aria-label={`${ueber} ${titel}`}
       onClick={() => {
         signal({ type: "press" });

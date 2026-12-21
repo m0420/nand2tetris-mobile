@@ -1,0 +1,10 @@
+language js
+
+// R7: Der Ersatz eines Suspense ist eine Papierfläche oder eine Ansicht, nie
+// `null` und nie ein Text. Ein Text wäre unübersetzt und blitzt im Wechsel
+// auf (S14 fängt ihn in JSX, hier der Rest).
+JsxAttribute(name = $name, initializer = $wert) as $found where {
+  $name <: r"fallback",
+  $wert <: r"(?s)=\s*\{?\s*(?:null|undefined|[\"'`]).*",
+  register_diagnostic(span=$found, message="S25: Suspense-Ersatz ist eine Papierfläche, nie null oder Text (R7)")
+}

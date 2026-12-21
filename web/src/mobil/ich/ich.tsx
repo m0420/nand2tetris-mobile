@@ -74,7 +74,7 @@ export function IchAnsicht({
       schluessel="ich"
       kopf={<Navigationsleiste titel={t`Me`} gross />}
     >
-      <Stapel abstand="5">
+      <Stapel abstand="6">
         <Stapel>
           <Stapel abstand="1">
             <Serienzahl zahl={zahl} satz={ruht ? t`your best streak` : tage} />

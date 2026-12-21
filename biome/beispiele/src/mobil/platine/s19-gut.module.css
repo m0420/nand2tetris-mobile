@@ -1,0 +1,9 @@
+.knopf {
+  transition:
+    transform var(--dauer-tap) var(--kurve-ease-out),
+    opacity var(--dauer-tap) var(--kurve-ease-out);
+}
+
+.ruhig {
+  transition: none;
+}

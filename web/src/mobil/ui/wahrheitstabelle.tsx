@@ -1,5 +1,6 @@
 import { type CSSProperties, useEffect, useRef } from "react";
 import { signal } from "../../shell/feedback";
+import { rueckeInsBild } from "./ins_bild";
 import stil from "./wahrheitstabelle.module.css";
 
 export interface TabellenSpalte {
@@ -43,8 +44,7 @@ export function Wahrheitstabelle({
   const koerper = useRef<HTMLTableSectionElement>(null);
   useEffect(() => {
     if (zeige === undefined) return;
-    // jsdom kennt `scrollIntoView` nicht.
-    koerper.current?.rows[zeige]?.scrollIntoView?.({ block: "nearest" });
+    rueckeInsBild(koerper.current?.rows[zeige]);
   }, [zeige]);
 
   return (

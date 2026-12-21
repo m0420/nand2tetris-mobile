@@ -1,0 +1,15 @@
+language css
+
+// Eine Karte kommt aus ui/karte: Rundung (`--radius-card`) und der schwebende
+// Schatten (`--schatten-float`) stehen nur dort. Wer eine eigene Karte baut,
+// bekommt Radius, Innenabstand und Rand ein wenig anders (F3). Die Ausnahmen
+// sind Zeichnungen und Fenster, die nach theme.md „Kartenfamilie“ keine Karte
+// sind: der Baustein, das Fenster der Ebene, die Randnotiz, der Fokus-Schirm,
+// das Blatt des Grundsteins.
+CssGenericProperty(name = $name) as $found where {
+  not $filename <: r".*/src/mobil/(?:ui/(?:karte|baustein|spickzettel|toast|bildschirm_fokus)|ebenen/ebene)\.module\.css",
+  not $filename <: r".*/src/mobil/theme/tokens\.gen\.css",
+  $name <: r"(?i)border-radius|box-shadow",
+  $found <: r"(?is).*var\(\s*--(?:radius-card|schatten-float)\s*\).*",
+  register_diagnostic(span=$found, message="S18: Karte nur über ui/karte (Radius und Schatten stehen dort)")
+}

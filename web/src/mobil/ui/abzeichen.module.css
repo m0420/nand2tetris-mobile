@@ -6,9 +6,6 @@
   gap: var(--abstand-2);
   min-width: 0;
   height: 100%;
-  padding: var(--abstand-3) var(--abstand-2);
-  border-radius: var(--radius-card);
-  background: var(--farbe-sheet);
   color: var(--farbe-ink-3);
   text-align: center;
 }

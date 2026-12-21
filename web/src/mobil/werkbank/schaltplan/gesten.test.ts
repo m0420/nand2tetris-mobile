@@ -110,6 +110,19 @@ describe("schaltplan gesten", () => {
     ]);
   });
 
+  it("zieht einen Rahmenpin nur entlang des Rands und legt ihn ab", () => {
+    const rahmen: Ziel = { art: "rahmen", schluessel: "ein:a", lage: p(0, 48) };
+    const runter = (y: number, art: "zug" | "auf"): Ereignis =>
+      art === "zug"
+        ? { art, finger: 1, bild: p(30, y) }
+        : { art, finger: 1, bild: p(30, y), zeit: 0 };
+    expect(
+      lauf([ab(rahmen), runter(40, "zug"), runter(40, "auf")], 0.5),
+    ).toEqual([{ art: "rahmen-los", schluessel: "ein:a", y: 128 }]);
+    // Ein Tipp bleibt ein Tipp: Er schaltet den Eingang.
+    expect(lauf([ab(rahmen), auf(0)]).map((w) => w.art)).toEqual(["tipp"]);
+  });
+
   it("ein zweiter Finger zoomt und verbindet nichts", () => {
     const wirkungen = lauf([
       ab(aPin),

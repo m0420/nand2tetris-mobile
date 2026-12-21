@@ -1,0 +1,11 @@
+language css
+
+// R3: Übergänge laufen nur über `transform` und `opacity`. Alles andere ändert
+// Layout oder Farbe und ruckelt, `all` zieht es mit. Ausnahme: der Signalfluss
+// im Schaltplan (Farbe und Strichstärke, mindestens 80 ms je Stufe).
+CssGenericProperty(name = $name) as $found where {
+  not $filename <: r".*/src/mobil/ui/schaltbild\.module\.css",
+  $name <: r"(?i)(?:-webkit-)?transition(?:-property)?",
+  $found <: r"(?is).*(?:^|[^\w-])(?:all|height|width|top|left|right|bottom|inset|margin|padding|gap|border|background|color|fill|stroke|box-shadow|font|flex|max-height|min-height|max-width|min-width)[\w-]*(?:$|[^\w-]).*",
+  register_diagnostic(span=$found, message="S19: Übergang nur für transform und opacity (R3)")
+}

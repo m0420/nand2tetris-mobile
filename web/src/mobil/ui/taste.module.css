@@ -89,11 +89,6 @@
   width: max-content;
   min-width: var(--groesse-part-button);
   max-width: 80%;
-  padding: var(--abstand-6);
-  border-radius: var(--radius-card);
-  background: var(--farbe-sheet);
-  color: var(--farbe-ink);
-  box-shadow: var(--schatten-float);
   font-family: var(--schrift-body-schrift);
   font-size: var(--schrift-body-groesse);
   font-weight: var(--schrift-body-gewicht);

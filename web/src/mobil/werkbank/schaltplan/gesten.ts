@@ -200,6 +200,8 @@ export function lupenOrt(finger: Punkt, flaeche: Flaeche): Punkt {
 export type Ziel =
   | { art: "pin"; schluessel: string }
   | { art: "teil"; id: string; ecke: Punkt }
+  /** Der Körper eines Rahmenpins (Taster, Lampe); `lage`: sein Pin. */
+  | { art: "rahmen"; schluessel: string; lage: Punkt }
   | { art: "netz"; netz: number; bei: Punkt }
   | { art: "leer" };
 
@@ -223,6 +225,15 @@ export type Geste =
       ecke: Punkt;
       bild: Punkt;
     }
+  /** Ein Rahmenpin gleitet entlang seines Rands. */
+  | {
+      art: "rahmen";
+      finger: number;
+      schluessel: string;
+      start: Punkt;
+      lage: Punkt;
+      bild: Punkt;
+    }
   | { art: "schwenk"; finger: number; bild: Punkt }
   | { art: "zwei"; finger: [number, number]; bild: [Punkt, Punkt] }
   /** Nichts mehr, bis alle Finger oben sind (nach langem Druck). */
@@ -240,6 +251,7 @@ export type Wirkung =
   | { art: "doppeltipp"; bild: Punkt }
   | { art: "draht-los"; von: string; bild: Punkt }
   | { art: "teil-los"; id: string; ecke: Punkt }
+  | { art: "rahmen-los"; schluessel: string; y: number }
   | { art: "menue"; id: string }
   | { art: "schwenk"; dx: number; dy: number }
   | {
@@ -258,6 +270,12 @@ export const teilEcke = (
   x: geste.ecke.x + (geste.bild.x - geste.start.x) / zoom,
   y: geste.ecke.y + (geste.bild.y - geste.start.y) / zoom,
 });
+
+/** Wohin der gezogene Rahmenpin gehört: nur die Höhe folgt dem Finger. */
+export const rahmenHoehe = (
+  geste: Extract<Geste, { art: "rahmen" }>,
+  zoom: number,
+): number => geste.lage.y + (geste.bild.y - geste.start.y) / zoom;
 
 export function geste(
   zustand: Geste,
@@ -329,6 +347,18 @@ export function geste(
         if (ziel.art === "pin" && beiTipp(zoom) === "waehlen") {
           return [{ art: "draht", finger, von: ziel.schluessel, bild: e.bild }];
         }
+        if (ziel.art === "rahmen") {
+          return [
+            {
+              art: "rahmen",
+              finger,
+              schluessel: ziel.schluessel,
+              start,
+              lage: ziel.lage,
+              bild: e.bild,
+            },
+          ];
+        }
         if (ziel.art === "teil") {
           return [
             {
@@ -357,6 +387,7 @@ export function geste(
         ];
       case "draht":
       case "teil":
+      case "rahmen":
         return [{ ...zustand, bild: e.bild }];
       default:
         return [zustand];
@@ -390,6 +421,15 @@ export function geste(
           art: "teil-los",
           id: zustand.id,
           ecke: teilEcke({ ...zustand, bild: e.bild }, zoom),
+        },
+      ];
+    case "rahmen":
+      return [
+        RUHE,
+        {
+          art: "rahmen-los",
+          schluessel: zustand.schluessel,
+          y: rahmenHoehe({ ...zustand, bild: e.bild }, zoom),
         },
       ];
     default:

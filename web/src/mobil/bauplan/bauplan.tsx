@@ -89,7 +89,7 @@ export function BauplanAnsicht({
             onDruck={() => onKapitel(projektVon(ziel))}
           />
         )}
-        <Stapel abstand="1">
+        <Stapel abstand="2">
           {bauplanSchichten(fortschritt).map((schicht) => {
             const { nummer, gruen, alle } = schicht;
             const zahl = projektVon(nummer);

@@ -6,6 +6,10 @@
   background: var(--farbe-sheet);
   color: var(--farbe-ink);
   font-variant-numeric: tabular-nums;
+
+  & tr[data-tippbar] {
+    cursor: pointer;
+  }
 }
 
 .zelle {
@@ -14,6 +18,7 @@
   border-bottom: var(--strich-hair) solid var(--farbe-rule);
   background: transparent;
   text-align: center;
+  vertical-align: middle;
   font:
     var(--schrift-body-gewicht) var(--schrift-body-groesse) /
     var(--schrift-body-zeile) var(--schrift-body-schrift);
@@ -21,4 +26,66 @@
 
 .markiert {
   background: var(--farbe-blue-wash);
+}
+
+/* Der Knopf füllt die Zelle, auf ganzer Zeilenhöhe. */
+.knopf {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  width: 100%;
+  min-width: var(--groesse-target);
+  min-height: var(--groesse-target);
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+  color: inherit;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+tr:focus-within {
+  outline: var(--groesse-focus-width) solid var(--farbe-blue);
+}
+
+/* Spickzettel: eigene Fläche, höhere Zeilen, große Ziffern (theme.md). */
+.gross {
+  background: transparent;
+
+  /* Alle Spalten gleich breit, die Ziffern mittig unter dem Kopf. */
+  table-layout: fixed;
+
+  & .zelle {
+    height: var(--spick-zeile-hoehe);
+    padding: 0 var(--abstand-1);
+    border-bottom-color: var(--spick-rand);
+  }
+
+  & thead .zelle {
+    height: auto;
+  }
+
+  & .knopf {
+    min-height: var(--spick-zeile-hoehe);
+  }
+
+  & .markiert {
+    background: var(--spick-zeile);
+  }
+}
+
+.ziffer {
+  display: block;
+  font:
+    var(--schrift-spick-ziffer-gewicht) var(--schrift-spick-ziffer-groesse) /
+    var(--schrift-spick-ziffer-zeile) var(--schrift-spick-ziffer-schrift);
+  font-variant-numeric: var(--schrift-spick-ziffer-ziffern);
+  color: var(--farbe-ink-2);
+
+  &[data-wert="1"] {
+    color: var(--farbe-blue);
+  }
 }

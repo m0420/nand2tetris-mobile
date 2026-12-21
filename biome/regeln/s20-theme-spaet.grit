@@ -1,0 +1,10 @@
+language js
+
+// R1: Das Thema steht vor dem ersten Bild. Ein `useEffect` läuft erst danach,
+// die App stünde einen Frame lang in der falschen Farbe. Das Thema setzen das
+// Inline-Skript in index.html (vor dem Bundle) und `useLayoutEffect`.
+JsCallExpression(callee = $callee, arguments = $args) as $found where {
+  $callee <: r"(?:React\.)?useEffect",
+  $args <: r"(?s).*(?:dataset\.(?:theme|kontrast|schrift)\s*=[^=]|setAttribute\(\s*[\"']data-(?:theme|kontrast|schrift)|style\.colorScheme\s*=[^=]|setProperty\(\s*[\"']color-scheme).*",
+  register_diagnostic(span=$found, message="S20: Thema nicht in useEffect setzen, sondern vor dem ersten Bild (useLayoutEffect oder index.html)")
+}

@@ -1,0 +1,11 @@
+language js
+
+// In der App ändert die Tastatur `visualViewport` nicht. Als einzige Quelle
+// für „Tastatur ist oben“ trägt es darum nicht; use_verdeckt.ts verbindet es
+// mit dem Plugin-Speicher. bildschirm.tsx nutzt es nur zum Nachrollen.
+JsStaticMemberExpression(member = $member) as $found where {
+  not $filename <: r".*/src/mobil/(?:ebenen/use_verdeckt\.ts|ui/bildschirm\.tsx)",
+  not $filename <: r".*\.test\.[jt]sx?",
+  $member <: r"visualViewport",
+  register_diagnostic(span=$found, message="S23: visualViewport nur in use_verdeckt.ts, Tastaturhöhe kommt aus platform.ts")
+}

@@ -1,7 +1,15 @@
 import { Karte, type KartenArt } from "./karte";
 import { Text } from "./text";
 
-const ARTEN: KartenArt[] = ["still", "betont", "hinweis"];
+const ARTEN: KartenArt[] = [
+  "still",
+  "betont",
+  "hinweis",
+  "aktion",
+  "zeile",
+  "kachel",
+  "liste",
+];
 const SATZ = "Your first chip is done. It will come back in chapter 2.";
 
 export const zustaende = [

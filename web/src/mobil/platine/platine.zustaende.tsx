@@ -55,6 +55,7 @@ export const zustaende = [
     id: "ausprobieren",
     darstellung: (
       <AusprobierAnsicht
+        name="Nand"
         eingaenge={[
           { name: "a", breite: 1, wert: 1 },
           { name: "b", breite: 1, wert: 0 },
@@ -66,7 +67,21 @@ export const zustaende = [
           [1, 0, 1],
           [1, 1, 0],
         ]}
-        onSchalten={nichts}
+        onKippe={nichts}
+        onZeile={nichts}
+      />
+    ),
+  },
+  {
+    id: "ausprobieren-getaktet",
+    darstellung: (
+      <AusprobierAnsicht
+        name="DFF"
+        eingaenge={[{ name: "in", breite: 1, wert: 1 }]}
+        ausgaenge={[{ name: "out", breite: 1, wert: 0 }]}
+        onKippe={nichts}
+        onZeile={nichts}
+        onTakt={nichts}
       />
     ),
   },

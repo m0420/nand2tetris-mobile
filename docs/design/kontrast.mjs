@@ -89,9 +89,14 @@ const deltaE = ([l1, a1, b1], [l2, a2, b2]) => {
 };
 
 // Jede Variante: Hell und Dunkel, dazu beide mit „Kontrast erhöhen“ (color-more).
+// Die Farben des Spickzettels stehen als spick-<name> neben den übrigen.
+const spick = (mode) =>
+  Object.fromEntries(
+    Object.entries(tokens.spick.color[mode]).map(([k, v]) => [`spick-${k}`, v]),
+  );
 const variants = Object.entries(tokens.color).flatMap(([mode, colors]) => [
-  [mode, colors],
-  [`${mode}+`, { ...colors, ...tokens["color-more"][mode] }],
+  [mode, { ...colors, ...spick(mode) }],
+  [`${mode}+`, { ...colors, ...spick(mode), ...tokens["color-more"][mode] }],
 ]);
 
 let failures = 0;

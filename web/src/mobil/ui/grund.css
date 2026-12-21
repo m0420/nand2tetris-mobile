@@ -89,6 +89,28 @@
     list-style: none;
   }
 
+  /* Kein Doppeltipp-Zoom und keine Wartezeit von 300 ms auf einen Tipp; der
+     Gummiband-Zug an der Wurzel entfällt, gerollt wird in den Bildschirmen
+     (`overscroll-behavior: contain`). Gilt für alles Antippbare. */
+  html,
+  body {
+    overscroll-behavior: none;
+  }
+
+  a,
+  button,
+  input,
+  select,
+  summary,
+  label,
+  textarea,
+  [role="button"],
+  [role="tab"],
+  [role="switch"] {
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
+  }
+
   button,
   input,
   select,

@@ -163,7 +163,16 @@
         "./biome/regeln/s16-sichtbarkeit.grit",
         "./biome/regeln/s16-sichtbarkeit-js.grit",
         "./biome/regeln/s17-hover.grit",
-        "./biome/regeln/s17-hover-js.grit"
+        "./biome/regeln/s17-hover-js.grit",
+        "./biome/regeln/s18-karte.grit",
+        "./biome/regeln/s19-layout-uebergang.grit",
+        "./biome/regeln/s20-theme-spaet.grit",
+        "./biome/regeln/s21-abbrechen.grit",
+        "./biome/regeln/s22-plattform-ereignis.grit",
+        "./biome/regeln/s23-visualviewport.grit",
+        "./biome/regeln/s24-zustand-pro-zug.grit",
+        "./biome/regeln/s25-wartebild.grit",
+        "./biome/regeln/s26-scroll-in-bild.grit"
       ]
     },
     {

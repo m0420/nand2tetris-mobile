@@ -10,7 +10,7 @@
   min-width: var(--groesse-target);
   min-height: var(--groesse-target);
   margin: 0;
-  padding: var(--abstand-2) var(--abstand-4);
+  padding: var(--abstand-2) var(--abstand-5);
   border: 0;
   /* Bei 44 Höhe eine Kapsel, mit umbrochenem Text keine Ellipse. */
   border-radius: var(--radius-sheet);
@@ -31,7 +31,7 @@
   -webkit-tap-highlight-color: transparent;
   transition:
     transform var(--dauer-tap) var(--kurve-ease-out),
-    opacity var(--dauer-ui);
+    opacity var(--dauer-tap) var(--kurve-ease-out);
 
   &[data-variante="primaer"] {
     background: var(--farbe-blue);
@@ -62,8 +62,10 @@
     padding: var(--abstand-2);
   }
 
+  /* Druck: Skalierung und Abdunkeln, nur transform und opacity (R3). */
   &:active:not(:disabled, [aria-disabled="true"]) {
     transform: scale(0.97);
+    opacity: 0.85;
   }
 
   &:disabled {

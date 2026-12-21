@@ -86,6 +86,53 @@ Kontrast (alle Werte aus `kontrast.mjs`): Text mindestens 4,5:1 auf den Flächen
 - Maße (`size`): Navigationsleiste 44, Tab-Leiste 49 plus 34 Home-Indikator, Tastaturzeile 48 mit „Bauteil +“ 76 breit, Werkzeugleiste 52, Segment 32, Baustein 76, Weiter-Karte 64, Nand-Zeile 56, Blatt-Stufen 96 / 46 % der Höhe / bis 59 unter die Oberkante, Griff 36 × 5, Symbole 15 / 22 / 26 (Tab-Leiste).
 - Deckkraft (`opacity`): die Abdeckung (`scrim`) hinter Blättern und Fenstern hat 25 %, Leisten mit Unschärfe liegen auf Papier mit 88 %. Der Abschluss-Moment ist eine Karte auf `--sheet` über der Abdeckung, kein Papierschleier.
 
+### Kartenfamilie
+
+Jede Karte der App kommt aus `ui/karte` (`Karte`, oder `karteAttr(art)` für Flächen, die selbst ein `<button>` oder eine Liste sind). Rundung (`--radius-card`, 14), Fläche (`--sheet`), Rand (1,5 pt, durchsichtig, wenn keiner da sein soll) und Innenabstand stehen nur in `ui/karte.module.css`. Jede Karte trägt `data-karte="<Art>"`; der Test „Einheit Karten“ misst sie.
+
+| Art | Wofür | Rand / Schatten | Innenabstand |
+|-----|-------|-----------------|--------------|
+| `still` | Inhalt: Text und Bilder auf der Fläche | keiner | 16 |
+| `betont` | ein Abschluss, der auffallen soll | blauer Rand | 16 |
+| `hinweis` | schwebt: Begrüßung, Großansicht einer Taste | Schatten `float` | 16 |
+| `aktion` | ganz antippbar: Weiter-Karte | blauer Rand, Druck | 8 oben und unten, 16 seitlich, mindestens 64 hoch |
+| `zeile` | ein Eintrag in einer Folge: Schicht | durchsichtiger Rand, bei „aktuell“ blau, Druck | 8 oben und unten, 16 seitlich, mindestens 56 hoch |
+| `kachel` | ein Eintrag im Raster: Abzeichen | keiner | 16 oben und unten, 12 seitlich |
+| `liste` | trägt Zeilen, die bis an den Rand reichen | keiner | 0 (die Zeilen haben 8 und 16, mindestens 48) |
+
+Bei großer Schrift wachsen die Innenabstände von `still`, `betont` und `hinweis` auf 24. Rand oder Schatten, nie beides.
+
+**Ausnahmen von `--radius-card` und `--schatten-float` außerhalb von `ui/karte.module.css`.** Es sind Zeichnungen und Fenster, keine Karten; die Regel S18 kennt genau diese Dateien: `ui/baustein.module.css` (das Gehäuse eines Bausteins ist Zeichnung), `ui/spickzettel.module.css` (das eingelassene Fenster des Symbols; das Blatt selbst ist eine Karte `still`, siehe unten), `ui/toast.module.css` (Randnotiz, Kapsel), `ui/bildschirm_fokus.module.css` (Fokus-Kapsel) und `ebenen/ebene.module.css` (das Fenster der Ebene `modal`).
+
+### Rhythmus
+
+Alle Abstände sind Schritte des 4-pt-Rasters (`--abstand-N`). Vier feste Regeln, damit zwei Bildschirme nie verschieden atmen:
+
+| Wo | Abstand | Schritt |
+|----|---------|---------|
+| Seitenrand und oberer Rand der Fläche | 16 | `--abstand-4` |
+| Innenabstand einer Karte (`still`, `betont`, `hinweis`) | 16 | `--abstand-4` |
+| Karte zu Karte in einer Folge (Schichten, Zeilen) | 8 | `--abstand-2` |
+| Karte zu Karte in einem Raster (Abzeichen, Geräte) | 12 | `--abstand-3` |
+| Block zu Block auf einem Bildschirm, zum Beispiel Weiter-Karte und Folge | 16 | `--abstand-4` |
+| Gruppe zu Gruppe (Abschnitt zu Abschnitt) | 24 | `--abstand-6` |
+| Titel und Untertitel, Zahl und Satz | 4 | `--abstand-1` |
+
+### Knöpfe
+
+Es gibt vier Stufen im einen `ui/knopf` (Eigenschaft `variante`):
+
+| Stufe | `variante` | Aussehen | Wofür |
+|-------|------------|----------|-------|
+| primär | `primaer` | gefülltes Blau, weiße Schrift | die eine Hauptaktion einer Fläche (Testen, Fertig) |
+| sekundär | `sekundaer` | Blau-Wash, blaue Schrift | jede weitere Aktion |
+| randlos | `still` | ohne Fläche, blaue Schrift | Nebenaktionen in Leisten und Blättern |
+| zerstörend | `zerstoerend` | Koralle-Wash, Koralle | Löschen und Zurücksetzen |
+
+Alle sind mindestens 44 pt hoch und breit, haben 8 pt Innenabstand oben und unten, 20 pt seitlich und 8 pt zwischen Symbol und Text. Gedrückt skaliert ein Knopf auf 0,97 und dunkelt auf 85 % Deckkraft ab (120 ms, nur `transform` und `opacity`, R3); antippbare Karten (`aktion`, `zeile`) tun dasselbe. Ein gesperrter Knopf bewegt sich nicht. Rohe `<button>` stehen nur in `ui/` und `ebenen/`; ausserhalb gilt S9.
+
+Antippbares trägt app-weit `touch-action: manipulation` (kein Doppeltipp-Zoom, keine 300 ms Wartezeit) und keinen Tipp-Schimmer; die Wurzel zieht kein Gummiband (`overscroll-behavior: none`, gerollt wird in den Bildschirmen mit `contain`). Das steht einmal in `ui/grund.css`.
+
 ## Symbole
 
 SF Symbols, Gewicht „regular“, Größe passend zur Textrolle. Verwendete Symbole: `play.fill` (Testen), `chevron.left` (zurück), `ellipsis.circle` (Menü), `arrow.up.left.and.arrow.down.right` (Fokus), `plus.square` (Bauteil +), `arrow.uturn.backward` / `arrow.uturn.forward` (Rückgängig / Wiederholen), `keyboard.chevron.compact.down` (Tastatur ab), `book` (Auftrag), `checkmark` (bestanden), `flame` (Serie), `pip.enter` (Bild-in-Bild). Im HTML-Prototyp stehen gezeichnete SVG-Pfade mit gleicher Strichstärke an ihrer Stelle.
@@ -129,6 +176,29 @@ Diese Regeln gelten für jede Fläche und jeden Übergang der App. `web/src/mobi
 - **R7: Wartebild ist Papier.** Ein Suspense-Ersatz ist immer eine deckende Papierfläche (`.papierschirm`), nie `null` und nie roher Text. Werkbank und altes Werkzeug werden nach dem Start im Leerlauf vorgeladen.
 
 Textauswahl: Die ganze App wählt keinen Text aus und zeigt kein Kontextmenü (`user-select: none`, `-webkit-touch-callout: none` in `ui/grund.css`). Ausnahmen sind Editor, Eingabefelder, Fehlermeldungen (`role="alert"`) und Elemente mit `data-auswaehlbar`.
+
+## Spickzettel
+
+Das Blatt des Grundsteins (Nand in Kapitel 1, DFF in Kapitel 3) ist eine Karte der Familie (`karteAttr("still")`: Rundung, Rand und Innenabstand wie jede Karte) mit eigener Palette, damit es sich von den übrigen Blättern abhebt. Karten dürfen Fläche und Randfarbe über `--karte-flaeche` und `--karte-rand` ersetzen, nie Rundung oder Abstände; der Spickzettel setzt beide. Seine Tokens: eine warme Karte statt der Blattfläche, ein eingelassenes Fenster für das Symbol, große Ziffern, hohe Zeilen. Sie stehen als Gruppe `spick` in [tokens.json](tokens.json) und heißen `--spick-<name>`. Farben gibt es in Hell und Dunkel, Maße in pt. Nur `ui/spickzettel.*` und der `gross`-Zweig von `ui/tabelle.*` benutzen sie.
+
+| Token | Hell | Dunkel | Bedeutung |
+|---|---|---|---|
+| `--spick-karte` | `#FFF8E6` | `#262A36` | Fläche der ganzen Karte |
+| `--spick-rand` | `#E8D9AE` | `#3A4054` | Rand der Karte, Linien zwischen den Zeilen, Raster im Symbol (trägt keine Information) |
+| `--spick-grund` | `#F7EDD0` | `#1A1D26` | Fenster des Symbols; ersetzt dort `--farbe-paper` |
+| `--spick-zeile` | `#FFE69B` | `#43391A` | Zeile der Tabelle, die der Belegung entspricht |
+
+| Token | Wert | Bedeutung |
+|---|---|---|
+| `--spick-luecke` | 16 | Abstand zwischen Symbol, Knopf und Tabelle |
+| `--spick-symbol-hoehe` | 176 | Höhe des Fensters; ein Nand zeigt sich dort bei 100 % |
+| `--spick-symbol-breite` | 312 | Breite des Fensters im Querformat, wo es links neben der Tabelle steht |
+| `--spick-zeile-hoehe` | 48 | Zeile der Tabelle, jede ein Druckfeld (≥ `target-min`) |
+| `--schrift-spick-ziffer-*` | Mono 24/32, 600 | Ziffern der Tabelle; 0 in `--farbe-ink-2`, 1 in `--farbe-blue` |
+
+Kontrast (`kontrast.mjs`, alle vier Varianten): `ink`, `ink-2` und `blue` stehen mit mindestens 4,5:1 auf Karte, Grund und markierter Zeile (kleinster Wert: `blue` auf `--spick-zeile` dunkel, 4,93:1; `ink-3` nur auf der Karte). `--signal-0` und `--signal-1` erreichen auf `--spick-grund` mindestens 3:1 (kleinster Wert: `--signal-0` hell, 3,26:1).
+
+Das Symbol zeichnet `ui/schaltbild` wie der Schaltplan (`ui/chip_zeichnung.ts`): ein Baustein, Eingänge links als Taster, Ausgänge rechts als Lampe. Die Leitung am Ausgang liegt eine Stufe hinter denen am Eingang, das Signal läuft also nach `signal-step` von links nach rechts. Ein Taster dreht beim Loslassen um; ein Tipp auf eine Zeile setzt alle Eingänge.
 
 ## Griffigkeit
 

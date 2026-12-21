@@ -1,0 +1,63 @@
+/* Das Blatt des Grundsteins ist eine Karte der Familie (`ui/karte`, Art still):
+   Rundung, Rand und Innenabstand kommen von dort. Nur die Palette ist eigen
+   (theme.md, Spickzettel). */
+.karte {
+  --karte-flaeche: var(--spick-karte);
+  --karte-rand: var(--spick-rand);
+
+  display: flex;
+  flex-direction: column;
+  gap: var(--spick-luecke);
+}
+
+/* Die Fläche des Symbols ist eine eingelassene Scheibe; der Schaltplan malt auf
+   --farbe-paper, hier gilt dafür der Grund des Spickzettels. */
+.symbol {
+  --farbe-paper: var(--spick-grund);
+  --farbe-rule: var(--spick-rand);
+
+  display: flex;
+  flex-direction: column;
+  height: var(--spick-symbol-hoehe);
+  overflow: hidden;
+  border-radius: var(--radius-card);
+
+  /* Vor dem Messen steht die Sicht noch nicht; dieses Bild bleibt unsichtbar. */
+  &:not([data-bereit]) {
+    opacity: 0;
+  }
+}
+
+.unten {
+  display: flex;
+  flex-direction: column;
+  gap: var(--abstand-2);
+  min-width: 0;
+}
+
+/* Quer steht das Symbol links neben der Tabelle: Beides bleibt im Bild, ein Tipp
+   auf eine Zeile und sein Echo im Symbol zugleich. */
+@media (orientation: landscape) {
+  .karte {
+    display: grid;
+    grid-template-columns: var(--spick-symbol-breite) minmax(0, 1fr);
+    grid-template-rows: auto 1fr;
+    column-gap: var(--abstand-4);
+    align-items: start;
+  }
+
+  .symbol {
+    grid-column: 1;
+    grid-row: 1;
+  }
+
+  .takt {
+    grid-column: 1;
+    grid-row: 2;
+  }
+
+  .unten {
+    grid-column: 2;
+    grid-row: 1 / span 2;
+  }
+}

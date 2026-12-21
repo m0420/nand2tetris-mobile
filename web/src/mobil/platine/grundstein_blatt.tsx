@@ -1,4 +1,5 @@
-// Das Blatt zum Grundstein: ausprobieren und nachlesen.
+// Das Blatt zum Grundstein: oben der Spickzettel zum Ausprobieren, darunter zum
+// Nachlesen.
 import { Trans, useLingui } from "@lingui/react/macro";
 import { Blatt } from "../ebenen/blatt";
 import type { KapitelManifest } from "../kapitel/typen";
@@ -15,13 +16,11 @@ function Info({
   chip: string;
   info: NonNullable<KapitelManifest["grundsteinInfo"]>;
 }) {
-  const { t, i18n } = useLingui();
+  const { i18n } = useLingui();
   return (
     <Stapel abstand="4">
+      <Ausprobieren chip={chip} />
       <Text als="p">{markiert(i18n._(info.einleitung))}</Text>
-      <Abschnitt titel={t`Try it`}>
-        <Ausprobieren chip={chip} />
-      </Abschnitt>
       <Abschnitt titel={<Trans>Good to know</Trans>}>
         {info.fakten.map((fakt) => (
           <Text key={fakt.id} als="p">

@@ -1,0 +1,9 @@
+.taste {
+  border-radius: var(--radius-control);
+  box-shadow: none;
+}
+
+.kapsel {
+  border-radius: var(--radius-pill);
+  box-shadow: var(--schatten-sheet);
+}

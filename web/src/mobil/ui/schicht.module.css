@@ -1,19 +1,11 @@
 .schicht {
   position: relative;
   display: flex;
-  box-sizing: border-box;
   align-items: center;
   gap: var(--abstand-3);
   width: 100%;
-  /* Wie die Zeile im Vorbild: Zielhöhe plus ein Schritt. */
-  min-height: calc(var(--groesse-target) + var(--abstand-2));
   margin: 0;
-  padding: var(--abstand-2) var(--abstand-3);
   overflow: hidden;
-  border: var(--strich-part) solid transparent;
-  border-radius: var(--radius-card);
-  background-color: var(--farbe-sheet);
-  color: var(--farbe-ink);
   text-align: start;
 }
 
@@ -21,18 +13,9 @@
   font:
     var(--schrift-body-gewicht) var(--schrift-body-groesse) /
     var(--schrift-body-zeile) var(--schrift-body-schrift);
-  cursor: pointer;
-  box-shadow: none;
-  transition: none;
-  touch-action: manipulation;
-  -webkit-tap-highlight-color: transparent;
-
-  &:active {
-    background-color: var(--farbe-sunken);
-  }
 }
 
-.aktuell {
+.schicht.aktuell {
   border-color: var(--farbe-blue);
 }
 

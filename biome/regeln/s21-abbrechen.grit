@@ -1,0 +1,12 @@
+language js
+
+// R5: Endzustand zuerst. `animation.cancel()` lässt die Fläche in ihre Lage vor
+// der Animation zurückspringen; die alte Seite steht dann ein Bild lang wieder
+// da. Abbrechen darf nur der Helfer in ui/bildschirm_stapel.tsx, der vorher
+// den Endzustand setzt (`flushSync`), und die Fehlerprobe des Katalogs.
+JsCallExpression(callee = $callee) as $found where {
+  not $filename <: r".*/src/mobil/(?:ui/bildschirm_stapel\.tsx|katalog/fehlerprobe\.tsx)",
+  not $filename <: r".*\.test\.[jt]sx?",
+  $callee <: r"(?s).*\.cancel",
+  register_diagnostic(span=$found, message="S21: Animation nicht mit cancel() beenden, erst Endzustand setzen (R5)")
+}

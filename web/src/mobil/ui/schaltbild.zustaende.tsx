@@ -75,13 +75,16 @@ const Flaeche = ({ children }: { children: ReactNode }) => (
   </div>
 );
 
-const bild = (rest: {
+/** Die Probe auf ihrer Fläche; auch der Aktionsring zeigt sich darauf. */
+export const probeBild = (rest: {
   gesperrt?: boolean;
   gewaehlt?: string;
   hinweis?: ReactNode;
   teil?: string;
   gehoben?: string;
   neu?: string;
+  statisch?: boolean;
+  ueber?: ReactNode;
 }) => (
   <Flaeche>
     <Schaltbild
@@ -101,16 +104,20 @@ const bild = (rest: {
 );
 
 export const zustaende = [
-  { id: "werte", darstellung: bild({}) },
-  { id: "gewaehlt", darstellung: bild({ gewaehlt: "Probe#0:in" }) },
+  { id: "werte", darstellung: probeBild({}) },
+  { id: "gewaehlt", darstellung: probeBild({ gewaehlt: "Probe#0:in" }) },
   {
     id: "teil-gewaehlt",
-    darstellung: bild({ teil: "Probe#0" }),
+    darstellung: probeBild({ teil: "Probe#0" }),
   },
-  { id: "gehoben", darstellung: bild({ gehoben: "Probe#0" }) },
-  { id: "neu", darstellung: bild({ neu: "Probe#0" }) },
+  { id: "gehoben", darstellung: probeBild({ gehoben: "Probe#0" }) },
+  { id: "neu", darstellung: probeBild({ neu: "Probe#0" }) },
+  // Ein gezogener Rahmenpin hebt sich ab wie ein Baustein.
+  { id: "rahmen-gehoben", darstellung: probeBild({ gehoben: "aus:out" }) },
+  // Spickzettel: nur ansehen, keine Schaltflächen außer den Tastern.
+  { id: "statisch", darstellung: probeBild({ statisch: true }) },
   {
     id: "gesperrt",
-    darstellung: bild({ gesperrt: true, hinweis: "Locked" }),
+    darstellung: probeBild({ gesperrt: true, hinweis: "Locked" }),
   },
 ];

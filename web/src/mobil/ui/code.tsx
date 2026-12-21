@@ -1,6 +1,7 @@
 import { type ReactNode, useEffect, useRef } from "react";
 import stile from "./code.module.css";
 import fokus from "./fokus.module.css";
+import { rueckeInsBild } from "./ins_bild";
 
 const UMBRUCH = "\n";
 
@@ -23,8 +24,7 @@ export function Code({
 }) {
   const markiert = useRef<HTMLSpanElement>(null);
   useEffect(() => {
-    // jsdom kennt `scrollIntoView` nicht.
-    markiert.current?.scrollIntoView?.({ block: "nearest", inline: "nearest" });
+    rueckeInsBild(markiert.current);
   }, [marke?.zeile]);
   return (
     // Fokussierbar, damit lange Zeilen auch ohne Zeiger scrollen.

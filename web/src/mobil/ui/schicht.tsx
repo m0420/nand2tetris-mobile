@@ -1,4 +1,5 @@
 import fokus from "./fokus.module.css";
+import { karteAttr } from "./karte";
 import stile from "./schicht.module.css";
 // biome-ignore lint/suspicious/noShadowRestrictedNames: framework.md 4.4 nennt den Baustein <Symbol>
 import { Symbol } from "./symbol";
@@ -66,7 +67,7 @@ export function Schicht({
       )}
     </>
   );
-  const klasse = [
+  const zusatz = [
     stile.schicht,
     aktuell ? stile.aktuell : "",
     schraffiert ? stile.schraffiert : "",
@@ -74,7 +75,10 @@ export function Schicht({
   return onDruck ? (
     <button
       type="button"
-      className={`${klasse} ${stile.knopf} ${fokus.ring}`}
+      {...karteAttr("zeile", {
+        druck: true,
+        zusatz: `${zusatz} ${stile.knopf} ${fokus.ring}`,
+      })}
       aria-label={label}
       aria-current={aktuell ? "step" : undefined}
       onClick={onDruck}
@@ -82,6 +86,6 @@ export function Schicht({
       {inhalt}
     </button>
   ) : (
-    <div className={klasse}>{inhalt}</div>
+    <div {...karteAttr("zeile", { zusatz })}>{inhalt}</div>
   );
 }

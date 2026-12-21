@@ -50,7 +50,7 @@
   margin: 0;
   padding: 0;
   border: 0;
-  border-radius: var(--radius-card);
+  border-radius: var(--radius-control);
   background: var(--farbe-sunken);
   color: var(--farbe-ink);
   box-shadow: none;

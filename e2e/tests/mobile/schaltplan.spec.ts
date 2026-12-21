@@ -333,17 +333,30 @@ test("Schaltplan neues Teil", async ({ page }) => {
   }
 });
 
+const ring = (page: Page) =>
+  page.getByRole("toolbar", { name: /^Actions for / });
+/** Ein Rahmenpin: der Taster eines Eingangs, die Lampe eines Ausgangs. */
+const rahmenpin = (page: Page, schluessel: string) =>
+  flaeche(page).locator(
+    `${schluessel.startsWith("ein:") ? "div" : "g"}[data-zug="${schluessel}"]`,
+  );
+
 test("Schaltplan Tippen Löschen", async ({ page }) => {
   await openMux(page);
   await part(page, "Not").tap();
-  const loeschen = page.getByRole("button", { name: "Delete", exact: true });
+  // Die Aktionen liegen im Ring um das Teil, kein Blatt geht auf.
+  const loeschen = ring(page).getByRole("button", {
+    name: "Delete",
+    exact: true,
+  });
   await expect(loeschen).toBeVisible();
   await expect(
-    page.getByRole("button", { name: "Duplicate", exact: true }),
+    ring(page).getByRole("button", { name: "Duplicate", exact: true }),
   ).toBeVisible();
   await expect(
-    page.getByRole("button", { name: "Show in text", exact: true }),
+    ring(page).getByRole("button", { name: "Show in text", exact: true }),
   ).toBeVisible();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
 
   await loeschen.tap();
   await expect(part(page, "Not")).toHaveCount(0);
@@ -398,4 +411,193 @@ test("Schaltplan keine Auswahl", async ({ page }) => {
   await page.mouse.move(leiste.x, leiste.y, { steps: 8 });
   await page.mouse.up();
   expect(await auswahl()).toBe("");
+});
+
+// --- F1: Aktionsring, Rahmenpins, flüssiges Ziehen --------------------------
+
+test("Schaltplan Aktionsring", async ({ page }) => {
+  await openMux(page);
+  await part(page, "And 1").tap();
+  // Vier Aktionen um das Teil, kein Blatt.
+  const aktionen = ring(page).getByRole("button");
+  await expect(aktionen).toHaveCount(4);
+  for (const [i, name] of [
+    "Delete",
+    "Duplicate",
+    "Show in text",
+    "Details",
+  ].entries()) {
+    await expect(aktionen.nth(i)).toHaveAccessibleName(name);
+    await expect(ring(page)).toContainText(name);
+  }
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+
+  // Löschen und zurückholen.
+  const und = flaeche(page).getByRole("button", { name: /^Part And/ });
+  await expect(und).toHaveCount(2);
+  await ring(page).getByRole("button", { name: "Delete" }).tap();
+  await expect(und).toHaveCount(1);
+  await expect(ring(page)).toHaveCount(0);
+  await page.getByRole("button", { name: "Undo" }).tap();
+  await expect(und).toHaveCount(2);
+
+  // Am rechten Rand dreht sich der Ring, bis jede Aktion zu sehen ist.
+  const feld = await flaeche(page).boundingBox();
+  if (!feld) throw new Error("no schematic");
+  const or = await center(part(page, "Or"));
+  const leer = { x: feld.x + 24, y: feld.y + 24 };
+  await page.mouse.move(leer.x, leer.y);
+  await page.mouse.down();
+  await page.mouse.move(leer.x + (feld.x + feld.width - 24 - or.x), leer.y, {
+    steps: 8,
+  });
+  await page.mouse.up();
+  await page.waitForTimeout(300);
+  await part(page, "Or").tap();
+  const knoepfe = ring(page).getByRole("button");
+  await expect(knoepfe).toHaveCount(4);
+  await page.waitForTimeout(400);
+  for (const k of await knoepfe.all()) {
+    const box = await k.boundingBox();
+    if (!box) throw new Error("action not visible");
+    expect(box.x).toBeGreaterThanOrEqual(feld.x);
+    expect(box.y).toBeGreaterThanOrEqual(feld.y);
+    expect(box.x + box.width).toBeLessThanOrEqual(feld.x + feld.width);
+    expect(box.y + box.height).toBeLessThanOrEqual(feld.y + feld.height);
+  }
+
+  // Ein Tipp daneben schließt ihn.
+  await page.mouse.click(leer.x, leer.y);
+  await expect(ring(page)).toHaveCount(0);
+});
+
+test("Schaltplan Rahmenpin", async ({ page }) => {
+  // `Not` passt ganz auf den Schirm: `in` links, `out` rechts.
+  await write(page, "Nand(a=in, b=in, out=out);", "Not");
+  await expect(part(page, "Nand")).toBeVisible();
+  await expect.poll(() => sicht(page)).not.toBeNull();
+  await page.waitForTimeout(400);
+  const teile = async () =>
+    (await bausteine(page)).map((b) => ({ id: b.id, x: b.x, y: b.y }));
+  const lagen = await teile();
+
+  // `in` entlang des linken Rands ziehen: Er wandert, das Teil nicht.
+  const ein = rahmenpin(page, "ein:in");
+  const von = await center(ein);
+  await page.mouse.move(von.x, von.y);
+  await page.mouse.down();
+  await page.mouse.move(von.x, von.y + 96, { steps: 10 });
+  await page.mouse.up();
+  await expect
+    .poll(async () => (await center(ein)).y)
+    .toBeGreaterThan(von.y + 32);
+  await page.waitForTimeout(400);
+  expect(await teile()).toEqual(lagen);
+
+  // Das Teil auf `out` zu: `out` weicht aus und liegt danach frei.
+  const out = rahmenpin(page, "aus:out");
+  const outVorher = await out.boundingBox();
+  const ziel = await center(out);
+  const nand = await center(part(page, "Nand"));
+  await page.mouse.move(nand.x, nand.y);
+  await page.mouse.down();
+  await page.mouse.move(ziel.x - 8, ziel.y, { steps: 12 });
+  await page.mouse.up();
+  await page.waitForTimeout(500);
+  const outNachher = await out.boundingBox();
+  const nandNachher = await part(page, "Nand").boundingBox();
+  if (!outVorher || !outNachher || !nandNachher) throw new Error("not visible");
+  expect(Math.abs(outNachher.y - outVorher.y)).toBeGreaterThan(8);
+  expect(ueberlappt(outNachher, nandNachher)).toBe(false);
+});
+
+test("Schaltplan flüssig", async ({ page }) => {
+  await openMux(page);
+  await expect.poll(() => sicht(page)).not.toBeNull();
+  await page.waitForTimeout(500);
+  const von = await center(part(page, "Not"));
+  await page.evaluate(() => {
+    const w = window as unknown as {
+      __lang: number[];
+      __lauf: boolean;
+      __n2tSchaltplanCommits: number;
+    };
+    w.__lang = [];
+    w.__lauf = true;
+    w.__n2tSchaltplanCommits = 0;
+    let vorher = performance.now();
+    const bild = (jetzt: number) => {
+      if (jetzt - vorher > 20) w.__lang.push(jetzt - vorher);
+      vorher = jetzt;
+      if (w.__lauf) requestAnimationFrame(bild);
+    };
+    requestAnimationFrame(bild);
+  });
+  await page.mouse.move(von.x, von.y);
+  await page.mouse.down();
+  for (let i = 1; i <= 60; i++) {
+    await page.mouse.move(von.x + i * 2, von.y - i);
+    await page.evaluate(
+      () => new Promise((fertig) => requestAnimationFrame(fertig)),
+    );
+  }
+  const messung = await page.evaluate(() => {
+    const w = window as unknown as {
+      __lang: number[];
+      __lauf: boolean;
+      __n2tSchaltplanCommits: number;
+    };
+    w.__lauf = false;
+    return { lang: w.__lang, commits: w.__n2tSchaltplanCommits };
+  });
+  await page.mouse.up();
+  console.log("Schaltplan flüssig", JSON.stringify(messung));
+  expect(messung.lang.length).toBeLessThanOrEqual(2);
+  // Gerendert wird nur, wenn das Teil in eine neue Zelle rastet.
+  expect(messung.commits).toBeLessThan(30);
+});
+
+/** Größter Unterschied zwischen dem Versatz Teil–Finger zweier Schritte. */
+const schwankung = (versatz: { x: number; y: number }[]) =>
+  Math.max(
+    ...versatz.flatMap((a) =>
+      versatz.map((b) => Math.hypot(a.x - b.x, a.y - b.y)),
+    ),
+  );
+
+test("Schaltplan Finger Umkehrprobe: Rasten Zelle für Zelle fällt auf", () => {
+  // Folgt das Teil einer Rechnung (Raster 16, bleibt an belegten Stellen
+  // hängen), springt der Versatz zum Finger; folgt es dem Finger, bleibt er.
+  const folgt = Array.from({ length: 60 }, () => ({ x: 0.5, y: -0.5 }));
+  const rastet = Array.from({ length: 60 }, (_, i) => ({
+    x: -((i * 2) % 16),
+    y: -((i * 2) % 16),
+  }));
+  expect(schwankung(folgt)).toBeLessThanOrEqual(4);
+  expect(schwankung(rastet)).toBeGreaterThan(4);
+});
+
+test("Schaltplan Finger: das gezogene Teil bleibt unter dem Finger", async ({
+  page,
+}) => {
+  await openMux(page);
+  await expect.poll(() => sicht(page)).not.toBeNull();
+  await page.waitForTimeout(500);
+  const von = await center(part(page, "Not"));
+  await page.mouse.move(von.x, von.y);
+  await page.mouse.down();
+  const versatz: { x: number; y: number }[] = [];
+  for (let i = 1; i <= 40; i++) {
+    const finger = { x: von.x + i * 2, y: von.y - i };
+    await page.mouse.move(finger.x, finger.y);
+    await page.evaluate(
+      () => new Promise((fertig) => requestAnimationFrame(fertig)),
+    );
+    const teil = await center(part(page, "Not"));
+    versatz.push({ x: teil.x - finger.x, y: teil.y - finger.y });
+  }
+  await page.mouse.up();
+  // Die ersten Schritte liegen in der Tipp-Toleranz: Das Teil bleibt stehen,
+  // bis die Geste ein Zug ist, und liegt dann unter dem Finger.
+  expect(schwankung(versatz.slice(6))).toBeLessThanOrEqual(4);
 });

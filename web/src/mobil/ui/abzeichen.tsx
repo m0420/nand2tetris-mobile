@@ -1,4 +1,5 @@
 import stile from "./abzeichen.module.css";
+import { karteAttr } from "./karte";
 // biome-ignore lint/suspicious/noShadowRestrictedNames: framework.md 4.4 nennt den Baustein <Symbol>
 import { Symbol, type SymbolName } from "./symbol";
 import { Text } from "./text";
@@ -19,7 +20,9 @@ export function Abzeichen({
 }) {
   return (
     <div
-      className={`${stile.abzeichen} ${verliehen ? stile.verliehen : ""}`}
+      {...karteAttr("kachel", {
+        zusatz: `${stile.abzeichen} ${verliehen ? stile.verliehen : ""}`,
+      })}
       role="img"
       aria-label={label}
     >

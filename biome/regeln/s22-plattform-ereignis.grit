@@ -1,0 +1,11 @@
+language js
+
+// Ein Plattform-Ereignis (Tastatur, App-Zustand) geht verloren, wenn der
+// Listener erst beim Einhängen einer Ansicht entsteht: Das erste Ereignis kam
+// früher. Plugin-Listener stehen darum nur in web/src/platform.ts, ab dem Start
+// der App, und die Ansicht liest einen Speicher (`keyboard`).
+JsCallExpression(callee = $callee) as $found where {
+  not $filename <: r".*\.test\.[jt]sx?",
+  $callee <: r"(?s).*\.addListener",
+  register_diagnostic(span=$found, message="S22: Plugin-Listener nur in platform.ts ab App-Start, in der Ansicht den Speicher lesen")
+}

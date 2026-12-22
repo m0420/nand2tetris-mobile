@@ -37,5 +37,6 @@ describe("katalog", () => {
         1,
       );
     }
-  });
+    // Wächst mit jedem Zustand; neben den anderen Tests reichen 5 s nicht.
+  }, 20_000);
 });

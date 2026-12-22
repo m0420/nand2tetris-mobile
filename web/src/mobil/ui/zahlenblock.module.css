@@ -36,6 +36,13 @@
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: var(--abstand-2);
+  /* Wer beim Tippen abrutscht, tippt noch und zieht nicht am Blatt. */
+  touch-action: none;
+}
+
+/* Bei großer Schrift füllen die Tasten das Bild: Da muss es rollen. */
+:global(:root[data-schrift="ax"]) .tasten {
+  touch-action: auto;
 }
 
 .taste {

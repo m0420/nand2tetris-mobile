@@ -8,7 +8,6 @@ import {
   useState,
   useSyncExternalStore,
 } from "react";
-import { dauer } from "../theme/bewegung";
 import { useBesitz } from "./besitz";
 import styles from "./blatt.module.css";
 import {
@@ -20,13 +19,14 @@ import {
 } from "./blatt_stufen";
 import { Ebene, type EbeneProps } from "./ebene";
 import type { GestenAusgang } from "./geste";
+import { gleite } from "./gleiten";
 import { ebenen } from "./speicher";
 import { useGeste } from "./use_geste";
 
 /**
  * Blatt von unten; sperrt die Seite wie ein Modal. Mit `modal={false}` bleibt
  * es in niedriger Höhe über der Seite, die bedienbar bleibt, und geht nur über
- * „Fertig“ oder den Griff zu.
+ * „Fertig“, den Griff oder hinausgeschoben zu.
  */
 export function Blatt(
   props: EbeneProps & {
@@ -104,21 +104,8 @@ export function DauerBlatt({
     const hoehe = element.offsetHeight;
     const wechselt = alt.stufe !== stufe || (alt.zog && !zug);
     lage.current = { hoehe, stufe, zog: zug !== null };
-    const ms = dauer("sheet");
-    if (!wechselt || !alt.hoehe || alt.hoehe === hoehe || !ms) return;
-    element.animate?.(
-      [
-        { transform: `translateY(${hoehe - alt.hoehe}px)` },
-        { transform: "translateY(0)" },
-      ],
-      {
-        duration: ms,
-        easing:
-          getComputedStyle(element)
-            .getPropertyValue("--kurve-ease-out")
-            .trim() || "ease-out",
-      },
-    );
+    if (!wechselt || !alt.hoehe) return;
+    gleite(element, hoehe - alt.hoehe, 0, "ease-out");
   });
 
   const setze = (neu: Stufe) => ebenen.sende({ art: "stufe", id, stufe: neu });

@@ -2,7 +2,7 @@ import { i18n } from "@lingui/core";
 import { I18nProvider } from "@lingui/react";
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import { type ReactNode, StrictMode, useState } from "react";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { Blatt, DauerBlatt } from "./blatt";
 import { EbenenWurzel } from "./ebenen_wurzel";
 import { Modal } from "./modal";
@@ -95,7 +95,8 @@ describe("Fokus", () => {
       const abdeckung = document.querySelector("[data-abdeckung]");
       act(() => (abdeckung as HTMLElement).click());
     },
-    "Wischen nach unten": () => wische("[data-kopf]", [0, 0], [0, 300]),
+    Hinausschieben: () => schiebe(300, 20),
+    "den Griff": () => klick("Close"),
     "Wischen vom linken Rand": () => wische("[data-kante]", [4, 0], [600, 0]),
     Zurück: () => act(() => ebenen.sende({ art: "zurueck" })),
   };
@@ -111,6 +112,46 @@ describe("Fokus", () => {
     fireEvent.pointerMove(ziel, bei(nach));
     fireEvent.pointerUp(ziel, bei(nach));
   }
+
+  // jsdom legt nichts aus: Der Roller ist 500 hoch, das Blatt 300. Die
+  // Ruhelage ist also 300, 0 heißt hinausgeschoben.
+  const roller = () => document.querySelector("[data-roller]") as HTMLElement;
+  beforeEach(() => {
+    vi.spyOn(HTMLElement.prototype, "clientHeight", "get").mockReturnValue(500);
+    vi.spyOn(HTMLElement.prototype, "offsetHeight", "get").mockReturnValue(300);
+    return () => vi.restoreAllMocks();
+  });
+  /** Ein Finger rollt den Roller über die Lagen und lässt los. */
+  function schiebe(...lagen: number[]) {
+    fireEvent.touchStart(roller());
+    for (const lage of lagen) {
+      roller().scrollTop = lage;
+      fireEvent.scroll(roller());
+    }
+    fireEvent.touchEnd(roller());
+  }
+
+  it("steht nach dem Öffnen in der Ruhelage und kehrt nach kurzem Zug zurück", () => {
+    zeige(<Seite />);
+    klick("Parts");
+    expect(roller().scrollTop).toBe(300);
+    schiebe(290);
+    expect(ebenenOffen()).toHaveLength(1);
+    expect(roller().scrollTop).toBe(300);
+  });
+
+  it("überlässt WebKit das Einrasten nur, solange das Blatt nicht verschoben ist", () => {
+    zeige(<Seite />);
+    klick("Parts");
+    const verschoben = () => roller().hasAttribute("data-verschoben");
+    expect(verschoben()).toBe(false);
+    fireEvent.touchStart(roller());
+    roller().scrollTop = 250;
+    fireEvent.scroll(roller());
+    expect(verschoben()).toBe(true);
+    fireEvent.touchEnd(roller());
+    expect(verschoben()).toBe(false);
+  });
 
   it.each(Object.keys(wege) as (keyof typeof wege)[])(
     "kehrt beim Schließen über %s zum Auslöser zurück, ohne inert zu hinterlassen",

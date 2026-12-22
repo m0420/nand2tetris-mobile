@@ -644,6 +644,7 @@ export function Schaltbild({
         ref={flaeche}
         className={stil.flaeche}
         data-testid="schaltplan"
+        data-statisch={statisch || undefined}
         data-gesperrt={gesperrt || undefined}
         data-verbindet={gewaehlt !== undefined || undefined}
         data-gedimmt={ueber ? "" : undefined}

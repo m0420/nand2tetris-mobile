@@ -25,6 +25,11 @@
   -webkit-touch-callout: none;
   -webkit-tap-highlight-color: transparent;
 
+  /* Nur ein Bild mit Tastern: Ziehen gehört der Fläche, auf der es liegt. */
+  &[data-statisch] {
+    touch-action: manipulation;
+  }
+
   /* Gesperrt: der letzte gültige Stand, entsättigt. */
   &[data-gesperrt] > .bild {
     filter: grayscale(1);

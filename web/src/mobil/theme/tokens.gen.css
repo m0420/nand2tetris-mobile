@@ -22,6 +22,7 @@
   --farbe-marker: #FFE27A;
   --farbe-scrim: #1C2333;
   --schatten-sheet: 0 -2px 24px rgba(28, 35, 51, 0.10);
+  --schatten-sheet-scroll: 0 -2px 24px rgba(28, 35, 51, 0.10), 0 96px 0 0 var(--farbe-sheet);
   --schatten-float: 0 8px 28px rgba(28, 35, 51, 0.16);
   --spick-karte: #FFF8E6;
   --spick-rand: #E8D9AE;
@@ -50,6 +51,7 @@
   --farbe-marker: #544413;
   --farbe-scrim: #000000;
   --schatten-sheet: 0 -2px 24px rgba(0, 0, 0, 0.45);
+  --schatten-sheet-scroll: 0 -2px 24px rgba(0, 0, 0, 0.45), 0 96px 0 0 var(--farbe-sheet);
   --schatten-float: 0 8px 28px rgba(0, 0, 0, 0.50);
   --spick-karte: #262A36;
   --spick-rand: #3A4054;

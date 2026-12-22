@@ -102,3 +102,30 @@ test("Ein 16-Bit-Wert: Bitzeile, Zahlenfeld, Fertig", async ({ page }) => {
   await expect(sheet).toHaveCount(0);
   await expect(value).toHaveText(/^42\s*$/);
 });
+
+test("Hack-Tastatur: gleich nach Done wieder zu öffnen, und sie gleitet", async ({
+  page,
+}) => {
+  await page.goto("bauen/werkzeug/cpu");
+  await page.getByRole("tab", { name: "Screen", exact: true }).tap();
+  const open = page.getByRole("button", { name: "Keyboard", exact: true });
+  const sheet = page.getByRole("dialog");
+  for (const wait of [0, 100, 250]) {
+    await open.tap();
+    await settled(page);
+    await expect(sheet).toHaveCount(1);
+    // The owner unmounts the sheet at once; its image still glides out.
+    await sheet.getByRole("button", { name: "Done" }).tap();
+    if (wait === 100) {
+      await expect(page.locator("[data-roller][data-verschoben]")).toHaveCount(
+        1,
+      );
+    }
+    await page.waitForTimeout(wait);
+    await open.tap();
+    await expect(sheet, `${wait} ms`).toHaveCount(1);
+    await settled(page);
+    await sheet.getByRole("button", { name: "Done" }).tap();
+    await expect(page.locator("[data-roller]")).toHaveCount(0);
+  }
+});

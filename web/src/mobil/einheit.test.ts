@@ -196,9 +196,12 @@ describe("Ursachen und Regeln", () => {
         "left",
       ]),
     ).toBe(true);
+    // Oben hält ihn der Roller, denn dort rollt ein langer Kasten hinaus.
+    expect(haeltSicherheitsbereich(cssBlock(css, ".roller"), ["top"])).toBe(
+      true,
+    );
     expect(
-      haeltSicherheitsbereich(cssBlock(css, ".ebene"), [
-        "top",
+      haeltSicherheitsbereich(cssBlock(css, '.ebene[data-art="modal"] .halt'), [
         "right",
         "bottom",
         "left",

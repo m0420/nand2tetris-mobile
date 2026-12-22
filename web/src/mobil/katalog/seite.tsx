@@ -7,6 +7,7 @@ import { I18nProvider } from "@lingui/react";
 import { type ReactNode, useEffect, useState } from "react";
 import { createPortal, flushSync } from "react-dom";
 import { messages } from "../../locales";
+import { setEnabled } from "../../shell/feedback";
 import { EbenenWurzel } from "../ebenen/ebenen_wurzel";
 import "../theme/tokens.gen.css";
 import { pruefeSchrift } from "../theme/schrift";
@@ -58,6 +59,8 @@ const RANDLOS =
 function stelleEin({ theme, schrift, locale, bewegung }: Variante) {
   const wurzel = document.documentElement;
   wurzel.dataset.theme = theme;
+  // Wie in der App: die Einstellung und das Attribut, das ihr folgt (theme.ts).
+  setEnabled("animations", bewegung !== "aus");
   if (bewegung) wurzel.dataset.bewegung = bewegung;
   else delete wurzel.dataset.bewegung;
   wurzel.style.fontSize = `${schrift}px`;

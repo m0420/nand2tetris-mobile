@@ -1,10 +1,5 @@
 import { describe, expect, it } from "vitest";
-import {
-  blattReducer,
-  naechsteStufe,
-  type Stufe,
-  schliesstBlatt,
-} from "./blatt_stufen";
+import { blattReducer, naechsteStufe, type Stufe } from "./blatt_stufen";
 
 const hoehen: Record<Stufe, number> = { klein: 96, mittel: 390, gross: 790 };
 
@@ -44,18 +39,5 @@ describe("Blatt-Stufen", () => {
     expect(
       ["klein", "mittel", "gross"].map((s) => naechsteStufe(s as Stufe)),
     ).toEqual(["mittel", "gross", "klein"]);
-  });
-
-  it("schließt ein modales Blatt nach unten gewischt oder halb gezogen", () => {
-    const wisch = { art: "wischen", tempo: 1, dx: 0, dy: 40 } as const;
-    expect(schliesstBlatt({ ...wisch, richtung: "runter" }, 400)).toBe(true);
-    expect(schliesstBlatt({ ...wisch, richtung: "hoch" }, 400)).toBe(false);
-    expect(schliesstBlatt({ art: "loslassen", dx: 0, dy: 201 }, 400)).toBe(
-      true,
-    );
-    expect(schliesstBlatt({ art: "loslassen", dx: 0, dy: 100 }, 400)).toBe(
-      false,
-    );
-    expect(schliesstBlatt({ art: "abbruch" }, 400)).toBe(false);
   });
 });

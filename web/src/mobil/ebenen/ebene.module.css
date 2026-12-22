@@ -2,43 +2,76 @@
   position: fixed;
   inset: 0;
   z-index: var(--ebene-modal);
-  display: flex;
-  flex-direction: column;
-  justify-content: flex-end;
 
   &[data-art="blatt"] {
     bottom: var(--tastatur-unten);
   }
-
-  /* Der Kasten hält alle vier Ränder der Safe Area ein, auch oben (R2, theme.md). */
-  &[data-art="modal"] {
-    justify-content: center;
-    padding: calc(env(safe-area-inset-top) + var(--abstand-4))
-      calc(env(safe-area-inset-right) + var(--abstand-4))
-      calc(env(safe-area-inset-bottom) + var(--abstand-4))
-      calc(env(safe-area-inset-left) + var(--abstand-4));
-  }
 }
 
-/* Dunkelt ab, statt die Seite mit Papier auszuwaschen (R2, theme.md). */
+/* Dunkelt ab, statt die Seite mit Papier auszuwaschen (R2, theme.md). Wird das
+   Blatt hinausgeschoben, hellt es mit auf: `--offen` ist sein sichtbarer Teil. */
 .abdeckung {
   position: absolute;
   inset: 0;
   background: var(--farbe-scrim);
-  opacity: var(--deckkraft-scrim);
-  animation: einblenden var(--dauer-fade) linear;
+  opacity: calc(var(--deckkraft-scrim) * var(--offen, 1));
+}
+
+/*
+ * Der einzige Roller der Ebene. Ganz oben gerollt ist nur der Freiraum zu
+ * sehen, das Blatt also hinausgeschoben. Er selbst ist oben rund: So bleibt die
+ * Kante des Blatts stehen, wenn der Inhalt darunter durchläuft.
+ */
+.roller {
+  position: absolute;
+  inset: var(--groesse-sheet-large-top) 0 0;
+  overflow: hidden auto;
+  overflow-anchor: none;
+  overscroll-behavior: contain;
+  /* Schwung aus dem Inhalt endet an der Oberkante des Blatts. Das muss WebKit
+     selbst tun: JavaScript erfährt die Lage erst Bilder später. Ist das Blatt
+     verschoben, führt es rahmen.tsx; WebKit spränge beim Loslassen. */
+  scroll-snap-type: y mandatory;
+
+  &[data-verschoben] {
+    scroll-snap-type: none;
+  }
+
+  scrollbar-width: none;
+  border-radius: var(--radius-sheet) var(--radius-sheet) 0 0;
+
+  &::-webkit-scrollbar {
+    display: none;
+  }
+
+  .ebene[data-art="modal"] & {
+    inset: env(safe-area-inset-top) 0 0;
+    border-radius: 0;
+  }
+}
+
+.frei {
+  height: 100%;
+}
+
+.halt {
+  scroll-snap-align: start;
+}
+
+/* Der Kasten hält alle vier Ränder der Safe Area ein, auch oben (R2, theme.md). */
+.ebene[data-art="modal"] .halt {
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  min-height: 100%;
+  padding: var(--abstand-4) calc(env(safe-area-inset-right) + var(--abstand-4))
+    calc(env(safe-area-inset-bottom) + var(--abstand-4) + var(--tastatur-unten))
+    calc(env(safe-area-inset-left) + var(--abstand-4));
 }
 
 .flaeche {
   position: relative;
-  display: flex;
-  flex-direction: column;
-  min-height: 0;
-  max-height: calc(
-    100dvh -
-    var(--groesse-sheet-large-top) -
-    var(--tastatur-unten)
-  );
   background: var(--farbe-sheet);
   color: var(--farbe-ink);
   font-family: var(--schrift-text);
@@ -49,25 +82,14 @@
     padding: 0 env(safe-area-inset-right) env(safe-area-inset-bottom)
       env(safe-area-inset-left);
     border-radius: var(--radius-sheet) var(--radius-sheet) 0 0;
-    box-shadow: var(--schatten-sheet);
-    /* Gleiten (entfällt bei reduzierter Bewegung) und Überblenden (bleibt). */
-    animation:
-      aufsteigen var(--dauer-sheet) var(--kurve-ease-out),
-      einblenden var(--dauer-fade) linear;
+    /* Reicht unter die Kante: Federt der Roller am Ende, steht da keine Lücke. */
+    box-shadow: var(--schatten-sheet-scroll);
   }
 
   .ebene[data-art="modal"] & {
+    padding-top: var(--abstand-2);
     border-radius: var(--radius-card);
     box-shadow: var(--schatten-float);
-    animation: einblenden var(--dauer-fade) linear;
-    max-height: calc(
-      100dvh -
-      env(safe-area-inset-top) -
-      env(safe-area-inset-bottom) -
-      var(--abstand-4) *
-      2 -
-      var(--tastatur-unten)
-    );
   }
 
   & :focus-visible {
@@ -76,16 +98,44 @@
   }
 }
 
-.kopf {
-  touch-action: none;
+/* Bleibt als Einziges stehen; der Inhalt läuft unter ihm aus. */
+.griff {
+  position: sticky;
+  top: 0;
+  z-index: var(--ebene-bar);
+  height: var(--abstand-5);
+  border-radius: var(--radius-sheet) var(--radius-sheet) 0 0;
+  background: linear-gradient(var(--farbe-sheet) 60%, transparent);
+  pointer-events: none;
 }
 
-.griff {
-  width: var(--groesse-grab-width);
-  height: var(--groesse-grab-height);
-  margin: var(--abstand-2) auto 0;
-  border-radius: var(--radius-pill);
-  background: var(--farbe-rule);
+/* Trefferfläche 44 pt hoch und breiter als der Griff, der darin oben steht. */
+.griffKnopf {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  width: var(--groesse-nav-bar);
+  height: var(--groesse-target);
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+  transform: translateX(-50%);
+  pointer-events: auto;
+
+  &::after {
+    content: "";
+    position: absolute;
+    top: var(--abstand-2);
+    left: 50%;
+    width: var(--groesse-grab-width);
+    height: var(--groesse-grab-height);
+    border-radius: var(--radius-pill);
+    background: var(--farbe-rule);
+    transform: translateX(-50%);
+  }
 }
 
 .zeile {
@@ -95,7 +145,7 @@
   align-items: center;
   justify-content: space-between;
   gap: var(--abstand-3);
-  padding: var(--abstand-2) var(--abstand-4);
+  padding: 0 var(--abstand-4) var(--abstand-2);
 }
 
 .titel {
@@ -141,9 +191,6 @@
 }
 
 .inhalt {
-  min-height: 0;
-  overflow: auto;
-  overscroll-behavior: contain;
   padding: 0 var(--abstand-4) var(--abstand-4);
 }
 
@@ -154,10 +201,19 @@
 .ebene:not([data-modal]) {
   z-index: var(--ebene-sheet);
   pointer-events: none;
+  /* Der Roller ist so groß wie das Blatt und schnitte dessen Schatten ab. */
+  filter: drop-shadow(var(--schatten-sheet));
+
+  & .roller {
+    top: auto;
+    height: var(--groesse-sheet-medium);
+    /* Am Roller, nicht an der Fläche: iOS rollt nur, was selbst Zeiger annimmt. */
+    pointer-events: auto;
+  }
 
   & .flaeche {
-    height: var(--groesse-sheet-medium);
-    pointer-events: auto;
+    box-sizing: border-box;
+    min-height: var(--groesse-sheet-medium);
   }
 
   & .zeile {
@@ -190,17 +246,5 @@
 
   & > * {
     pointer-events: auto;
-  }
-}
-
-@keyframes einblenden {
-  from {
-    opacity: 0;
-  }
-}
-
-@keyframes aufsteigen {
-  from {
-    transform: translateY(100%);
   }
 }

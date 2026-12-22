@@ -2,8 +2,6 @@
  * Stufen eines Blatts (docs/architektur/framework.md 8.2) als reiner Reducer.
  * Die Höhen selbst stehen als Tokens im CSS; wer die Stufen ansteuert, misst sie.
  */
-import type { GestenAusgang } from "./geste";
-
 export const STUFEN = ["klein", "mittel", "gross"] as const;
 export type Stufe = (typeof STUFEN)[number];
 
@@ -49,12 +47,6 @@ export function blattReducer(
     case "setzen":
       return { art: ereignis.stufe };
   }
-}
-
-/** Ob ein modales Blatt nach dem Ziehen am Kopf zugeht. */
-export function schliesstBlatt(ausgang: GestenAusgang, hoehe: number): boolean {
-  if (ausgang.art === "wischen") return ausgang.richtung === "runter";
-  return ausgang.art === "loslassen" && ausgang.dy > hoehe / 2;
 }
 
 /** Kurz antippen des Griffs: eine Stufe höher, von oben zurück nach unten. */

@@ -67,13 +67,15 @@ const SCHLIESSWEGE: Record<
   string,
   (page: Page, hinten: { x: number; y: number }) => Promise<void>
 > = {
-  async Wischen(page) {
-    // Die Überschrift im Kopf; Listen darunter haben eigene.
-    const titel = await mitte(
-      page.getByRole("dialog").getByRole("heading", { level: 2 }),
-    );
-    const hoehe = page.viewportSize()?.height ?? 0;
-    await ziehe(page, titel, { x: titel.x, y: hoehe - 1 });
+  // Der Roller unter dem Finger: ganz oben ist das Blatt hinausgeschoben.
+  async Hinausschieben(page) {
+    await page.evaluate(() => {
+      const roller = document.querySelector("[data-roller]") as HTMLElement;
+      roller.dispatchEvent(new Event("touchstart", { bubbles: true }));
+      // Unter einem Finger rastet nichts ein; gesetzte Rollstellungen schon.
+      roller.style.scrollSnapType = "none";
+      roller.scrollTop = 0;
+    });
   },
   // Dort, wo dahinter der Auslöser liegt.
   async Abdeckung(page, hinten) {
@@ -81,6 +83,14 @@ const SCHLIESSWEGE: Record<
   },
   async Knopf(page) {
     await schliessKnopf(page).tap();
+  },
+  // Das Modal hat keinen; dort bleibt es bei seinem Knopf.
+  async Griff(page) {
+    const griff = page.getByRole("dialog").getByRole("button", {
+      name: "Close",
+      exact: true,
+    });
+    await ((await griff.count()) ? griff : schliessKnopf(page)).tap();
   },
 };
 
@@ -208,11 +218,15 @@ test("Ebenen F2: nicht-modales Blatt sperrt nichts und geht nur über Knopf oder
   await page.touchscreen.tap(hinten.x, hinten.y);
   await steht(page);
   await expect(ebene).toHaveCount(1);
-  await ebene.getByRole("button").tap();
+  await ebene.getByRole("button", { name: "Done" }).tap();
   await zu();
 
   await offen();
-  await SCHLIESSWEGE.Wischen(page, hinten);
+  await ebene.getByRole("button", { name: "Close" }).tap();
+  await zu();
+
+  await offen();
+  await SCHLIESSWEGE.Hinausschieben(page, hinten);
   await zu();
 });
 

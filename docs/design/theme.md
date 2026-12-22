@@ -77,7 +77,7 @@ Kontrast (alle Werte aus `kontrast.mjs`): Text mindestens 4,5:1 auf den Flächen
 - Tiefe: Blätter und schwebende Kapseln tragen einen weichen Schatten (`0 -2 24 rgba(28,35,51,.10)` hell, `0 -2 24 rgba(0,0,0,.45)` dunkel). Bausteine haben nur einen Rand (1,5 pt Tinte), keinen Schatten. Nie Rand und Schatten zugleich.
 - Ziele mindestens 44 × 44 pt; die Tasten der Tastaturzeile 40 × 44 mit 4 pt Abstand.
 - Striche (`stroke`): Haarlinie 0,5, Baustein-Rand 1,5 (bei erhöhtem Kontrast 2), Draht 0 = 1,5, „zuletzt geöffnet“ 2,5, Draht 1 = 3, Symbole 1,75. Im Schaltplan, der auch verkleinert lesbar sein muss: Leitung 0 = 3, Leitung 1 = 4, Bus 6, Hof 10 (`wire-*`).
-- Schatten (`shadow`): `sheet` für Blätter, `float` (`0 8 28`, hell 16 %, dunkel 50 %) für schwebende Karten und die Fokus-Kapsel.
+- Schatten (`shadow`): `sheet` für Blätter, `sheet-scroll` für Blätter, die als Ganzes rollen (dazu 96 pt Blattfläche unter der Unterkante, damit beim Federn am Ende keine Lücke steht; ein Schatten verlängert die Rollfläche nicht), `float` (`0 8 28`, hell 16 %, dunkel 50 %) für schwebende Karten und die Fokus-Kapsel.
 - Maße (`size`): Navigationsleiste 44, Tab-Leiste 49 plus 34 Home-Indikator, Tastaturzeile 48 mit „Bauteil +“ 76 breit, Werkzeugleiste 52, Segment 32, Baustein 76, Weiter-Karte 64, Nand-Zeile 56, Blatt-Stufen 96 / 46 % der Höhe / bis 59 unter die Oberkante, Griff 36 × 5, Symbole 15 / 22 / 26 (Tab-Leiste).
 - Deckkraft (`opacity`): die Abdeckung (`scrim`) hinter Blättern und Fenstern hat 25 %, Leisten mit Unschärfe liegen auf Papier mit 88 %. Der Abschluss-Moment ist eine Karte auf `--sheet` über der Abdeckung, kein Papierschleier.
 
@@ -138,12 +138,12 @@ Grundsatz: Bewegung zeigt Ursache und Wirkung, startet aus einem sichtbaren Zust
 
 | Token | Wert | Verwendung |
 |---|---|---|
-| `--ease-out` | `cubic-bezier(0.16, 1, 0.3, 1)` | fast alles: Einblenden, Blätter, Stempeln |
-| `--ease-in-out` | `cubic-bezier(0.65, 0, 0.35, 1)` | Ausbreitung von Signalen, Tinte füllt sich |
+| `--ease-out` | `cubic-bezier(0.16, 1, 0.3, 1)` | fast alles: Einblenden, Blätter, die aufsteigen, Stempeln |
+| `--ease-in-out` | `cubic-bezier(0.65, 0, 0.35, 1)` | Ausbreitung von Signalen, Tinte füllt sich, Blatt, das der Finger losgelassen hat (mit `--ease-out` spränge es im ersten Bild den halben Weg) |
 | `tap` | 120 ms | Knopfdruck (Skalierung auf 0,97) |
 | `ui` | 220 ms | Segmentwechsel, Randnotiz, Menüs |
 | `fade` | 150 ms | Überblendung; läuft auch bei „Bewegung reduzieren“ (R6) |
-| `sheet` | 350 ms | Blattstufen und Blatt, das aufsteigt |
+| `sheet` | 350 ms | Blattstufen; Blatt, das aufsteigt, zurückfedert oder hinausgleitet |
 | `row-write` | 60 ms je Zeile | Wahrheitstabelle schreibt sich (Maske von links nach rechts) |
 | `row-stagger`, `row-stagger-long`, `row-stagger-threshold`, `row-stagger-max` | Hat der Test höchstens 8 Zeilen, 120 ms je Zeile; hat er mehr, 30 ms je Zeile. Der ganze Lauf dauert höchstens 1500 ms; bei mehr als 50 Zeilen schrumpft der Abstand auf 1500 ms ÷ Zeilenzahl | Testzeilen werden nacheinander geprüft und grün |
 | `signal-step` | 70 ms je Schaltplan-Stufe, höchstens 600 ms | Signal läuft durch die Drähte |

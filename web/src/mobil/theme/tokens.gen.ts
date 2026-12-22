@@ -47,7 +47,7 @@ export type Strich =
   | "wire-bus"
   | "wire-halo"
   | "symbol";
-export type Schatten = "sheet" | "float";
+export type Schatten = "sheet" | "sheet-scroll" | "float";
 export type Groesse =
   | "target"
   | "key-width"

@@ -1,0 +1,4410 @@
+{
+  "quelle": "72ef8b1",
+  "ohnePosten": [
+    "components/src/chips/register.tsx",
+    "components/src/clean_state.ts",
+    "components/src/clockface.tsx",
+    "components/src/compare.ts",
+    "components/src/dialog.tsx",
+    "components/src/file_utils.ts",
+    "components/src/i18n.tsx",
+    "components/src/messages.ts",
+    "components/src/pin_display.ts",
+    "components/src/stores/base/fs.ts",
+    "components/src/stores/base/indexDb.ts",
+    "components/src/stores/imm_memory.ts",
+    "components/src/timer.tsx",
+    "web/src/Page.context.tsx",
+    "web/src/languages/asm.ts",
+    "web/src/languages/base.ts",
+    "web/src/languages/cmp.ts",
+    "web/src/languages/hdl.ts",
+    "web/src/languages/jack.ts",
+    "web/src/languages/loader.js",
+    "web/src/languages/tst.ts",
+    "web/src/languages/vm.ts",
+    "web/src/pico/icon.tsx",
+    "web/src/shell/monacoSetup.ts",
+    "web/src/shell/statusline.tsx",
+    "web/src/shell/zip.ts",
+    "web/src/utils/bitmapUtils.ts"
+  ],
+  "posten": [
+    {
+      "id": "anzeigen-eba24b",
+      "bereich": "anzeigen",
+      "art": "Anzeige",
+      "text": "„ALU“",
+      "datei": "components/src/chips/alu.tsx",
+      "zeile": 21
+    },
+    {
+      "id": "anzeigen-1d5da0",
+      "bereich": "anzeigen",
+      "art": "Ereignis",
+      "text": "window.addEventListener(\"keydown\")",
+      "datei": "components/src/chips/keyboard.tsx",
+      "zeile": 127
+    },
+    {
+      "id": "anzeigen-a50cfd",
+      "bereich": "anzeigen",
+      "art": "Ereignis",
+      "text": "window.addEventListener(\"keyup\")",
+      "datei": "components/src/chips/keyboard.tsx",
+      "zeile": 128
+    },
+    {
+      "id": "anzeigen-84c9d9",
+      "bereich": "anzeigen",
+      "art": "Bedienelement",
+      "text": "<button> „Disable Enable Keyboard“ onClick={toggleEnabled}",
+      "datei": "components/src/chips/keyboard.tsx",
+      "zeile": 139
+    },
+    {
+      "id": "anzeigen-ecf661",
+      "bereich": "anzeigen",
+      "art": "Anzeige",
+      "text": "„Key:“",
+      "datei": "components/src/chips/keyboard.tsx",
+      "zeile": 148
+    },
+    {
+      "id": "anzeigen-2fe335",
+      "bereich": "anzeigen",
+      "art": "Bedienelement",
+      "text": "<RegisterComponent> name=\"Char code\"",
+      "datei": "components/src/chips/keyboard.tsx",
+      "zeile": 150
+    },
+    {
+      "id": "anzeigen-3d798c",
+      "bereich": "anzeigen",
+      "art": "Bedienelement",
+      "text": "<MemoryCell> value={format(v)} onChange={onChange} onFocus={onFocus}",
+      "datei": "components/src/chips/memory.tsx",
+      "zeile": 76
+    },
+    {
+      "id": "anzeigen-673b7f",
+      "bereich": "anzeigen",
+      "art": "Bedienelement",
+      "text": "<InlineEdit> value={value} onChange={(newValue: string) => onChange(index, newValue, … onFocus={() => onFocus(index)}",
+      "datei": "components/src/chips/memory.tsx",
+      "zeile": 160
+    },
+    {
+      "id": "anzeigen-6c960a",
+      "bereich": "anzeigen",
+      "art": "Meldung",
+      "text": "LOADING",
+      "datei": "components/src/chips/memory.tsx",
+      "zeile": 240
+    },
+    {
+      "id": "anzeigen-fb8513",
+      "bereich": "anzeigen",
+      "art": "Meldung",
+      "text": "{ message: 'Error loading memory: ${(e as Error).message}', severity: \"ERROR\", }",
+      "datei": "components/src/chips/memory.tsx",
+      "zeile": 261
+    },
+    {
+      "id": "anzeigen-b29dd6",
+      "bereich": "anzeigen",
+      "art": "Bedienelement",
+      "text": "<button> „📂“ onClick={doLoad} data-tooltip={loadTooltip?.value ?? \"Load file\"}",
+      "datei": "components/src/chips/memory.tsx",
+      "zeile": 311
+    },
+    {
+      "id": "anzeigen-c36db9",
+      "bereich": "anzeigen",
+      "art": "Bedienelement",
+      "text": "<button> „🆑“ onClick={clear} data-tooltip={\"Clear\"}",
+      "datei": "components/src/chips/memory.tsx",
+      "zeile": 321
+    },
+    {
+      "id": "anzeigen-840406",
+      "bereich": "anzeigen",
+      "art": "Bedienelement",
+      "text": "<input> placeholder=\"Addr\" value={jmp} onKeyDown={({ key }) => key === \"Enter\" && jumpTo()} onChange={({ target: { value } }) => setJmp(value)}",
+      "datei": "components/src/chips/memory.tsx",
+      "zeile": 330
+    },
+    {
+      "id": "anzeigen-34aaf7",
+      "bereich": "anzeigen",
+      "art": "Bedienelement",
+      "text": "<button> „⤵️“ onClick={jumpTo} data-tooltip={\"Scroll to address\"}",
+      "datei": "components/src/chips/memory.tsx",
+      "zeile": 337
+    },
+    {
+      "id": "anzeigen-e4b35b",
+      "bereich": "anzeigen",
+      "art": "Bedienelement",
+      "text": "<select> value={fmt} onChange={(e) => doSetFormat(e.target.value)}",
+      "datei": "components/src/chips/memory.tsx",
+      "zeile": 346
+    },
+    {
+      "id": "anzeigen-fb78da",
+      "bereich": "anzeigen",
+      "art": "Bedienelement",
+      "text": "<MemoryBlock> onChange={doUpdate} onFocus={(i) => setHighlighted(i)}",
+      "datei": "components/src/chips/memory.tsx",
+      "zeile": 356
+    },
+    {
+      "id": "anzeigen-2d4a3f",
+      "bereich": "anzeigen",
+      "art": "Anzeige",
+      "text": "„Screen“",
+      "datei": "components/src/chips/screen.tsx",
+      "zeile": 100
+    },
+    {
+      "id": "anzeigen-4b807a",
+      "bereich": "anzeigen",
+      "art": "Bedienelement",
+      "text": "<button> „x0“ onClick={() => onScaleCB(0)}",
+      "datei": "components/src/chips/screen.tsx",
+      "zeile": 103
+    },
+    {
+      "id": "anzeigen-b7c9c3",
+      "bereich": "anzeigen",
+      "art": "Bedienelement",
+      "text": "<button> „x1“ onClick={() => onScaleCB(1)}",
+      "datei": "components/src/chips/screen.tsx",
+      "zeile": 109
+    },
+    {
+      "id": "anzeigen-2efc33",
+      "bereich": "anzeigen",
+      "art": "Bedienelement",
+      "text": "<button> „x2“ onClick={() => onScaleCB(2)}",
+      "datei": "components/src/chips/screen.tsx",
+      "zeile": 115
+    },
+    {
+      "id": "anzeigen-bbe1d6",
+      "bereich": "anzeigen",
+      "art": "Bedienelement",
+      "text": "<canvas>",
+      "datei": "components/src/chips/screen.tsx",
+      "zeile": 139
+    },
+    {
+      "id": "chip-0c721e",
+      "bereich": "chip",
+      "art": "Bedienelement",
+      "text": "<MemoryComponent> name={chip.name}",
+      "datei": "components/src/chips/visualizations.tsx",
+      "zeile": 50
+    },
+    {
+      "id": "chip-28760e",
+      "bereich": "chip",
+      "art": "Bedienelement",
+      "text": "<ALUComponent>",
+      "datei": "components/src/chips/visualizations.tsx",
+      "zeile": 67
+    },
+    {
+      "id": "chip-666eeb",
+      "bereich": "chip",
+      "art": "Bedienelement",
+      "text": "<RegisterComponent> name={chip.name ?? 'Chip ${chip.id}'}",
+      "datei": "components/src/chips/visualizations.tsx",
+      "zeile": 84
+    },
+    {
+      "id": "chip-5d915d",
+      "bereich": "chip",
+      "art": "Bedienelement",
+      "text": "<RegisterComponent> name=\"PC\"",
+      "datei": "components/src/chips/visualizations.tsx",
+      "zeile": 91
+    },
+    {
+      "id": "chip-0de75c",
+      "bereich": "chip",
+      "art": "Bedienelement",
+      "text": "<KeyboardComponent>",
+      "datei": "components/src/chips/visualizations.tsx",
+      "zeile": 94
+    },
+    {
+      "id": "chip-fa3cb9",
+      "bereich": "chip",
+      "art": "Bedienelement",
+      "text": "<ScreenComponent>",
+      "datei": "components/src/chips/visualizations.tsx",
+      "zeile": 97
+    },
+    {
+      "id": "chip-5722f5",
+      "bereich": "chip",
+      "art": "Anzeige",
+      "text": "„RAM“",
+      "datei": "components/src/chips/visualizations.tsx",
+      "zeile": 103
+    },
+    {
+      "id": "chip-bbd40b",
+      "bereich": "chip",
+      "art": "Bedienelement",
+      "text": "<RegisterComponent> name={\"A\"}",
+      "datei": "components/src/chips/visualizations.tsx",
+      "zeile": 109
+    },
+    {
+      "id": "chip-bb0cc4",
+      "bereich": "chip",
+      "art": "Bedienelement",
+      "text": "<RegisterComponent> name={\"D\"}",
+      "datei": "components/src/chips/visualizations.tsx",
+      "zeile": 110
+    },
+    {
+      "id": "chip-f74dcc",
+      "bereich": "chip",
+      "art": "Bedienelement",
+      "text": "<RegisterComponent> name={\"PC\"}",
+      "datei": "components/src/chips/visualizations.tsx",
+      "zeile": 111
+    },
+    {
+      "id": "chip-707393",
+      "bereich": "chip",
+      "art": "Bedienelement",
+      "text": "<ALUComponent>",
+      "datei": "components/src/chips/visualizations.tsx",
+      "zeile": 112
+    },
+    {
+      "id": "chip-0b11a1",
+      "bereich": "chip",
+      "art": "Bedienelement",
+      "text": "<RegisterComponent> name={\"A\"}",
+      "datei": "components/src/chips/visualizations.tsx",
+      "zeile": 125
+    },
+    {
+      "id": "chip-7d7521",
+      "bereich": "chip",
+      "art": "Bedienelement",
+      "text": "<RegisterComponent> name={\"D\"}",
+      "datei": "components/src/chips/visualizations.tsx",
+      "zeile": 126
+    },
+    {
+      "id": "chip-e5cb0c",
+      "bereich": "chip",
+      "art": "Bedienelement",
+      "text": "<RegisterComponent> name={\"PC\"}",
+      "datei": "components/src/chips/visualizations.tsx",
+      "zeile": 127
+    },
+    {
+      "id": "chip-da4b04",
+      "bereich": "chip",
+      "art": "Bedienelement",
+      "text": "<ScreenComponent>",
+      "datei": "components/src/chips/visualizations.tsx",
+      "zeile": 129
+    },
+    {
+      "id": "test-9e3e4e",
+      "bereich": "test",
+      "art": "Bedienelement",
+      "text": "<details>",
+      "datei": "components/src/difftable.tsx",
+      "zeile": 23
+    },
+    {
+      "id": "test-3bdc66",
+      "bereich": "test",
+      "art": "Bedienelement",
+      "text": "<summary> „Failed to parse output“",
+      "datei": "components/src/difftable.tsx",
+      "zeile": 24
+    },
+    {
+      "id": "test-bdd788",
+      "bereich": "test",
+      "art": "Bedienelement",
+      "text": "<details>",
+      "datei": "components/src/difftable.tsx",
+      "zeile": 35
+    },
+    {
+      "id": "test-d01562",
+      "bereich": "test",
+      "art": "Bedienelement",
+      "text": "<summary> „Failed to parse compare“",
+      "datei": "components/src/difftable.tsx",
+      "zeile": 36
+    },
+    {
+      "id": "test-d195eb",
+      "bereich": "test",
+      "art": "Anzeige",
+      "text": "„failure“",
+      "datei": "components/src/difftable.tsx",
+      "zeile": 71
+    },
+    {
+      "id": "test-e3af80",
+      "bereich": "test",
+      "art": "Bedienelement",
+      "text": "<DiffCell>",
+      "datei": "components/src/difftable.tsx",
+      "zeile": 85
+    },
+    {
+      "id": "test-988eaa",
+      "bereich": "test",
+      "art": "Anzeige",
+      "text": "„Execute test script to compare output.“",
+      "datei": "components/src/difftable.tsx",
+      "zeile": 92
+    },
+    {
+      "id": "anzeigen-30b45d",
+      "bereich": "anzeigen",
+      "art": "Bedienelement",
+      "text": "<div> onClick={() => { setMode(Mode.EDIT); }}",
+      "datei": "components/src/inline_edit.tsx",
+      "zeile": 30
+    },
+    {
+      "id": "anzeigen-7c4c7d",
+      "bereich": "anzeigen",
+      "art": "Bedienelement",
+      "text": "<input> onFocus={props.onFocus} onBlur={({ target }) => doChange(target)} onKeyPress={({ key, target }) => { if (key === \"Enter\") { do… type=\"text\"",
+      "datei": "components/src/inline_edit.tsx",
+      "zeile": 58
+    },
+    {
+      "id": "chip-276bdf",
+      "bereich": "chip",
+      "art": "Bedienelement",
+      "text": "<PinoutBlock> header=\"Input pins\"",
+      "datei": "components/src/pinout.tsx",
+      "zeile": 68
+    },
+    {
+      "id": "chip-f6c507",
+      "bereich": "chip",
+      "art": "Bedienelement",
+      "text": "<PinoutBlock> header=\"Output pins\" disabled={props.sim.pending}",
+      "datei": "components/src/pinout.tsx",
+      "zeile": 75
+    },
+    {
+      "id": "chip-0431d8",
+      "bereich": "chip",
+      "art": "Bedienelement",
+      "text": "<PinoutBlock> header=\"Internal pins\" disabled={props.sim.pending}",
+      "datei": "components/src/pinout.tsx",
+      "zeile": 83
+    },
+    {
+      "id": "chip-189703",
+      "bereich": "chip",
+      "art": "Bedienelement",
+      "text": "<Pin> disabled={props.disabled}",
+      "datei": "components/src/pinout.tsx",
+      "zeile": 116
+    },
+    {
+      "id": "chip-9f2c16",
+      "bereich": "chip",
+      "art": "Anzeige",
+      "text": "„None“",
+      "datei": "components/src/pinout.tsx",
+      "zeile": 139
+    },
+    {
+      "id": "chip-c2c511",
+      "bereich": "chip",
+      "art": "Anzeige",
+      "text": "„Name“",
+      "datei": "components/src/pinout.tsx",
+      "zeile": 145
+    },
+    {
+      "id": "chip-d6befa",
+      "bereich": "chip",
+      "art": "Anzeige",
+      "text": "„Value“",
+      "datei": "components/src/pinout.tsx",
+      "zeile": 146
+    },
+    {
+      "id": "chip-d4d63f",
+      "bereich": "chip",
+      "art": "Bedienelement",
+      "text": "<Pin>",
+      "datei": "components/src/pinout.tsx",
+      "zeile": 154
+    },
+    {
+      "id": "chip-eae75e",
+      "bereich": "chip",
+      "art": "Bedienelement",
+      "text": "<button> disabled={disabled} onClick={() => toggle?.(pin.pin, i)} data-testid={'pin-${i}'}",
+      "datei": "components/src/pinout.tsx",
+      "zeile": 262
+    },
+    {
+      "id": "chip-c3515c",
+      "bereich": "chip",
+      "art": "Bedienelement",
+      "text": "<input> value={decimal} onChange={(e) => { handleDecimalChange(e.target.value); }} disabled={!enableEdit}",
+      "datei": "components/src/pinout.tsx",
+      "zeile": 273
+    },
+    {
+      "id": "chip-d61876",
+      "bereich": "chip",
+      "art": "Bedienelement",
+      "text": "<button> „dec bin“ onClick={() => toggleBin()}",
+      "datei": "components/src/pinout.tsx",
+      "zeile": 286
+    },
+    {
+      "id": "test-4323c4",
+      "bereich": "test",
+      "art": "Ereignis",
+      "text": "window.addEventListener(\"keydown\")",
+      "datei": "components/src/runbar.tsx",
+      "zeile": 59
+    },
+    {
+      "id": "test-303f19",
+      "bereich": "test",
+      "art": "Ereignis",
+      "text": "window.addEventListener(\"keyup\")",
+      "datei": "components/src/runbar.tsx",
+      "zeile": 60
+    },
+    {
+      "id": "test-263bfa",
+      "bereich": "test",
+      "art": "Bedienelement",
+      "text": "<button> „➡️“ disabled={props.disabled} onClick={() => runner.actions.frame()} data-tooltip={props.overrideTooltips?.step ?? 'Step'}",
+      "datei": "components/src/runbar.tsx",
+      "zeile": 72
+    },
+    {
+      "id": "test-c70c9c",
+      "bereich": "test",
+      "art": "Bedienelement",
+      "text": "<button> „⏸ ️⏩“ disabled={props.disabled} onClick={() => runner.state.running ? runner.actions.stop… data-tooltip={ runner.state.running ? (props.overrideTooltips?…",
+      "datei": "components/src/runbar.tsx",
+      "zeile": 82
+    },
+    {
+      "id": "test-9615e7",
+      "bereich": "test",
+      "art": "Bedienelement",
+      "text": "<button> „⏮“ onClick={() => { if (runner.state.running) { runner.actio… data-tooltip={props.overrideTooltips?.reset ?? 'Reset'}",
+      "datei": "components/src/runbar.tsx",
+      "zeile": 101
+    },
+    {
+      "id": "test-0e5a67",
+      "bereich": "test",
+      "art": "Bedienelement",
+      "text": "<span> data-testid=\"test-step-count\"",
+      "datei": "components/src/runbar.tsx",
+      "zeile": 123
+    },
+    {
+      "id": "test-aae9ef",
+      "bereich": "test",
+      "art": "Anzeige",
+      "text": "„Steps:“",
+      "datei": "components/src/runbar.tsx",
+      "zeile": 123
+    },
+    {
+      "id": "test-ad83b9",
+      "bereich": "test",
+      "art": "Bedienelement",
+      "text": "<span> data-testid=\"test-output-count\"",
+      "datei": "components/src/runbar.tsx",
+      "zeile": 126
+    },
+    {
+      "id": "test-1f71ca",
+      "bereich": "test",
+      "art": "Anzeige",
+      "text": "„Outputs:“",
+      "datei": "components/src/runbar.tsx",
+      "zeile": 126
+    },
+    {
+      "id": "test-d2f7bb",
+      "bereich": "test",
+      "art": "Anzeige",
+      "text": "„Slow“",
+      "datei": "components/src/runbar.tsx",
+      "zeile": 139
+    },
+    {
+      "id": "test-03ac6c",
+      "bereich": "test",
+      "art": "Bedienelement",
+      "text": "<input> type=\"range\" min={0} max={4} step={1} value={speedValue} disabled={runner.state.running} onChange={onChange} data-tooltip={\"Execution speed\"}",
+      "datei": "components/src/runbar.tsx",
+      "zeile": 140
+    },
+    {
+      "id": "test-c3375f",
+      "bereich": "test",
+      "art": "Anzeige",
+      "text": "„Fast“",
+      "datei": "components/src/runbar.tsx",
+      "zeile": 152
+    },
+    {
+      "id": "asm-52fbb8",
+      "bereich": "asm",
+      "art": "Meldung",
+      "text": "\"Loaded compare file\"",
+      "datei": "components/src/stores/asm.store.ts",
+      "zeile": 236
+    },
+    {
+      "id": "asm-f38989",
+      "bereich": "asm",
+      "art": "Meldung",
+      "text": "{ message: error.message, severity: \"ERROR\", }",
+      "datei": "components/src/stores/asm.store.ts",
+      "zeile": 241
+    },
+    {
+      "id": "asm-7017d2",
+      "bereich": "asm",
+      "art": "Meldung",
+      "text": "{ message: \"Comparison failed - different lengths\", severity: \"ERROR\", }",
+      "datei": "components/src/stores/asm.store.ts",
+      "zeile": 265
+    },
+    {
+      "id": "asm-84f41a",
+      "bereich": "asm",
+      "art": "Meldung",
+      "text": "{ message: 'Comparison failure: Line ${line}', severity: \"ERROR\", }",
+      "datei": "components/src/stores/asm.store.ts",
+      "zeile": 274
+    },
+    {
+      "id": "asm-705acb",
+      "bereich": "asm",
+      "art": "Meldung",
+      "text": "{ message: \"Comparison successful\", severity: \"SUCCESS\", }",
+      "datei": "components/src/stores/asm.store.ts",
+      "zeile": 288
+    },
+    {
+      "id": "asm-49a48d",
+      "bereich": "asm",
+      "art": "Aktion",
+      "text": "loadAsm()",
+      "datei": "components/src/stores/asm.store.ts",
+      "zeile": 306
+    },
+    {
+      "id": "asm-ffd99c",
+      "bereich": "asm",
+      "art": "Aktion",
+      "text": "setAsm()",
+      "datei": "components/src/stores/asm.store.ts",
+      "zeile": 315
+    },
+    {
+      "id": "asm-477e49",
+      "bereich": "asm",
+      "art": "Aktion",
+      "text": "saveAsm()",
+      "datei": "components/src/stores/asm.store.ts",
+      "zeile": 328
+    },
+    {
+      "id": "asm-2ac014",
+      "bereich": "asm",
+      "art": "Aktion",
+      "text": "compileAsm()",
+      "datei": "components/src/stores/asm.store.ts",
+      "zeile": 334
+    },
+    {
+      "id": "asm-82ffb9",
+      "bereich": "asm",
+      "art": "Aktion",
+      "text": "setAnimate()",
+      "datei": "components/src/stores/asm.store.ts",
+      "zeile": 365
+    },
+    {
+      "id": "asm-580766",
+      "bereich": "asm",
+      "art": "Aktion",
+      "text": "step()",
+      "datei": "components/src/stores/asm.store.ts",
+      "zeile": 369
+    },
+    {
+      "id": "asm-46b3e7",
+      "bereich": "asm",
+      "art": "Aktion",
+      "text": "compare()",
+      "datei": "components/src/stores/asm.store.ts",
+      "zeile": 395
+    },
+    {
+      "id": "asm-f7d474",
+      "bereich": "asm",
+      "art": "Aktion",
+      "text": "updateHighlight()",
+      "datei": "components/src/stores/asm.store.ts",
+      "zeile": 401
+    },
+    {
+      "id": "asm-76a94b",
+      "bereich": "asm",
+      "art": "Aktion",
+      "text": "resetHighlightInfo()",
+      "datei": "components/src/stores/asm.store.ts",
+      "zeile": 419
+    },
+    {
+      "id": "asm-db9143",
+      "bereich": "asm",
+      "art": "Aktion",
+      "text": "reset()",
+      "datei": "components/src/stores/asm.store.ts",
+      "zeile": 425
+    },
+    {
+      "id": "asm-d3f461",
+      "bereich": "asm",
+      "art": "Aktion",
+      "text": "clear()",
+      "datei": "components/src/stores/asm.store.ts",
+      "zeile": 434
+    },
+    {
+      "id": "asm-3eb83f",
+      "bereich": "asm",
+      "art": "Aktion",
+      "text": "overrideState()",
+      "datei": "components/src/stores/asm.store.ts",
+      "zeile": 441
+    },
+    {
+      "id": "asm-184e3f",
+      "bereich": "asm",
+      "art": "Meldung",
+      "text": "{ message: \"Translation done.\", severity: \"SUCCESS\", }",
+      "datei": "components/src/stores/asm.store.ts",
+      "zeile": 387
+    },
+    {
+      "id": "asm-5079a4",
+      "bereich": "asm",
+      "art": "Meldung",
+      "text": "\"Reset\"",
+      "datei": "components/src/stores/asm.store.ts",
+      "zeile": 428
+    },
+    {
+      "id": "dateien-51c94c",
+      "bereich": "dateien",
+      "art": "Meldung",
+      "text": "{ message: \"Permission denied. Please allow access to your file system.\", severity: \"ERROR\", }",
+      "datei": "components/src/stores/base.context.ts",
+      "zeile": 105
+    },
+    {
+      "id": "chip-2726e8",
+      "bereich": "chip",
+      "art": "Meldung",
+      "text": "passed ? { message: 'Simulation successful: The output file is identical to the compare file', severity: \"SUCCESS\", } : { message: 'Simulation error: The output file differs from the compare file', severity: \"ERROR\", }",
+      "datei": "components/src/stores/chip.store.ts",
+      "zeile": 230
+    },
+    {
+      "id": "chip-1e3bc3",
+      "bereich": "chip",
+      "art": "Aktion",
+      "text": "initialize()",
+      "datei": "components/src/stores/chip.store.ts",
+      "zeile": 290
+    },
+    {
+      "id": "chip-bdf7e6",
+      "bereich": "chip",
+      "art": "Aktion",
+      "text": "reset()",
+      "datei": "components/src/stores/chip.store.ts",
+      "zeile": 321
+    },
+    {
+      "id": "chip-3bb00b",
+      "bereich": "chip",
+      "art": "Aktion",
+      "text": "setProject()",
+      "datei": "components/src/stores/chip.store.ts",
+      "zeile": 329
+    },
+    {
+      "id": "chip-069c64",
+      "bereich": "chip",
+      "art": "Aktion",
+      "text": "loadChip()",
+      "datei": "components/src/stores/chip.store.ts",
+      "zeile": 348
+    },
+    {
+      "id": "chip-3a9d61",
+      "bereich": "chip",
+      "art": "Aktion",
+      "text": "compileChip()",
+      "datei": "components/src/stores/chip.store.ts",
+      "zeile": 379
+    },
+    {
+      "id": "chip-99ba9c",
+      "bereich": "chip",
+      "art": "Aktion",
+      "text": "replaceChip()",
+      "datei": "components/src/stores/chip.store.ts",
+      "zeile": 398
+    },
+    {
+      "id": "chip-cc4669",
+      "bereich": "chip",
+      "art": "Aktion",
+      "text": "initializeTests()",
+      "datei": "components/src/stores/chip.store.ts",
+      "zeile": 415
+    },
+    {
+      "id": "chip-a9e095",
+      "bereich": "chip",
+      "art": "Aktion",
+      "text": "loadTest()",
+      "datei": "components/src/stores/chip.store.ts",
+      "zeile": 420
+    },
+    {
+      "id": "chip-624f78",
+      "bereich": "chip",
+      "art": "Aktion",
+      "text": "compileTest()",
+      "datei": "components/src/stores/chip.store.ts",
+      "zeile": 439
+    },
+    {
+      "id": "chip-715c34",
+      "bereich": "chip",
+      "art": "Aktion",
+      "text": "updateFiles()",
+      "datei": "components/src/stores/chip.store.ts",
+      "zeile": 478
+    },
+    {
+      "id": "chip-b73b2b",
+      "bereich": "chip",
+      "art": "Aktion",
+      "text": "saveChip()",
+      "datei": "components/src/stores/chip.store.ts",
+      "zeile": 510
+    },
+    {
+      "id": "chip-b0c5a9",
+      "bereich": "chip",
+      "art": "Aktion",
+      "text": "toggle()",
+      "datei": "components/src/stores/chip.store.ts",
+      "zeile": 518
+    },
+    {
+      "id": "chip-62e33f",
+      "bereich": "chip",
+      "art": "Aktion",
+      "text": "eval()",
+      "datei": "components/src/stores/chip.store.ts",
+      "zeile": 531
+    },
+    {
+      "id": "chip-0be9a6",
+      "bereich": "chip",
+      "art": "Aktion",
+      "text": "clock()",
+      "datei": "components/src/stores/chip.store.ts",
+      "zeile": 536
+    },
+    {
+      "id": "chip-b6d5e3",
+      "bereich": "chip",
+      "art": "Aktion",
+      "text": "loadBuiltin()",
+      "datei": "components/src/stores/chip.store.ts",
+      "zeile": 544
+    },
+    {
+      "id": "chip-57c2e3",
+      "bereich": "chip",
+      "art": "Aktion",
+      "text": "toggleBuiltin()",
+      "datei": "components/src/stores/chip.store.ts",
+      "zeile": 557
+    },
+    {
+      "id": "chip-377dbc",
+      "bereich": "chip",
+      "art": "Aktion",
+      "text": "tick()",
+      "datei": "components/src/stores/chip.store.ts",
+      "zeile": 567
+    },
+    {
+      "id": "chip-393178",
+      "bereich": "chip",
+      "art": "Aktion",
+      "text": "stepTest()",
+      "datei": "components/src/stores/chip.store.ts",
+      "zeile": 571
+    },
+    {
+      "id": "chip-de6762",
+      "bereich": "chip",
+      "art": "Aktion",
+      "text": "getProjectFiles()",
+      "datei": "components/src/stores/chip.store.ts",
+      "zeile": 588
+    },
+    {
+      "id": "chip-e7d307",
+      "bereich": "chip",
+      "art": "Meldung",
+      "text": "{ message: Err(maybeChip).message, severity: \"ERROR\", }",
+      "datei": "components/src/stores/chip.store.ts",
+      "zeile": 384
+    },
+    {
+      "id": "chip-ab9cb3",
+      "bereich": "chip",
+      "art": "Meldung",
+      "text": "{ message: 'Could not find ${name}.tst. Please load test file separately.', severity: \"WARNING\", }",
+      "datei": "components/src/stores/chip.store.ts",
+      "zeile": 431
+    },
+    {
+      "id": "chip-d9885d",
+      "bereich": "chip",
+      "art": "Meldung",
+      "text": "{ message: 'Failed to parse test ${Err(tst).message}', severity: \"ERROR\", }",
+      "datei": "components/src/stores/chip.store.ts",
+      "zeile": 444
+    },
+    {
+      "id": "chip-1fde56",
+      "bereich": "chip",
+      "art": "Meldung",
+      "text": "{ message: Err(maybeTest).message, severity: \"ERROR\", }",
+      "datei": "components/src/stores/chip.store.ts",
+      "zeile": 465
+    },
+    {
+      "id": "chip-f5d9bc",
+      "bereich": "chip",
+      "art": "Meldung",
+      "text": "{ message: display(e), severity: \"ERROR\", }",
+      "datei": "components/src/stores/chip.store.ts",
+      "zeile": 499
+    },
+    {
+      "id": "chip-c99de1",
+      "bereich": "chip",
+      "art": "Meldung",
+      "text": "'HDL code: No syntax errors'",
+      "datei": "components/src/stores/chip.store.ts",
+      "zeile": 506
+    },
+    {
+      "id": "chip-d0ce6c",
+      "bereich": "chip",
+      "art": "Meldung",
+      "text": "{ message: 'Failed to load builtin ${builtinName}: ${display(Err(nextChip))}', severity: \"ERROR\", }",
+      "datei": "components/src/stores/chip.store.ts",
+      "zeile": 548
+    },
+    {
+      "id": "chip-5d16e8",
+      "bereich": "chip",
+      "art": "Meldung",
+      "text": "{ message: (e as Error).message, severity: \"ERROR\", }",
+      "datei": "components/src/stores/chip.store.ts",
+      "zeile": 580
+    },
+    {
+      "id": "compiler-02220d",
+      "bereich": "compiler",
+      "art": "Aktion",
+      "text": "loadProject()",
+      "datei": "components/src/stores/compiler.store.ts",
+      "zeile": 125
+    },
+    {
+      "id": "compiler-3a5ccd",
+      "bereich": "compiler",
+      "art": "Aktion",
+      "text": "loadFiles()",
+      "datei": "components/src/stores/compiler.store.ts",
+      "zeile": 140
+    },
+    {
+      "id": "compiler-c16b7d",
+      "bereich": "compiler",
+      "art": "Aktion",
+      "text": "writeFile()",
+      "datei": "components/src/stores/compiler.store.ts",
+      "zeile": 150
+    },
+    {
+      "id": "compiler-2fa3a0",
+      "bereich": "compiler",
+      "art": "Aktion",
+      "text": "reset()",
+      "datei": "components/src/stores/compiler.store.ts",
+      "zeile": 165
+    },
+    {
+      "id": "compiler-6dcdf4",
+      "bereich": "compiler",
+      "art": "Aktion",
+      "text": "compile()",
+      "datei": "components/src/stores/compiler.store.ts",
+      "zeile": 172
+    },
+    {
+      "id": "cpu-4ddea2",
+      "bereich": "cpu",
+      "art": "Meldung",
+      "text": "passed ? { message: 'Simulation successful: The output file is identical to the compare file', severity: \"SUCCESS\", } : { message: 'Simulation error: The output file differs from the compare file', severity: \"ERROR\", }",
+      "datei": "components/src/stores/cpu.store.ts",
+      "zeile": 134
+    },
+    {
+      "id": "cpu-45211b",
+      "bereich": "cpu",
+      "art": "Aktion",
+      "text": "tick()",
+      "datei": "components/src/stores/cpu.store.ts",
+      "zeile": 161
+    },
+    {
+      "id": "cpu-ebbc10",
+      "bereich": "cpu",
+      "art": "Aktion",
+      "text": "setAnimate()",
+      "datei": "components/src/stores/cpu.store.ts",
+      "zeile": 165
+    },
+    {
+      "id": "cpu-8a903b",
+      "bereich": "cpu",
+      "art": "Aktion",
+      "text": "setPath()",
+      "datei": "components/src/stores/cpu.store.ts",
+      "zeile": 169
+    },
+    {
+      "id": "cpu-d0f237",
+      "bereich": "cpu",
+      "art": "Aktion",
+      "text": "testStep()",
+      "datei": "components/src/stores/cpu.store.ts",
+      "zeile": 189
+    },
+    {
+      "id": "cpu-5e2b49",
+      "bereich": "cpu",
+      "art": "Aktion",
+      "text": "resetRAM()",
+      "datei": "components/src/stores/cpu.store.ts",
+      "zeile": 208
+    },
+    {
+      "id": "cpu-63f365",
+      "bereich": "cpu",
+      "art": "Aktion",
+      "text": "toggleUseTest()",
+      "datei": "components/src/stores/cpu.store.ts",
+      "zeile": 214
+    },
+    {
+      "id": "cpu-74c30b",
+      "bereich": "cpu",
+      "art": "Aktion",
+      "text": "reset()",
+      "datei": "components/src/stores/cpu.store.ts",
+      "zeile": 218
+    },
+    {
+      "id": "cpu-d73b73",
+      "bereich": "cpu",
+      "art": "Aktion",
+      "text": "clear()",
+      "datei": "components/src/stores/cpu.store.ts",
+      "zeile": 223
+    },
+    {
+      "id": "cpu-4735a5",
+      "bereich": "cpu",
+      "art": "Aktion",
+      "text": "clearTest()",
+      "datei": "components/src/stores/cpu.store.ts",
+      "zeile": 232
+    },
+    {
+      "id": "cpu-2b7d7a",
+      "bereich": "cpu",
+      "art": "Aktion",
+      "text": "replaceROM()",
+      "datei": "components/src/stores/cpu.store.ts",
+      "zeile": 239
+    },
+    {
+      "id": "cpu-31c191",
+      "bereich": "cpu",
+      "art": "Aktion",
+      "text": "compileTest()",
+      "datei": "components/src/stores/cpu.store.ts",
+      "zeile": 244
+    },
+    {
+      "id": "cpu-883293",
+      "bereich": "cpu",
+      "art": "Aktion",
+      "text": "loadTest()",
+      "datei": "components/src/stores/cpu.store.ts",
+      "zeile": 307
+    },
+    {
+      "id": "cpu-2adb7a",
+      "bereich": "cpu",
+      "art": "Meldung",
+      "text": "{ message: (e as Error).message, severity: \"ERROR\", }",
+      "datei": "components/src/stores/cpu.store.ts",
+      "zeile": 200
+    },
+    {
+      "id": "cpu-98d67f",
+      "bereich": "cpu",
+      "art": "Meldung",
+      "text": "\"Reset RAM\"",
+      "datei": "components/src/stores/cpu.store.ts",
+      "zeile": 211
+    },
+    {
+      "id": "cpu-5f440e",
+      "bereich": "cpu",
+      "art": "Meldung",
+      "text": "{ message: 'Failed to parse test - ${Err(tst).message}', severity: \"ERROR\", }",
+      "datei": "components/src/stores/cpu.store.ts",
+      "zeile": 250
+    },
+    {
+      "id": "cpu-9be4fb",
+      "bereich": "cpu",
+      "art": "Meldung",
+      "text": "{ message: Err(maybeTest).message, severity: \"ERROR\", }",
+      "datei": "components/src/stores/cpu.store.ts",
+      "zeile": 294
+    },
+    {
+      "id": "cpu-08e1c9",
+      "bereich": "cpu",
+      "art": "Meldung",
+      "text": "{ message: 'Failed to load test', severity: \"ERROR\", }",
+      "datei": "components/src/stores/cpu.store.ts",
+      "zeile": 311
+    },
+    {
+      "id": "vm-bb8677",
+      "bereich": "vm",
+      "art": "Meldung",
+      "text": "{ message: error?.message, severity: \"ERROR\", }",
+      "datei": "components/src/stores/vm.store.ts",
+      "zeile": 163
+    },
+    {
+      "id": "vm-10785b",
+      "bereich": "vm",
+      "art": "Meldung",
+      "text": "passed ? { message: 'Simulation successful: The output file is identical to the compare file', severity: \"SUCCESS\", } : { message: 'Simulation error: The output file differs from the compare file', severity: \"ERROR\", }",
+      "datei": "components/src/stores/vm.store.ts",
+      "zeile": 184
+    },
+    {
+      "id": "vm-1c8a2f",
+      "bereich": "vm",
+      "art": "Aktion",
+      "text": "load()",
+      "datei": "components/src/stores/vm.store.ts",
+      "zeile": 231
+    },
+    {
+      "id": "vm-30b1f9",
+      "bereich": "vm",
+      "art": "Aktion",
+      "text": "setVm()",
+      "datei": "components/src/stores/vm.store.ts",
+      "zeile": 272
+    },
+    {
+      "id": "vm-73817c",
+      "bereich": "vm",
+      "art": "Aktion",
+      "text": "loadVm()",
+      "datei": "components/src/stores/vm.store.ts",
+      "zeile": 293
+    },
+    {
+      "id": "vm-9fdcaf",
+      "bereich": "vm",
+      "art": "Aktion",
+      "text": "replaceVm()",
+      "datei": "components/src/stores/vm.store.ts",
+      "zeile": 335
+    },
+    {
+      "id": "vm-0149bd",
+      "bereich": "vm",
+      "art": "Aktion",
+      "text": "loadTest()",
+      "datei": "components/src/stores/vm.store.ts",
+      "zeile": 349
+    },
+    {
+      "id": "vm-4398bb",
+      "bereich": "vm",
+      "art": "Aktion",
+      "text": "setAnimate()",
+      "datei": "components/src/stores/vm.store.ts",
+      "zeile": 391
+    },
+    {
+      "id": "vm-e1890b",
+      "bereich": "vm",
+      "art": "Aktion",
+      "text": "testStep()",
+      "datei": "components/src/stores/vm.store.ts",
+      "zeile": 395
+    },
+    {
+      "id": "vm-59f8fb",
+      "bereich": "vm",
+      "art": "Aktion",
+      "text": "setPaused()",
+      "datei": "components/src/stores/vm.store.ts",
+      "zeile": 418
+    },
+    {
+      "id": "vm-e9f031",
+      "bereich": "vm",
+      "art": "Aktion",
+      "text": "step()",
+      "datei": "components/src/stores/vm.store.ts",
+      "zeile": 421
+    },
+    {
+      "id": "vm-b2a267",
+      "bereich": "vm",
+      "art": "Aktion",
+      "text": "reset()",
+      "datei": "components/src/stores/vm.store.ts",
+      "zeile": 447
+    },
+    {
+      "id": "vm-6dc0ef",
+      "bereich": "vm",
+      "art": "Aktion",
+      "text": "toggleUseTest()",
+      "datei": "components/src/stores/vm.store.ts",
+      "zeile": 455
+    },
+    {
+      "id": "vm-b5d9c0",
+      "bereich": "vm",
+      "art": "Aktion",
+      "text": "initialize()",
+      "datei": "components/src/stores/vm.store.ts",
+      "zeile": 459
+    },
+    {
+      "id": "vm-bd8c96",
+      "bereich": "vm",
+      "art": "Meldung",
+      "text": "{ message: 'Failed to parse test', severity: \"ERROR\", }",
+      "datei": "components/src/stores/vm.store.ts",
+      "zeile": 355
+    },
+    {
+      "id": "vm-5be392",
+      "bereich": "vm",
+      "art": "Meldung",
+      "text": "'Parsed tst'",
+      "datei": "components/src/stores/vm.store.ts",
+      "zeile": 362
+    },
+    {
+      "id": "vm-49ef45",
+      "bereich": "vm",
+      "art": "Meldung",
+      "text": "{ message: Err(maybeTest).message, severity: \"ERROR\", }",
+      "datei": "components/src/stores/vm.store.ts",
+      "zeile": 379
+    },
+    {
+      "id": "vm-782390",
+      "bereich": "vm",
+      "art": "Meldung",
+      "text": "{ message: 'Runtime error: ${error.message}', severity: \"ERROR\", }",
+      "datei": "components/src/stores/vm.store.ts",
+      "zeile": 410
+    },
+    {
+      "id": "vm-c8fe07",
+      "bereich": "vm",
+      "art": "Meldung",
+      "text": "{ message: 'Runtime error: ${error.message}', severity: \"ERROR\", }",
+      "datei": "components/src/stores/vm.store.ts",
+      "zeile": 439
+    },
+    {
+      "id": "anzeigen-7f5779",
+      "bereich": "anzeigen",
+      "art": "Bedienelement",
+      "text": "<TableRow> value={entry.value} onClick={() => onClick?.(entry.name, entry.value)}",
+      "datei": "components/src/table.tsx",
+      "zeile": 17
+    },
+    {
+      "id": "anzeigen-b16c77",
+      "bereich": "anzeigen",
+      "art": "Bedienelement",
+      "text": "<div> onClick={onClick}",
+      "datei": "components/src/table.tsx",
+      "zeile": 41
+    },
+    {
+      "id": "anzeigen-e74b30",
+      "bereich": "anzeigen",
+      "art": "Bedienelement",
+      "text": "<div> onScroll={(e) => dispatchScroll((e.target as HTMLDivElemen…",
+      "datei": "components/src/virtual_scroll.tsx",
+      "zeile": 199
+    },
+    {
+      "id": "inhalte-19b382",
+      "bereich": "inhalte",
+      "art": "Inhalt",
+      "text": "project_01/00_nand",
+      "datei": "projects/src/project_01/00_nand.ts",
+      "zeile": 1
+    },
+    {
+      "id": "inhalte-99c04c",
+      "bereich": "inhalte",
+      "art": "Inhalt",
+      "text": "project_01/01_not",
+      "datei": "projects/src/project_01/01_not.ts",
+      "zeile": 1
+    },
+    {
+      "id": "inhalte-2199f1",
+      "bereich": "inhalte",
+      "art": "Inhalt",
+      "text": "project_01/02_and",
+      "datei": "projects/src/project_01/02_and.ts",
+      "zeile": 1
+    },
+    {
+      "id": "inhalte-bdda7f",
+      "bereich": "inhalte",
+      "art": "Inhalt",
+      "text": "project_01/03_or",
+      "datei": "projects/src/project_01/03_or.ts",
+      "zeile": 1
+    },
+    {
+      "id": "inhalte-9a260a",
+      "bereich": "inhalte",
+      "art": "Inhalt",
+      "text": "project_01/04_xor",
+      "datei": "projects/src/project_01/04_xor.ts",
+      "zeile": 1
+    },
+    {
+      "id": "inhalte-c26f57",
+      "bereich": "inhalte",
+      "art": "Inhalt",
+      "text": "project_01/05_mux",
+      "datei": "projects/src/project_01/05_mux.ts",
+      "zeile": 1
+    },
+    {
+      "id": "inhalte-c95c3a",
+      "bereich": "inhalte",
+      "art": "Inhalt",
+      "text": "project_01/06_dmux",
+      "datei": "projects/src/project_01/06_dmux.ts",
+      "zeile": 1
+    },
+    {
+      "id": "inhalte-158229",
+      "bereich": "inhalte",
+      "art": "Inhalt",
+      "text": "project_01/07_not16",
+      "datei": "projects/src/project_01/07_not16.ts",
+      "zeile": 1
+    },
+    {
+      "id": "inhalte-731eb0",
+      "bereich": "inhalte",
+      "art": "Inhalt",
+      "text": "project_01/08_and16",
+      "datei": "projects/src/project_01/08_and16.ts",
+      "zeile": 1
+    },
+    {
+      "id": "inhalte-5e5877",
+      "bereich": "inhalte",
+      "art": "Inhalt",
+      "text": "project_01/09_or16",
+      "datei": "projects/src/project_01/09_or16.ts",
+      "zeile": 1
+    },
+    {
+      "id": "inhalte-14c88f",
+      "bereich": "inhalte",
+      "art": "Inhalt",
+      "text": "project_01/10_mux16",
+      "datei": "projects/src/project_01/10_mux16.ts",
+      "zeile": 1
+    },
+    {
+      "id": "inhalte-9bf124",
+      "bereich": "inhalte",
+      "art": "Inhalt",
+      "text": "project_01/11_mux4way16",
+      "datei": "projects/src/project_01/11_mux4way16.ts",
+      "zeile": 1
+    },
+    {
+      "id": "inhalte-a960f3",
+      "bereich": "inhalte",
+      "art": "Inhalt",
+      "text": "project_01/12_mux8way16",
+      "datei": "projects/src/project_01/12_mux8way16.ts",
+      "zeile": 1
+    },
+    {
+      "id": "inhalte-bf75f4",
+      "bereich": "inhalte",
+      "art": "Inhalt",
+      "text": "project_01/13_dmux4way",
+      "datei": "projects/src/project_01/13_dmux4way.ts",
+      "zeile": 1
+    },
+    {
+      "id": "inhalte-65baa3",
+      "bereich": "inhalte",
+      "art": "Inhalt",
+      "text": "project_01/14_dmux8way",
+      "datei": "projects/src/project_01/14_dmux8way.ts",
+      "zeile": 1
+    },
+    {
+      "id": "inhalte-c1e65e",
+      "bereich": "inhalte",
+      "art": "Inhalt",
+      "text": "project_01/15_or8way",
+      "datei": "projects/src/project_01/15_or8way.ts",
+      "zeile": 1
+    },
+    {
+      "id": "inhalte-a1b87e",
+      "bereich": "inhalte",
+      "art": "Inhalt",
+      "text": "project_02/01_half_adder",
+      "datei": "projects/src/project_02/01_half_adder.ts",
+      "zeile": 1
+    },
+    {
+      "id": "inhalte-4f9338",
+      "bereich": "inhalte",
+      "art": "Inhalt",
+      "text": "project_02/02_full_adder",
+      "datei": "projects/src/project_02/02_full_adder.ts",
+      "zeile": 1
+    },
+    {
+      "id": "inhalte-212e25",
+      "bereich": "inhalte",
+      "art": "Inhalt",
+      "text": "project_02/03_add16",
+      "datei": "projects/src/project_02/03_add16.ts",
+      "zeile": 1
+    },
+    {
+      "id": "inhalte-7e50ae",
+      "bereich": "inhalte",
+      "art": "Inhalt",
+      "text": "project_02/04_inc16",
+      "datei": "projects/src/project_02/04_inc16.ts",
+      "zeile": 1
+    },
+    {
+      "id": "inhalte-47b8fc",
+      "bereich": "inhalte",
+      "art": "Inhalt",
+      "text": "project_02/05_alu_no_stat",
+      "datei": "projects/src/project_02/05_alu_no_stat.ts",
+      "zeile": 1
+    },
+    {
+      "id": "inhalte-aac9af",
+      "bereich": "inhalte",
+      "art": "Inhalt",
+      "text": "project_02/06_alu",
+      "datei": "projects/src/project_02/06_alu.ts",
+      "zeile": 1
+    },
+    {
+      "id": "inhalte-c82dcb",
+      "bereich": "inhalte",
+      "art": "Inhalt",
+      "text": "project_02/06_alu_all",
+      "datei": "projects/src/project_02/06_alu_all.ts",
+      "zeile": 1
+    },
+    {
+      "id": "inhalte-ca74a0",
+      "bereich": "inhalte",
+      "art": "Inhalt",
+      "text": "project_03/00_dff",
+      "datei": "projects/src/project_03/00_dff.ts",
+      "zeile": 1
+    },
+    {
+      "id": "inhalte-a8dee0",
+      "bereich": "inhalte",
+      "art": "Inhalt",
+      "text": "project_03/01_bit",
+      "datei": "projects/src/project_03/01_bit.ts",
+      "zeile": 1
+    },
+    {
+      "id": "inhalte-1f64e6",
+      "bereich": "inhalte",
+      "art": "Inhalt",
+      "text": "project_03/02_register",
+      "datei": "projects/src/project_03/02_register.ts",
+      "zeile": 1
+    },
+    {
+      "id": "inhalte-1bea32",
+      "bereich": "inhalte",
+      "art": "Inhalt",
+      "text": "project_03/03_pc",
+      "datei": "projects/src/project_03/03_pc.ts",
+      "zeile": 1
+    },
+    {
+      "id": "inhalte-07ad5e",
+      "bereich": "inhalte",
+      "art": "Inhalt",
+      "text": "project_03/04_ram8",
+      "datei": "projects/src/project_03/04_ram8.ts",
+      "zeile": 1
+    },
+    {
+      "id": "inhalte-bf1107",
+      "bereich": "inhalte",
+      "art": "Inhalt",
+      "text": "project_03/05_ram64",
+      "datei": "projects/src/project_03/05_ram64.ts",
+      "zeile": 1
+    },
+    {
+      "id": "inhalte-d1cd71",
+      "bereich": "inhalte",
+      "art": "Inhalt",
+      "text": "project_03/06_ram512",
+      "datei": "projects/src/project_03/06_ram512.ts",
+      "zeile": 1
+    },
+    {
+      "id": "inhalte-c5cce1",
+      "bereich": "inhalte",
+      "art": "Inhalt",
+      "text": "project_03/07_ram4k",
+      "datei": "projects/src/project_03/07_ram4k.ts",
+      "zeile": 1
+    },
+    {
+      "id": "inhalte-5a5225",
+      "bereich": "inhalte",
+      "art": "Inhalt",
+      "text": "project_03/08_ram16k",
+      "datei": "projects/src/project_03/08_ram16k.ts",
+      "zeile": 1
+    },
+    {
+      "id": "inhalte-62b2a8",
+      "bereich": "inhalte",
+      "art": "Inhalt",
+      "text": "project_04/01_mult",
+      "datei": "projects/src/project_04/01_mult.ts",
+      "zeile": 1
+    },
+    {
+      "id": "inhalte-83ddc4",
+      "bereich": "inhalte",
+      "art": "Inhalt",
+      "text": "project_04/02_fill",
+      "datei": "projects/src/project_04/02_fill.ts",
+      "zeile": 1
+    },
+    {
+      "id": "inhalte-150cfe",
+      "bereich": "inhalte",
+      "art": "Inhalt",
+      "text": "project_05/01_memory",
+      "datei": "projects/src/project_05/01_memory.ts",
+      "zeile": 1
+    },
+    {
+      "id": "inhalte-28d578",
+      "bereich": "inhalte",
+      "art": "Inhalt",
+      "text": "project_05/02_cpu",
+      "datei": "projects/src/project_05/02_cpu.ts",
+      "zeile": 1
+    },
+    {
+      "id": "inhalte-b7eeb8",
+      "bereich": "inhalte",
+      "art": "Inhalt",
+      "text": "project_05/03_computer",
+      "datei": "projects/src/project_05/03_computer.ts",
+      "zeile": 1
+    },
+    {
+      "id": "inhalte-f7dc6e",
+      "bereich": "inhalte",
+      "art": "Inhalt",
+      "text": "project_05/04_screen",
+      "datei": "projects/src/project_05/04_screen.ts",
+      "zeile": 1
+    },
+    {
+      "id": "inhalte-1e8307",
+      "bereich": "inhalte",
+      "art": "Inhalt",
+      "text": "project_05/05_keyboard",
+      "datei": "projects/src/project_05/05_keyboard.ts",
+      "zeile": 1
+    },
+    {
+      "id": "inhalte-2cb2cd",
+      "bereich": "inhalte",
+      "art": "Inhalt",
+      "text": "project_05/06_d_register",
+      "datei": "projects/src/project_05/06_d_register.ts",
+      "zeile": 1
+    },
+    {
+      "id": "inhalte-2fd868",
+      "bereich": "inhalte",
+      "art": "Inhalt",
+      "text": "project_05/07_a_register",
+      "datei": "projects/src/project_05/07_a_register.ts",
+      "zeile": 1
+    },
+    {
+      "id": "inhalte-2cefcb",
+      "bereich": "inhalte",
+      "art": "Inhalt",
+      "text": "project_05/08_rom32k",
+      "datei": "projects/src/project_05/08_rom32k.ts",
+      "zeile": 1
+    },
+    {
+      "id": "inhalte-cb7bdd",
+      "bereich": "inhalte",
+      "art": "Inhalt",
+      "text": "project_07/11_simple_add",
+      "datei": "projects/src/project_07/11_simple_add.ts",
+      "zeile": 1
+    },
+    {
+      "id": "inhalte-802ced",
+      "bereich": "inhalte",
+      "art": "Inhalt",
+      "text": "project_07/12_stack_test",
+      "datei": "projects/src/project_07/12_stack_test.ts",
+      "zeile": 1
+    },
+    {
+      "id": "inhalte-117076",
+      "bereich": "inhalte",
+      "art": "Inhalt",
+      "text": "project_07/21_basic_test",
+      "datei": "projects/src/project_07/21_basic_test.ts",
+      "zeile": 1
+    },
+    {
+      "id": "inhalte-2efa7d",
+      "bereich": "inhalte",
+      "art": "Inhalt",
+      "text": "project_07/22_pointer_test",
+      "datei": "projects/src/project_07/22_pointer_test.ts",
+      "zeile": 1
+    },
+    {
+      "id": "inhalte-c58e71",
+      "bereich": "inhalte",
+      "art": "Inhalt",
+      "text": "project_07/23_static_test",
+      "datei": "projects/src/project_07/23_static_test.ts",
+      "zeile": 1
+    },
+    {
+      "id": "inhalte-a65524",
+      "bereich": "inhalte",
+      "art": "Inhalt",
+      "text": "project_08/11_basic_loop",
+      "datei": "projects/src/project_08/11_basic_loop.ts",
+      "zeile": 1
+    },
+    {
+      "id": "inhalte-4a4b8b",
+      "bereich": "inhalte",
+      "art": "Inhalt",
+      "text": "project_08/12_fibonacci_series",
+      "datei": "projects/src/project_08/12_fibonacci_series.ts",
+      "zeile": 1
+    },
+    {
+      "id": "inhalte-568039",
+      "bereich": "inhalte",
+      "art": "Inhalt",
+      "text": "project_08/20_simple_function",
+      "datei": "projects/src/project_08/20_simple_function.ts",
+      "zeile": 1
+    },
+    {
+      "id": "inhalte-54e90f",
+      "bereich": "inhalte",
+      "art": "Inhalt",
+      "text": "project_08/21_nested_call",
+      "datei": "projects/src/project_08/21_nested_call.ts",
+      "zeile": 1
+    },
+    {
+      "id": "inhalte-93275c",
+      "bereich": "inhalte",
+      "art": "Inhalt",
+      "text": "project_08/22_fibonacci_element",
+      "datei": "projects/src/project_08/22_fibonacci_element.ts",
+      "zeile": 1
+    },
+    {
+      "id": "inhalte-c1824b",
+      "bereich": "inhalte",
+      "art": "Inhalt",
+      "text": "project_08/23_statics_test",
+      "datei": "projects/src/project_08/23_statics_test.ts",
+      "zeile": 1
+    },
+    {
+      "id": "inhalte-afc23b",
+      "bereich": "inhalte",
+      "art": "Inhalt",
+      "text": "samples/Mult",
+      "datei": "projects/src/samples/Mult.cmp",
+      "zeile": 1
+    },
+    {
+      "id": "inhalte-31cab0",
+      "bereich": "inhalte",
+      "art": "Inhalt",
+      "text": "samples/Mult",
+      "datei": "projects/src/samples/Mult.tst",
+      "zeile": 1
+    },
+    {
+      "id": "inhalte-810f87",
+      "bereich": "inhalte",
+      "art": "Inhalt",
+      "text": "samples/asm",
+      "datei": "projects/src/samples/asm.ts",
+      "zeile": 1
+    },
+    {
+      "id": "inhalte-891f01",
+      "bereich": "inhalte",
+      "art": "Inhalt",
+      "text": "samples/hack",
+      "datei": "projects/src/samples/hack.ts",
+      "zeile": 1
+    },
+    {
+      "id": "inhalte-91acc3",
+      "bereich": "inhalte",
+      "art": "Inhalt",
+      "text": "samples/hack/Fill",
+      "datei": "projects/src/samples/hack/Fill.asm",
+      "zeile": 1
+    },
+    {
+      "id": "inhalte-262ff1",
+      "bereich": "inhalte",
+      "art": "Inhalt",
+      "text": "samples/hack/FillAlt1",
+      "datei": "projects/src/samples/hack/FillAlt1.asm",
+      "zeile": 1
+    },
+    {
+      "id": "inhalte-918e41",
+      "bereich": "inhalte",
+      "art": "Inhalt",
+      "text": "samples/hack/FillAlt2",
+      "datei": "projects/src/samples/hack/FillAlt2.asm",
+      "zeile": 1
+    },
+    {
+      "id": "inhalte-f4378c",
+      "bereich": "inhalte",
+      "art": "Inhalt",
+      "text": "samples/hack/Life",
+      "datei": "projects/src/samples/hack/Life.asm",
+      "zeile": 1
+    },
+    {
+      "id": "inhalte-3189e8",
+      "bereich": "inhalte",
+      "art": "Inhalt",
+      "text": "samples/hack/Life",
+      "datei": "projects/src/samples/hack/Life.hack",
+      "zeile": 1
+    },
+    {
+      "id": "inhalte-2138fd",
+      "bereich": "inhalte",
+      "art": "Inhalt",
+      "text": "samples/hack/Max",
+      "datei": "projects/src/samples/hack/Max.asm",
+      "zeile": 1
+    },
+    {
+      "id": "inhalte-462901",
+      "bereich": "inhalte",
+      "art": "Inhalt",
+      "text": "samples/hack/Max",
+      "datei": "projects/src/samples/hack/Max.tst",
+      "zeile": 1
+    },
+    {
+      "id": "inhalte-c7866a",
+      "bereich": "inhalte",
+      "art": "Inhalt",
+      "text": "samples/hack/Mult",
+      "datei": "projects/src/samples/hack/Mult.asm",
+      "zeile": 1
+    },
+    {
+      "id": "inhalte-1495ba",
+      "bereich": "inhalte",
+      "art": "Inhalt",
+      "text": "samples/hack/Pong",
+      "datei": "projects/src/samples/hack/Pong.asm",
+      "zeile": 1
+    },
+    {
+      "id": "inhalte-a8f055",
+      "bereich": "inhalte",
+      "art": "Inhalt",
+      "text": "samples/hack/zero",
+      "datei": "projects/src/samples/hack/zero",
+      "zeile": 1
+    },
+    {
+      "id": "inhalte-0c571b",
+      "bereich": "inhalte",
+      "art": "Inhalt",
+      "text": "samples/project_06/01_add",
+      "datei": "projects/src/samples/project_06/01_add.ts",
+      "zeile": 1
+    },
+    {
+      "id": "inhalte-dff3b9",
+      "bereich": "inhalte",
+      "art": "Inhalt",
+      "text": "samples/project_06/02_max",
+      "datei": "projects/src/samples/project_06/02_max.ts",
+      "zeile": 1
+    },
+    {
+      "id": "inhalte-1010d0",
+      "bereich": "inhalte",
+      "art": "Inhalt",
+      "text": "samples/project_06/03_rect",
+      "datei": "projects/src/samples/project_06/03_rect.ts",
+      "zeile": 1
+    },
+    {
+      "id": "inhalte-01a437",
+      "bereich": "inhalte",
+      "art": "Inhalt",
+      "text": "samples/project_06/04_pong",
+      "datei": "projects/src/samples/project_06/04_pong.ts",
+      "zeile": 1
+    },
+    {
+      "id": "inhalte-cb64f7",
+      "bereich": "inhalte",
+      "art": "Inhalt",
+      "text": "samples/project_06/04_pong_asm",
+      "datei": "projects/src/samples/project_06/04_pong_asm.ts",
+      "zeile": 1
+    },
+    {
+      "id": "inhalte-862c3c",
+      "bereich": "inhalte",
+      "art": "Inhalt",
+      "text": "samples/project_06/05_fill",
+      "datei": "projects/src/samples/project_06/05_fill.ts",
+      "zeile": 1
+    },
+    {
+      "id": "inhalte-d84283",
+      "bereich": "inhalte",
+      "art": "Inhalt",
+      "text": "samples/project_11/average",
+      "datei": "projects/src/samples/project_11/average.ts",
+      "zeile": 1
+    },
+    {
+      "id": "inhalte-abc63f",
+      "bereich": "inhalte",
+      "art": "Inhalt",
+      "text": "samples/project_11/complex_arrays",
+      "datei": "projects/src/samples/project_11/complex_arrays.ts",
+      "zeile": 1
+    },
+    {
+      "id": "inhalte-f49ad0",
+      "bereich": "inhalte",
+      "art": "Inhalt",
+      "text": "samples/project_11/convert_to_bin",
+      "datei": "projects/src/samples/project_11/convert_to_bin.ts",
+      "zeile": 1
+    },
+    {
+      "id": "inhalte-828962",
+      "bereich": "inhalte",
+      "art": "Inhalt",
+      "text": "samples/project_11/pong/ball",
+      "datei": "projects/src/samples/project_11/pong/ball.ts",
+      "zeile": 1
+    },
+    {
+      "id": "inhalte-57a419",
+      "bereich": "inhalte",
+      "art": "Inhalt",
+      "text": "samples/project_11/pong/bat",
+      "datei": "projects/src/samples/project_11/pong/bat.ts",
+      "zeile": 1
+    },
+    {
+      "id": "inhalte-0929df",
+      "bereich": "inhalte",
+      "art": "Inhalt",
+      "text": "samples/project_11/pong/main",
+      "datei": "projects/src/samples/project_11/pong/main.ts",
+      "zeile": 1
+    },
+    {
+      "id": "inhalte-dc87eb",
+      "bereich": "inhalte",
+      "art": "Inhalt",
+      "text": "samples/project_11/pong/pong_game",
+      "datei": "projects/src/samples/project_11/pong/pong_game.ts",
+      "zeile": 1
+    },
+    {
+      "id": "inhalte-d08de8",
+      "bereich": "inhalte",
+      "art": "Inhalt",
+      "text": "samples/project_11/seven",
+      "datei": "projects/src/samples/project_11/seven.ts",
+      "zeile": 1
+    },
+    {
+      "id": "inhalte-927aa7",
+      "bereich": "inhalte",
+      "art": "Inhalt",
+      "text": "samples/project_11/square/main",
+      "datei": "projects/src/samples/project_11/square/main.ts",
+      "zeile": 1
+    },
+    {
+      "id": "inhalte-0f6d29",
+      "bereich": "inhalte",
+      "art": "Inhalt",
+      "text": "samples/project_11/square/square",
+      "datei": "projects/src/samples/project_11/square/square.ts",
+      "zeile": 1
+    },
+    {
+      "id": "inhalte-8cd07a",
+      "bereich": "inhalte",
+      "art": "Inhalt",
+      "text": "samples/project_11/square/square_game",
+      "datei": "projects/src/samples/project_11/square/square_game.ts",
+      "zeile": 1
+    },
+    {
+      "id": "inhalte-0c3b2c",
+      "bereich": "inhalte",
+      "art": "Inhalt",
+      "text": "samples/tst",
+      "datei": "projects/src/samples/tst.ts",
+      "zeile": 1
+    },
+    {
+      "id": "inhalte-2d2849",
+      "bereich": "inhalte",
+      "art": "Inhalt",
+      "text": "samples/vm/fibonnaci",
+      "datei": "projects/src/samples/vm/fibonnaci.ts",
+      "zeile": 1
+    },
+    {
+      "id": "inhalte-200a2f",
+      "bereich": "inhalte",
+      "art": "Inhalt",
+      "text": "samples/vm/vm",
+      "datei": "projects/src/samples/vm/vm.ts",
+      "zeile": 1
+    },
+    {
+      "id": "einstellungen-3766f3",
+      "bereich": "einstellungen",
+      "art": "Gespeichert",
+      "text": "getItem /theme",
+      "datei": "web/src/App.context.ts",
+      "zeile": 15
+    },
+    {
+      "id": "einstellungen-a0b436",
+      "bereich": "einstellungen",
+      "art": "Gespeichert",
+      "text": "setItem /theme",
+      "datei": "web/src/App.context.ts",
+      "zeile": 20
+    },
+    {
+      "id": "rahmen-717778",
+      "bereich": "rahmen",
+      "art": "Anzeige",
+      "text": "„Caused by“",
+      "datei": "web/src/ErrorBoundary.tsx",
+      "zeile": 52
+    },
+    {
+      "id": "rahmen-c64c94",
+      "bereich": "rahmen",
+      "art": "Bedienelement",
+      "text": "<RenderError>",
+      "datei": "web/src/ErrorBoundary.tsx",
+      "zeile": 55
+    },
+    {
+      "id": "rahmen-50bc7a",
+      "bereich": "rahmen",
+      "art": "Anzeige",
+      "text": "„Unknown Error“",
+      "datei": "web/src/ErrorBoundary.tsx",
+      "zeile": 63
+    },
+    {
+      "id": "about-39b79c",
+      "bereich": "about",
+      "art": "Bedienelement",
+      "text": "<Markdown>",
+      "datei": "web/src/pages/about.tsx",
+      "zeile": 18
+    },
+    {
+      "id": "about-834995",
+      "bereich": "about",
+      "art": "Anzeige",
+      "text": "„Version“",
+      "datei": "web/src/pages/about.tsx",
+      "zeile": 21
+    },
+    {
+      "id": "asm-03f069",
+      "bereich": "asm",
+      "art": "Bedienelement",
+      "text": "Dateiauswahl { suffix: \".asm\" }",
+      "datei": "web/src/pages/asm.tsx",
+      "zeile": 64
+    },
+    {
+      "id": "asm-b076f2",
+      "bereich": "asm",
+      "art": "Meldung",
+      "text": "LOADING",
+      "datei": "web/src/pages/asm.tsx",
+      "zeile": 65
+    },
+    {
+      "id": "asm-9d9d3c",
+      "bereich": "asm",
+      "art": "Bedienelement",
+      "text": "Dateiauswahl { suffix: \"hack\" }",
+      "datei": "web/src/pages/asm.tsx",
+      "zeile": 82
+    },
+    {
+      "id": "asm-925b9d",
+      "bereich": "asm",
+      "art": "Bedienelement",
+      "text": "<Panel> „Source ⬇️“",
+      "datei": "web/src/pages/asm.tsx",
+      "zeile": 149
+    },
+    {
+      "id": "asm-740cc8",
+      "bereich": "asm",
+      "art": "Anzeige",
+      "text": "„Source“",
+      "datei": "web/src/pages/asm.tsx",
+      "zeile": 155
+    },
+    {
+      "id": "asm-058ce8",
+      "bereich": "asm",
+      "art": "Bedienelement",
+      "text": "<Runbar> disabled={state.error != undefined} overrideTooltips={{ step: \"Translate\", run: \"Translate all\" }} onSpeedChange={onSpeedChange}",
+      "datei": "web/src/pages/asm.tsx",
+      "zeile": 159
+    },
+    {
+      "id": "asm-b32dad",
+      "bereich": "asm",
+      "art": "Bedienelement",
+      "text": "<button> „📂“ onClick={loadAsm} data-tooltip={t'Load file'}",
+      "datei": "web/src/pages/asm.tsx",
+      "zeile": 163
+    },
+    {
+      "id": "asm-d98441",
+      "bereich": "asm",
+      "art": "Bedienelement",
+      "text": "<button> „⬇️“ data-tooltip={t'Download'} onClick={downloadAsm}",
+      "datei": "web/src/pages/asm.tsx",
+      "zeile": 180
+    },
+    {
+      "id": "asm-d4264a",
+      "bereich": "asm",
+      "art": "Bedienelement",
+      "text": "<Editor> value={state.asm} onChange={(source: string) => { actions.setAsm(source); }} onCursorPositionChange={(index) => { if (index == sourceCursorPos.curren…",
+      "datei": "web/src/pages/asm.tsx",
+      "zeile": 192
+    },
+    {
+      "id": "asm-94b254",
+      "bereich": "asm",
+      "art": "Bedienelement",
+      "text": "<Panel> „Binary Code ↩️ ⬇️“",
+      "datei": "web/src/pages/asm.tsx",
+      "zeile": 224
+    },
+    {
+      "id": "asm-bb74c7",
+      "bereich": "asm",
+      "art": "Anzeige",
+      "text": "„Binary Code“",
+      "datei": "web/src/pages/asm.tsx",
+      "zeile": 230
+    },
+    {
+      "id": "asm-08dfdb",
+      "bereich": "asm",
+      "art": "Bedienelement",
+      "text": "<Link> to={URLs[\"cpu\"].href}",
+      "datei": "web/src/pages/asm.tsx",
+      "zeile": 234
+    },
+    {
+      "id": "asm-8af77d",
+      "bereich": "asm",
+      "art": "Bedienelement",
+      "text": "<button> „↩️“ data-tooltip={t'Load in CPU Emulator'} onClick={loadToCpu}",
+      "datei": "web/src/pages/asm.tsx",
+      "zeile": 240
+    },
+    {
+      "id": "asm-dd563a",
+      "bereich": "asm",
+      "art": "Bedienelement",
+      "text": "<button> „⬇️“ data-tooltip={t'Download'} onClick={downloadHack}",
+      "datei": "web/src/pages/asm.tsx",
+      "zeile": 248
+    },
+    {
+      "id": "asm-a7f176",
+      "bereich": "asm",
+      "art": "Bedienelement",
+      "text": "<Editor> value={state.result} disabled={true} onChange={function (_source: string): void { return; }} onCursorPositionChange={(index) => { if (index == resultCursorPos.curren…",
+      "datei": "web/src/pages/asm.tsx",
+      "zeile": 261
+    },
+    {
+      "id": "asm-0d619a",
+      "bereich": "asm",
+      "art": "Bedienelement",
+      "text": "<Panel> „Symbol Table“",
+      "datei": "web/src/pages/asm.tsx",
+      "zeile": 282
+    },
+    {
+      "id": "asm-1833b0",
+      "bereich": "asm",
+      "art": "Anzeige",
+      "text": "„Symbol Table“",
+      "datei": "web/src/pages/asm.tsx",
+      "zeile": 288
+    },
+    {
+      "id": "asm-224910",
+      "bereich": "asm",
+      "art": "Bedienelement",
+      "text": "<input> type=\"checkbox\" role=\"switch\" checked={showSymbolTable} onChange={() => setShowSymbolTable(!showSymbolTable)}",
+      "datei": "web/src/pages/asm.tsx",
+      "zeile": 290
+    },
+    {
+      "id": "asm-dbf349",
+      "bereich": "asm",
+      "art": "Bedienelement",
+      "text": "<Table>",
+      "datei": "web/src/pages/asm.tsx",
+      "zeile": 300
+    },
+    {
+      "id": "asm-c4509a",
+      "bereich": "asm",
+      "art": "Bedienelement",
+      "text": "<Panel> „Compare Code : 📂 Compare“",
+      "datei": "web/src/pages/asm.tsx",
+      "zeile": 303
+    },
+    {
+      "id": "asm-3643b5",
+      "bereich": "asm",
+      "art": "Anzeige",
+      "text": "„Compare Code“",
+      "datei": "web/src/pages/asm.tsx",
+      "zeile": 308
+    },
+    {
+      "id": "asm-83902c",
+      "bereich": "asm",
+      "art": "Bedienelement",
+      "text": "<button> „📂“ onClick={loadCompare}",
+      "datei": "web/src/pages/asm.tsx",
+      "zeile": 312
+    },
+    {
+      "id": "asm-04f4cb",
+      "bereich": "asm",
+      "art": "Bedienelement",
+      "text": "<button> „Compare“ onClick={compare}",
+      "datei": "web/src/pages/asm.tsx",
+      "zeile": 316
+    },
+    {
+      "id": "asm-d33a7d",
+      "bereich": "asm",
+      "art": "Bedienelement",
+      "text": "<Editor> value={state.compare} onChange={function (_source: string): void { return; }} disabled={true} onCursorPositionChange={(index) => { if (index == resultCursorPos.curren…",
+      "datei": "web/src/pages/asm.tsx",
+      "zeile": 323
+    },
+    {
+      "id": "bitmap-88d055",
+      "bereich": "bitmap",
+      "art": "Gespeichert",
+      "text": "getItem bitmap_editor_state",
+      "datei": "web/src/pages/bitmap.tsx",
+      "zeile": 53
+    },
+    {
+      "id": "bitmap-8c172e",
+      "bereich": "bitmap",
+      "art": "Gespeichert",
+      "text": "getItem bitmap_editor_grid",
+      "datei": "web/src/pages/bitmap.tsx",
+      "zeile": 69
+    },
+    {
+      "id": "bitmap-e5f224",
+      "bereich": "bitmap",
+      "art": "Gespeichert",
+      "text": "setItem bitmap_editor_state",
+      "datei": "web/src/pages/bitmap.tsx",
+      "zeile": 132
+    },
+    {
+      "id": "bitmap-486859",
+      "bereich": "bitmap",
+      "art": "Gespeichert",
+      "text": "setItem bitmap_editor_grid",
+      "datei": "web/src/pages/bitmap.tsx",
+      "zeile": 146
+    },
+    {
+      "id": "bitmap-5ce3ae",
+      "bereich": "bitmap",
+      "art": "Bedienelement",
+      "text": "<div> onMouseUp={stopDraw} onMouseLeave={stopDraw}",
+      "datei": "web/src/pages/bitmap.tsx",
+      "zeile": 701
+    },
+    {
+      "id": "bitmap-c5934e",
+      "bereich": "bitmap",
+      "art": "Bedienelement",
+      "text": "<Panel> „Canvas Size: x Pixel size: Resize Reset“",
+      "datei": "web/src/pages/bitmap.tsx",
+      "zeile": 707
+    },
+    {
+      "id": "bitmap-2df8e2",
+      "bereich": "bitmap",
+      "art": "Bedienelement",
+      "text": "<label> „Canvas Size:“",
+      "datei": "web/src/pages/bitmap.tsx",
+      "zeile": 711
+    },
+    {
+      "id": "bitmap-2d720a",
+      "bereich": "bitmap",
+      "art": "Bedienelement",
+      "text": "<input> type=\"text\" placeholder={t'width'}",
+      "datei": "web/src/pages/bitmap.tsx",
+      "zeile": 714
+    },
+    {
+      "id": "bitmap-eca729",
+      "bereich": "bitmap",
+      "art": "Bedienelement",
+      "text": "<input> type=\"text\" placeholder={t'height'}",
+      "datei": "web/src/pages/bitmap.tsx",
+      "zeile": 723
+    },
+    {
+      "id": "bitmap-046c91",
+      "bereich": "bitmap",
+      "art": "Bedienelement",
+      "text": "<label> „Pixel size:“",
+      "datei": "web/src/pages/bitmap.tsx",
+      "zeile": 731
+    },
+    {
+      "id": "bitmap-d6167c",
+      "bereich": "bitmap",
+      "art": "Bedienelement",
+      "text": "<input> type=\"text\" placeholder={t'px'}",
+      "datei": "web/src/pages/bitmap.tsx",
+      "zeile": 734
+    },
+    {
+      "id": "bitmap-8d2a85",
+      "bereich": "bitmap",
+      "art": "Bedienelement",
+      "text": "<button> „Resize“ onClick={handleResize} title={t'Resize Canvas Preserving Upper-left Contents'}",
+      "datei": "web/src/pages/bitmap.tsx",
+      "zeile": 742
+    },
+    {
+      "id": "bitmap-e5b8a3",
+      "bereich": "bitmap",
+      "art": "Bedienelement",
+      "text": "<button> „Reset“ onClick={handleReset} title={t'Reset Canvas Size, Settings, and Clear Content…",
+      "datei": "web/src/pages/bitmap.tsx",
+      "zeile": 748
+    },
+    {
+      "id": "bitmap-1674d6",
+      "bereich": "bitmap",
+      "art": "Bedienelement",
+      "text": "<table> onMouseLeave={stopDraw}",
+      "datei": "web/src/pages/bitmap.tsx",
+      "zeile": 758
+    },
+    {
+      "id": "bitmap-30248d",
+      "bereich": "bitmap",
+      "art": "Bedienelement",
+      "text": "<td> onMouseDown={() => startDraw(i, j)} onMouseOver={() => moveDraw(i, j)}",
+      "datei": "web/src/pages/bitmap.tsx",
+      "zeile": 786
+    },
+    {
+      "id": "bitmap-ef0cf6",
+      "bereich": "bitmap",
+      "art": "Bedienelement",
+      "text": "<Panel> „Generated Jack Code Generated Hack Assembly“",
+      "datei": "web/src/pages/bitmap.tsx",
+      "zeile": 804
+    },
+    {
+      "id": "bitmap-f525dd",
+      "bereich": "bitmap",
+      "art": "Bedienelement",
+      "text": "<button> „Generated Jack Code“ onClick={() => setCodeMode(\"jack\")}",
+      "datei": "web/src/pages/bitmap.tsx",
+      "zeile": 808
+    },
+    {
+      "id": "bitmap-b87c5f",
+      "bereich": "bitmap",
+      "art": "Bedienelement",
+      "text": "<button> „Generated Hack Assembly“ onClick={() => setCodeMode(\"hack\")}",
+      "datei": "web/src/pages/bitmap.tsx",
+      "zeile": 814
+    },
+    {
+      "id": "bitmap-0f40a4",
+      "bereich": "bitmap",
+      "art": "Bedienelement",
+      "text": "<textarea> value={generatedCode}",
+      "datei": "web/src/pages/bitmap.tsx",
+      "zeile": 823
+    },
+    {
+      "id": "bitmap-772500",
+      "bereich": "bitmap",
+      "art": "Bedienelement",
+      "text": "<input> type=\"file\" accept=\".bmp, .png, image/bmp, image/png\" onChange={handleFileSelect}",
+      "datei": "web/src/pages/bitmap.tsx",
+      "zeile": 830
+    },
+    {
+      "id": "bitmap-d8ce4e",
+      "bereich": "bitmap",
+      "art": "Bedienelement",
+      "text": "<button> „Import Image“ onClick={() => fileInputRef.current?.click()} title={t'Import BMP (24-bit) or PNG (black and white) f…",
+      "datei": "web/src/pages/bitmap.tsx",
+      "zeile": 837
+    },
+    {
+      "id": "bitmap-40d8ff",
+      "bereich": "bitmap",
+      "art": "Bedienelement",
+      "text": "<button> „Shift left <“ onClick={shiftLeft}",
+      "datei": "web/src/pages/bitmap.tsx",
+      "zeile": 845
+    },
+    {
+      "id": "bitmap-fd6a62",
+      "bereich": "bitmap",
+      "art": "Bedienelement",
+      "text": "<button> „Shift right >“ onClick={shiftRight}",
+      "datei": "web/src/pages/bitmap.tsx",
+      "zeile": 848
+    },
+    {
+      "id": "bitmap-63706d",
+      "bereich": "bitmap",
+      "art": "Bedienelement",
+      "text": "<button> „Shift up ^“ onClick={shiftUp}",
+      "datei": "web/src/pages/bitmap.tsx",
+      "zeile": 851
+    },
+    {
+      "id": "bitmap-8bd418",
+      "bereich": "bitmap",
+      "art": "Bedienelement",
+      "text": "<button> „Shift down v“ onClick={shiftDown}",
+      "datei": "web/src/pages/bitmap.tsx",
+      "zeile": 854
+    },
+    {
+      "id": "bitmap-95e20f",
+      "bereich": "bitmap",
+      "art": "Bedienelement",
+      "text": "<button> „Clear Shifting“ onClick={clearShifting}",
+      "datei": "web/src/pages/bitmap.tsx",
+      "zeile": 857
+    },
+    {
+      "id": "bitmap-42035b",
+      "bereich": "bitmap",
+      "art": "Bedienelement",
+      "text": "<button> „Rotate right“ onClick={rotateBitmapRight} disabled={width !== height}",
+      "datei": "web/src/pages/bitmap.tsx",
+      "zeile": 865
+    },
+    {
+      "id": "bitmap-4e58bf",
+      "bereich": "bitmap",
+      "art": "Bedienelement",
+      "text": "<button> „Flip horizontally“ onClick={mirrorBitmap}",
+      "datei": "web/src/pages/bitmap.tsx",
+      "zeile": 868
+    },
+    {
+      "id": "bitmap-e99506",
+      "bereich": "bitmap",
+      "art": "Bedienelement",
+      "text": "<button> „Invert“ onClick={invertBitmap}",
+      "datei": "web/src/pages/bitmap.tsx",
+      "zeile": 871
+    },
+    {
+      "id": "bitmap-5f9e1b",
+      "bereich": "bitmap",
+      "art": "Bedienelement",
+      "text": "<input> „Inverted Mode“ type=\"checkbox\" checked={invertMode} onChange={(e) => setInvertMode(e.target.checked)}",
+      "datei": "web/src/pages/bitmap.tsx",
+      "zeile": 878
+    },
+    {
+      "id": "bitmap-1a6e86",
+      "bereich": "bitmap",
+      "art": "Bedienelement",
+      "text": "<input> „Pause Code Generation“ type=\"checkbox\" checked={pauseCode} onChange={(e) => setPauseCode(e.target.checked)}",
+      "datei": "web/src/pages/bitmap.tsx",
+      "zeile": 891
+    },
+    {
+      "id": "bitmap-600390",
+      "bereich": "bitmap",
+      "art": "Bedienelement",
+      "text": "<input> „Comments On“ type=\"checkbox\" checked={comments} onChange={(e) => setComments(e.target.checked)}",
+      "datei": "web/src/pages/bitmap.tsx",
+      "zeile": 899
+    },
+    {
+      "id": "bitmap-af07cf",
+      "bereich": "bitmap",
+      "art": "Bedienelement",
+      "text": "<input> „Obvious Word Edges“ type=\"checkbox\" checked={obviousStyling} onChange={(e) => setObviousStyling(e.target.checked)}",
+      "datei": "web/src/pages/bitmap.tsx",
+      "zeile": 907
+    },
+    {
+      "id": "bitmap-ff7117",
+      "bereich": "bitmap",
+      "art": "Bedienelement",
+      "text": "<input> „Fit to drawing“ type=\"radio\" name=\"marginType\" checked={marginType === \"fitToDrawing\"} onChange={() => setMarginType(\"fitToDrawing\")}",
+      "datei": "web/src/pages/bitmap.tsx",
+      "zeile": 921
+    },
+    {
+      "id": "bitmap-100371",
+      "bereich": "bitmap",
+      "art": "Bedienelement",
+      "text": "<input> „Rectangular“ type=\"radio\" name=\"marginType\" checked={marginType === \"rectangular\"} onChange={() => setMarginType(\"rectangular\")}",
+      "datei": "web/src/pages/bitmap.tsx",
+      "zeile": 930
+    },
+    {
+      "id": "bitmap-a16708",
+      "bereich": "bitmap",
+      "art": "Bedienelement",
+      "text": "<input> „Full Canvas“ type=\"radio\" name=\"marginType\" checked={marginType === \"fullCanvas\"} onChange={() => setMarginType(\"fullCanvas\")}",
+      "datei": "web/src/pages/bitmap.tsx",
+      "zeile": 939
+    },
+    {
+      "id": "bitmap-4a8626",
+      "bereich": "bitmap",
+      "art": "Bedienelement",
+      "text": "<label> „# horizontal shifts per animation frame:“",
+      "datei": "web/src/pages/bitmap.tsx",
+      "zeile": 951
+    },
+    {
+      "id": "bitmap-6d78e8",
+      "bereich": "bitmap",
+      "art": "Bedienelement",
+      "text": "<input> type=\"text\" onChange={handleMarginFramesChange}",
+      "datei": "web/src/pages/bitmap.tsx",
+      "zeile": 954
+    },
+    {
+      "id": "bitmap-0e8287",
+      "bereich": "bitmap",
+      "art": "Anzeige",
+      "text": "„Base address:“",
+      "datei": "web/src/pages/bitmap.tsx",
+      "zeile": 969
+    },
+    {
+      "id": "bitmap-a385d5",
+      "bereich": "bitmap",
+      "art": "Bedienelement",
+      "text": "<input> „Top Left“ type=\"radio\" name=\"baseRowFrom\" checked={baseTopLeft} onChange={() => setBaseTopLeft(true)}",
+      "datei": "web/src/pages/bitmap.tsx",
+      "zeile": 973
+    },
+    {
+      "id": "bitmap-4aa1db",
+      "bereich": "bitmap",
+      "art": "Bedienelement",
+      "text": "<input> „Bottom Left“ type=\"radio\" name=\"baseRowFrom\" checked={!baseTopLeft} onChange={() => setBaseTopLeft(false)}",
+      "datei": "web/src/pages/bitmap.tsx",
+      "zeile": 982
+    },
+    {
+      "id": "chip-55c170",
+      "bereich": "chip",
+      "art": "Bedienelement",
+      "text": "Dateiauswahl { suffix: \"hdl\" }",
+      "datei": "web/src/pages/chip.tsx",
+      "zeile": 204
+    },
+    {
+      "id": "chip-6b87f1",
+      "bereich": "chip",
+      "art": "Bedienelement",
+      "text": "<fieldset> role=\"group\" data-tooltip={t'Open an HDL file using this menu'}",
+      "datei": "web/src/pages/chip.tsx",
+      "zeile": 226
+    },
+    {
+      "id": "chip-fbcb6b",
+      "bereich": "chip",
+      "art": "Bedienelement",
+      "text": "<select> „Project“ value={state.controls.project} onChange={({ target: { value } }) => { actions.setProject(… data-testid=\"project-picker\"",
+      "datei": "web/src/pages/chip.tsx",
+      "zeile": 231
+    },
+    {
+      "id": "chip-999ebf",
+      "bereich": "chip",
+      "art": "Bedienelement",
+      "text": "<select> value={state.controls.chipName} onChange={({ target: { value } }) => { if (value != \"\") { … data-testid=\"chip-picker\"",
+      "datei": "web/src/pages/chip.tsx",
+      "zeile": 244
+    },
+    {
+      "id": "chip-2f9a85",
+      "bereich": "chip",
+      "art": "Bedienelement",
+      "text": "<Panel> „HDL Builtin 📂 ⬇️“",
+      "datei": "web/src/pages/chip.tsx",
+      "zeile": 268
+    },
+    {
+      "id": "chip-65fb4c",
+      "bereich": "chip",
+      "art": "Anzeige",
+      "text": "„HDL“",
+      "datei": "web/src/pages/chip.tsx",
+      "zeile": 273
+    },
+    {
+      "id": "chip-344669",
+      "bereich": "chip",
+      "art": "Bedienelement",
+      "text": "<input> „Builtin“ type=\"checkbox\" role=\"switch\" checked={state.controls.usingBuiltin} onChange={toggleUseBuiltin}",
+      "datei": "web/src/pages/chip.tsx",
+      "zeile": 281
+    },
+    {
+      "id": "chip-825432",
+      "bereich": "chip",
+      "art": "Bedienelement",
+      "text": "<button> „📂“ data-tooltip={t'Open an HDL file directly'} onClick={loadFile}",
+      "datei": "web/src/pages/chip.tsx",
+      "zeile": 292
+    },
+    {
+      "id": "chip-49c1de",
+      "bereich": "chip",
+      "art": "Bedienelement",
+      "text": "<button> „⬇️“ onClick={downloadProject} data-tooltip={t'Download .hdl files'}",
+      "datei": "web/src/pages/chip.tsx",
+      "zeile": 300
+    },
+    {
+      "id": "chip-e1de8e",
+      "bereich": "chip",
+      "art": "Bedienelement",
+      "text": "<Editor> value={hdl} onChange={async (source) => { setHdl(source); if (!state.c… disabled={state.controls.usingBuiltin || state.controls.ch…",
+      "datei": "web/src/pages/chip.tsx",
+      "zeile": 311
+    },
+    {
+      "id": "chip-c863fb",
+      "bereich": "chip",
+      "art": "Meldung",
+      "text": "t'Cannot test a chip that has syntax errors'",
+      "datei": "web/src/pages/chip.tsx",
+      "zeile": 333
+    },
+    {
+      "id": "chip-68e10f",
+      "bereich": "chip",
+      "art": "Bedienelement",
+      "text": "<button> „Eval“ onClick={evalIfCan} onKeyDown={evalIfCan} disabled={!state.sim.pending || !inputValid}",
+      "datei": "web/src/pages/chip.tsx",
+      "zeile": 346
+    },
+    {
+      "id": "chip-d0f57c",
+      "bereich": "chip",
+      "art": "Bedienelement",
+      "text": "<button> „Reset“ onClick={() => { if (state.sim.invalid) { showCannotTestE… disabled={!state.sim.clocked}",
+      "datei": "web/src/pages/chip.tsx",
+      "zeile": 353
+    },
+    {
+      "id": "chip-734d35",
+      "bereich": "chip",
+      "art": "Bedienelement",
+      "text": "<button> „Clock :“ onClick={() => { if (state.sim.invalid) { showCannotTestE… disabled={!state.sim.clocked}",
+      "datei": "web/src/pages/chip.tsx",
+      "zeile": 366
+    },
+    {
+      "id": "chip-953784",
+      "bereich": "chip",
+      "art": "Bedienelement",
+      "text": "<Clockface>",
+      "datei": "web/src/pages/chip.tsx",
+      "zeile": 378
+    },
+    {
+      "id": "chip-371124",
+      "bereich": "chip",
+      "art": "Bedienelement",
+      "text": "<Panel> „Chip“",
+      "datei": "web/src/pages/chip.tsx",
+      "zeile": 396
+    },
+    {
+      "id": "chip-ac5c9c",
+      "bereich": "chip",
+      "art": "Anzeige",
+      "text": "„Chip“",
+      "datei": "web/src/pages/chip.tsx",
+      "zeile": 401
+    },
+    {
+      "id": "chip-9656cc",
+      "bereich": "chip",
+      "art": "Anzeige",
+      "text": "„Syntax errors in the HDL code or test“",
+      "datei": "web/src/pages/chip.tsx",
+      "zeile": 408
+    },
+    {
+      "id": "chip-8f17d1",
+      "bereich": "chip",
+      "art": "Bedienelement",
+      "text": "<FullPinout>",
+      "datei": "web/src/pages/chip.tsx",
+      "zeile": 413
+    },
+    {
+      "id": "chip-902c3c",
+      "bereich": "chip",
+      "art": "Bedienelement",
+      "text": "<Accordian> „Visualization“ summary={<Trans>Visualization</Trans>}",
+      "datei": "web/src/pages/chip.tsx",
+      "zeile": 421
+    },
+    {
+      "id": "chip-d09e31",
+      "bereich": "chip",
+      "art": "Anzeige",
+      "text": "„Visualization“",
+      "datei": "web/src/pages/chip.tsx",
+      "zeile": 421
+    },
+    {
+      "id": "chip-db059c",
+      "bereich": "chip",
+      "art": "Bedienelement",
+      "text": "<TestPanel> disabled={state.sim.invalid} onSpeedChange={(speed) => { dispatch.current({ action: \"updateC…",
+      "datei": "web/src/pages/chip.tsx",
+      "zeile": 432
+    },
+    {
+      "id": "chip-b5a1e5",
+      "bereich": "chip",
+      "art": "Bedienelement",
+      "text": "<select> value={state.controls.testName} onChange={({ target: { value } }) => { actions.loadTest(va… data-testid=\"test-picker\"",
+      "datei": "web/src/pages/chip.tsx",
+      "zeile": 437
+    },
+    {
+      "id": "compiler-d220a9",
+      "bereich": "compiler",
+      "art": "Meldung",
+      "text": "current.valid ? \"\" : (current.error?.message ?? \"\")",
+      "datei": "web/src/pages/compiler.tsx",
+      "zeile": 40
+    },
+    {
+      "id": "compiler-1f7aa5",
+      "bereich": "compiler",
+      "art": "Meldung",
+      "text": "\"No .jack files in the selected folder\"",
+      "datei": "web/src/pages/compiler.tsx",
+      "zeile": 74
+    },
+    {
+      "id": "compiler-ee49d6",
+      "bereich": "compiler",
+      "art": "Meldung",
+      "text": "\"Compiled successfully\"",
+      "datei": "web/src/pages/compiler.tsx",
+      "zeile": 118
+    },
+    {
+      "id": "compiler-3c4429",
+      "bereich": "compiler",
+      "art": "Meldung",
+      "text": "\"No project folder loaded\"",
+      "datei": "web/src/pages/compiler.tsx",
+      "zeile": 145
+    },
+    {
+      "id": "compiler-433317",
+      "bereich": "compiler",
+      "art": "Bedienelement",
+      "text": "<NameDialog> title={t'Create New File'} onExit={onCreateFile}",
+      "datei": "web/src/pages/compiler.tsx",
+      "zeile": 160
+    },
+    {
+      "id": "compiler-5022e5",
+      "bereich": "compiler",
+      "art": "Bedienelement",
+      "text": "<input> type=\"file\" onChange={onLoad}",
+      "datei": "web/src/pages/compiler.tsx",
+      "zeile": 175
+    },
+    {
+      "id": "compiler-bb8af0",
+      "bereich": "compiler",
+      "art": "Bedienelement",
+      "text": "<Link> to={URLs[\"vm\"].href}",
+      "datei": "web/src/pages/compiler.tsx",
+      "zeile": 182
+    },
+    {
+      "id": "compiler-6caa67",
+      "bereich": "compiler",
+      "art": "Bedienelement",
+      "text": "<Panel> „Source 📂 + Compile Run“",
+      "datei": "web/src/pages/compiler.tsx",
+      "zeile": 188
+    },
+    {
+      "id": "compiler-0bab36",
+      "bereich": "compiler",
+      "art": "Anzeige",
+      "text": "„Source“",
+      "datei": "web/src/pages/compiler.tsx",
+      "zeile": 193
+    },
+    {
+      "id": "compiler-d5f6b7",
+      "bereich": "compiler",
+      "art": "Bedienelement",
+      "text": "<button> „📂“ data-tooltip={t'Open a folder containing Jack file(s)'} onClick={uploadFiles}",
+      "datei": "web/src/pages/compiler.tsx",
+      "zeile": 196
+    },
+    {
+      "id": "compiler-f7f8e1",
+      "bereich": "compiler",
+      "art": "Bedienelement",
+      "text": "<button> „+“ data-tooltip={t'Create a new file in the currently opened fold… onClick={createFile}",
+      "datei": "web/src/pages/compiler.tsx",
+      "zeile": 205
+    },
+    {
+      "id": "compiler-70cc7b",
+      "bereich": "compiler",
+      "art": "Bedienelement",
+      "text": "<button> „Compile“ data-tooltip={'Compile all the opened Jack files'} onClick={compileFiles} disabled={!state.isValid}",
+      "datei": "web/src/pages/compiler.tsx",
+      "zeile": 214
+    },
+    {
+      "id": "compiler-1fd0df",
+      "bereich": "compiler",
+      "art": "Bedienelement",
+      "text": "<button> „Run“ disabled={!state.isCompiled} data-tooltip={t'Load the compiled code into the VM emulator'} onClick={runInVm}",
+      "datei": "web/src/pages/compiler.tsx",
+      "zeile": 224
+    },
+    {
+      "id": "compiler-565daa",
+      "bereich": "compiler",
+      "art": "Bedienelement",
+      "text": "<TabList>",
+      "datei": "web/src/pages/compiler.tsx",
+      "zeile": 237
+    },
+    {
+      "id": "compiler-dcf1d6",
+      "bereich": "compiler",
+      "art": "Bedienelement",
+      "text": "<Tab> title={'${file}.jack'} onSelect={() => onSelect(file)}",
+      "datei": "web/src/pages/compiler.tsx",
+      "zeile": 239
+    },
+    {
+      "id": "compiler-83a161",
+      "bereich": "compiler",
+      "art": "Bedienelement",
+      "text": "<Editor> value={state.files[file]} onChange={(source: string) => { actions.writeFile(file, so… disabled={!editable}",
+      "datei": "web/src/pages/compiler.tsx",
+      "zeile": 249
+    },
+    {
+      "id": "compiler-f5a445",
+      "bereich": "compiler",
+      "art": "Bedienelement",
+      "text": "<dialog>",
+      "datei": "web/src/pages/compiler.tsx",
+      "zeile": 289
+    },
+    {
+      "id": "compiler-bd91ad",
+      "bereich": "compiler",
+      "art": "Bedienelement",
+      "text": "<a> href=\"#root\" onClick={(e) => { e.preventDefault(); onExit(); dialog.cl…",
+      "datei": "web/src/pages/compiler.tsx",
+      "zeile": 293
+    },
+    {
+      "id": "compiler-6948b7",
+      "bereich": "compiler",
+      "art": "Bedienelement",
+      "text": "<input> value={value} onChange={(e) => setValue(e.target.value)}",
+      "datei": "web/src/pages/compiler.tsx",
+      "zeile": 305
+    },
+    {
+      "id": "compiler-1d937d",
+      "bereich": "compiler",
+      "art": "Anzeige",
+      "text": "„.jack“",
+      "datei": "web/src/pages/compiler.tsx",
+      "zeile": 309
+    },
+    {
+      "id": "compiler-b5e0ef",
+      "bereich": "compiler",
+      "art": "Bedienelement",
+      "text": "<button> disabled={!isValid(value ?? \"\")} onClick={() => { dialog.close(); setValue(\"\"); onExit(val…",
+      "datei": "web/src/pages/compiler.tsx",
+      "zeile": 311
+    },
+    {
+      "id": "cpu-2304fe",
+      "bereich": "cpu",
+      "art": "Bedienelement",
+      "text": "Dateiauswahl { suffix: [\".asm\", \".hack\"], }",
+      "datei": "web/src/pages/cpu.tsx",
+      "zeile": 115
+    },
+    {
+      "id": "cpu-df6e8e",
+      "bereich": "cpu",
+      "art": "Bedienelement",
+      "text": "<MemoryComponent> name=\"ROM\" onSetFormat={(format: Format) => { dispatch.current({ action:… onClear={() => actions.clear()} loadTooltip={{ value: \"Load an .asm or .hack file\", placement…",
+      "datei": "web/src/pages/cpu.tsx",
+      "zeile": 140
+    },
+    {
+      "id": "cpu-a0de49",
+      "bereich": "cpu",
+      "art": "Bedienelement",
+      "text": "<MemoryComponent> name=\"RAM\" excludedFormats={[\"asm\"]} onChange={onMemoryChange} onSetFormat={(format: Format) => { dispatch.current({ action:…",
+      "datei": "web/src/pages/cpu.tsx",
+      "zeile": 158
+    },
+    {
+      "id": "cpu-7939f5",
+      "bereich": "cpu",
+      "art": "Bedienelement",
+      "text": "<Runbar> overrideTooltips={{ step: t'Step Code', run: t'Run Code' }} onSpeedChange={(speed) => { dispatch.current({ action: \"updateC…",
+      "datei": "web/src/pages/cpu.tsx",
+      "zeile": 177
+    },
+    {
+      "id": "cpu-1fdbe4",
+      "bereich": "cpu",
+      "art": "Bedienelement",
+      "text": "<Screen> onScale={onScale}",
+      "datei": "web/src/pages/cpu.tsx",
+      "zeile": 193
+    },
+    {
+      "id": "cpu-f827d7",
+      "bereich": "cpu",
+      "art": "Bedienelement",
+      "text": "<Keyboard>",
+      "datei": "web/src/pages/cpu.tsx",
+      "zeile": 200
+    },
+    {
+      "id": "cpu-24c50e",
+      "bereich": "cpu",
+      "art": "Bedienelement",
+      "text": "<Accordian> „Registers“ summary={<Trans>Registers</Trans>}",
+      "datei": "web/src/pages/cpu.tsx",
+      "zeile": 201
+    },
+    {
+      "id": "cpu-afcd8c",
+      "bereich": "cpu",
+      "art": "Anzeige",
+      "text": "„Registers“",
+      "datei": "web/src/pages/cpu.tsx",
+      "zeile": 201
+    },
+    {
+      "id": "cpu-6a9987",
+      "bereich": "cpu",
+      "art": "Anzeige",
+      "text": "„PC“",
+      "datei": "web/src/pages/cpu.tsx",
+      "zeile": 205
+    },
+    {
+      "id": "cpu-c16dd8",
+      "bereich": "cpu",
+      "art": "Bedienelement",
+      "text": "<dd> data-testid=\"register-PC\"",
+      "datei": "web/src/pages/cpu.tsx",
+      "zeile": 206
+    },
+    {
+      "id": "cpu-f93ce9",
+      "bereich": "cpu",
+      "art": "Bedienelement",
+      "text": "<dd> data-testid=\"register-A\"",
+      "datei": "web/src/pages/cpu.tsx",
+      "zeile": 208
+    },
+    {
+      "id": "cpu-65610b",
+      "bereich": "cpu",
+      "art": "Bedienelement",
+      "text": "<dd> data-testid=\"register-D\"",
+      "datei": "web/src/pages/cpu.tsx",
+      "zeile": 210
+    },
+    {
+      "id": "cpu-4cbbfb",
+      "bereich": "cpu",
+      "art": "Bedienelement",
+      "text": "<TestPanel> disabled={!state.test.valid} overrideTooltips={{ step: t'Step Test', run: t'Run Test' }} onSpeedChange={(speed) => { dispatch.current({ action: \"updateC…",
+      "datei": "web/src/pages/cpu.tsx",
+      "zeile": 217
+    },
+    {
+      "id": "cpu-43d653",
+      "bereich": "cpu",
+      "art": "Bedienelement",
+      "text": "<select> value={state.test.name} onChange={({ target: { value } }) => { actions.loadTest(va… data-testid=\"test-picker\"",
+      "datei": "web/src/pages/cpu.tsx",
+      "zeile": 237
+    },
+    {
+      "id": "rahmen-4904ae",
+      "bereich": "rahmen",
+      "art": "Gespeichert",
+      "text": "getItem LAST_ROUTE_KEY",
+      "datei": "web/src/pages/redirect.tsx",
+      "zeile": 11
+    },
+    {
+      "id": "rahmen-6d3868",
+      "bereich": "rahmen",
+      "art": "Bedienelement",
+      "text": "<Navigate> to={route}",
+      "datei": "web/src/pages/redirect.tsx",
+      "zeile": 15
+    },
+    {
+      "id": "util-16f34d",
+      "bereich": "util",
+      "art": "Bedienelement",
+      "text": "<input> type=\"text\" value={ selected ? rawValue : props.value !== undefined… onChange={onChange} onFocus={() => { setSelected(true); setRawValue(props.val… onBlur={() => setSelected(false)}",
+      "datei": "web/src/pages/util.tsx",
+      "zeile": 71
+    },
+    {
+      "id": "util-19154a",
+      "bereich": "util",
+      "art": "Anzeige",
+      "text": "„Convert Hack Number Types“",
+      "datei": "web/src/pages/util.tsx",
+      "zeile": 99
+    },
+    {
+      "id": "util-f4ddee",
+      "bereich": "util",
+      "art": "Bedienelement",
+      "text": "<label> „Binary“",
+      "datei": "web/src/pages/util.tsx",
+      "zeile": 105
+    },
+    {
+      "id": "util-1c60c2",
+      "bereich": "util",
+      "art": "Bedienelement",
+      "text": "<FormattedInput> value={value}",
+      "datei": "web/src/pages/util.tsx",
+      "zeile": 110
+    },
+    {
+      "id": "util-14e013",
+      "bereich": "util",
+      "art": "Bedienelement",
+      "text": "<label> „Decimal“",
+      "datei": "web/src/pages/util.tsx",
+      "zeile": 121
+    },
+    {
+      "id": "util-69b1aa",
+      "bereich": "util",
+      "art": "Bedienelement",
+      "text": "<FormattedInput> value={value}",
+      "datei": "web/src/pages/util.tsx",
+      "zeile": 126
+    },
+    {
+      "id": "util-ef20a9",
+      "bereich": "util",
+      "art": "Bedienelement",
+      "text": "<label> „Unsigned“",
+      "datei": "web/src/pages/util.tsx",
+      "zeile": 137
+    },
+    {
+      "id": "util-ea171b",
+      "bereich": "util",
+      "art": "Bedienelement",
+      "text": "<FormattedInput> value={value}",
+      "datei": "web/src/pages/util.tsx",
+      "zeile": 142
+    },
+    {
+      "id": "util-a9f6ae",
+      "bereich": "util",
+      "art": "Bedienelement",
+      "text": "<label> „Hex“",
+      "datei": "web/src/pages/util.tsx",
+      "zeile": 153
+    },
+    {
+      "id": "util-a26356",
+      "bereich": "util",
+      "art": "Bedienelement",
+      "text": "<FormattedInput> value={value}",
+      "datei": "web/src/pages/util.tsx",
+      "zeile": 158
+    },
+    {
+      "id": "util-f2b565",
+      "bereich": "util",
+      "art": "Bedienelement",
+      "text": "<label> „HACK ASM“",
+      "datei": "web/src/pages/util.tsx",
+      "zeile": 169
+    },
+    {
+      "id": "util-e5f728",
+      "bereich": "util",
+      "art": "Bedienelement",
+      "text": "<FormattedInput> value={value}",
+      "datei": "web/src/pages/util.tsx",
+      "zeile": 172
+    },
+    {
+      "id": "vm-562534",
+      "bereich": "vm",
+      "art": "Meldung",
+      "text": "state.controls.exitCode == 0 ? \"Program halted\" : 'Program exited with error code ${state.controls.exitCode}${ isSysError(state.controls.exitCode) ? ': ${ERROR_MESSAGES[state.controls.exitCode]}' : \"\" }'",
+      "datei": "web/src/pages/vm.tsx",
+      "zeile": 73
+    },
+    {
+      "id": "vm-7b0dac",
+      "bereich": "vm",
+      "art": "Meldung",
+      "text": "\"Reset\"",
+      "datei": "web/src/pages/vm.tsx",
+      "zeile": 99
+    },
+    {
+      "id": "vm-9facfd",
+      "bereich": "vm",
+      "art": "Meldung",
+      "text": "\"Reset\"",
+      "datei": "web/src/pages/vm.tsx",
+      "zeile": 119
+    },
+    {
+      "id": "vm-06fe82",
+      "bereich": "vm",
+      "art": "Bedienelement",
+      "text": "Dateiauswahl { suffix: \"vm\", allowFolders: true, }",
+      "datei": "web/src/pages/vm.tsx",
+      "zeile": 138
+    },
+    {
+      "id": "vm-3f7993",
+      "bereich": "vm",
+      "art": "Bedienelement",
+      "text": "<Panel> „VM Code“",
+      "datei": "web/src/pages/vm.tsx",
+      "zeile": 222
+    },
+    {
+      "id": "vm-d58c75",
+      "bereich": "vm",
+      "art": "Anzeige",
+      "text": "„VM Code“",
+      "datei": "web/src/pages/vm.tsx",
+      "zeile": 228
+    },
+    {
+      "id": "vm-f75aa3",
+      "bereich": "vm",
+      "art": "Bedienelement",
+      "text": "<Runbar> disabled={!state.controls.valid} onSpeedChange={(speed) => onSpeedChange(speed, false)}",
+      "datei": "web/src/pages/vm.tsx",
+      "zeile": 232
+    },
+    {
+      "id": "vm-234403",
+      "bereich": "vm",
+      "art": "Bedienelement",
+      "text": "<button> „📂“ onClick={load} data-tooltip={t'Load files'}",
+      "datei": "web/src/pages/vm.tsx",
+      "zeile": 234
+    },
+    {
+      "id": "vm-e2fbe3",
+      "bereich": "vm",
+      "art": "Bedienelement",
+      "text": "<Editor> value={state.files.vm} onChange={(source: string) => { actions.setVm(source); }}",
+      "datei": "web/src/pages/vm.tsx",
+      "zeile": 253
+    },
+    {
+      "id": "vm-62fd0d",
+      "bereich": "vm",
+      "art": "Bedienelement",
+      "text": "<Panel> „VM Structures“",
+      "datei": "web/src/pages/vm.tsx",
+      "zeile": 265
+    },
+    {
+      "id": "vm-9ffece",
+      "bereich": "vm",
+      "art": "Anzeige",
+      "text": "„VM Structures“",
+      "datei": "web/src/pages/vm.tsx",
+      "zeile": 265
+    },
+    {
+      "id": "vm-5b76b6",
+      "bereich": "vm",
+      "art": "Bedienelement",
+      "text": "<VMStackFrame>",
+      "datei": "web/src/pages/vm.tsx",
+      "zeile": 268
+    },
+    {
+      "id": "vm-14c5e2",
+      "bereich": "vm",
+      "art": "Bedienelement",
+      "text": "<CallStack>",
+      "datei": "web/src/pages/vm.tsx",
+      "zeile": 274
+    },
+    {
+      "id": "vm-790a50",
+      "bereich": "vm",
+      "art": "Bedienelement",
+      "text": "<Screen> onScale={(scale) => { dispatch.current({ action: \"updateC…",
+      "datei": "web/src/pages/vm.tsx",
+      "zeile": 281
+    },
+    {
+      "id": "vm-58f30b",
+      "bereich": "vm",
+      "art": "Bedienelement",
+      "text": "<Keyboard>",
+      "datei": "web/src/pages/vm.tsx",
+      "zeile": 292
+    },
+    {
+      "id": "vm-57627e",
+      "bereich": "vm",
+      "art": "Bedienelement",
+      "text": "<Memory> name=\"RAM\" onSetFormat={(format: Format) => { dispatch.current({ action:…",
+      "datei": "web/src/pages/vm.tsx",
+      "zeile": 294
+    },
+    {
+      "id": "vm-2ace07",
+      "bereich": "vm",
+      "art": "Bedienelement",
+      "text": "<Memory> name=\"RAM\" onSetFormat={(format: Format) => { dispatch.current({ action:… onChange={() => { stackRef.current?.rerender(); }}",
+      "datei": "web/src/pages/vm.tsx",
+      "zeile": 308
+    },
+    {
+      "id": "vm-53c983",
+      "bereich": "vm",
+      "art": "Bedienelement",
+      "text": "<TestPanel> onSpeedChange={(speed) => onSpeedChange(speed, true)} disabled={!state.controls.valid}",
+      "datei": "web/src/pages/vm.tsx",
+      "zeile": 343
+    },
+    {
+      "id": "vm-23ab90",
+      "bereich": "vm",
+      "art": "Anzeige",
+      "text": "„Call-stack:“",
+      "datei": "web/src/pages/vm.tsx",
+      "zeile": 418
+    },
+    {
+      "id": "vm-570b82",
+      "bereich": "vm",
+      "art": "Anzeige",
+      "text": "„Stack:“",
+      "datei": "web/src/pages/vm.tsx",
+      "zeile": 438
+    },
+    {
+      "id": "vm-bb954b",
+      "bereich": "vm",
+      "art": "Anzeige",
+      "text": "„local:“",
+      "datei": "web/src/pages/vm.tsx",
+      "zeile": 443
+    },
+    {
+      "id": "vm-e57eaa",
+      "bereich": "vm",
+      "art": "Anzeige",
+      "text": "„argument:“",
+      "datei": "web/src/pages/vm.tsx",
+      "zeile": 449
+    },
+    {
+      "id": "vm-216787",
+      "bereich": "vm",
+      "art": "Anzeige",
+      "text": "„static:“",
+      "datei": "web/src/pages/vm.tsx",
+      "zeile": 455
+    },
+    {
+      "id": "vm-d2ccef",
+      "bereich": "vm",
+      "art": "Anzeige",
+      "text": "„pointer:“",
+      "datei": "web/src/pages/vm.tsx",
+      "zeile": 461
+    },
+    {
+      "id": "vm-fe70ff",
+      "bereich": "vm",
+      "art": "Anzeige",
+      "text": "„this:“",
+      "datei": "web/src/pages/vm.tsx",
+      "zeile": 467
+    },
+    {
+      "id": "vm-559b2c",
+      "bereich": "vm",
+      "art": "Anzeige",
+      "text": "„that:“",
+      "datei": "web/src/pages/vm.tsx",
+      "zeile": 473
+    },
+    {
+      "id": "vm-151e3b",
+      "bereich": "vm",
+      "art": "Anzeige",
+      "text": "„temp:“",
+      "datei": "web/src/pages/vm.tsx",
+      "zeile": 479
+    },
+    {
+      "id": "anzeigen-a23a30",
+      "bereich": "anzeigen",
+      "art": "Bedienelement",
+      "text": "<span> onClick={() => { setMode(Mode.EDIT); }}",
+      "datei": "web/src/pico/inline_edit.tsx",
+      "zeile": 28
+    },
+    {
+      "id": "anzeigen-91318f",
+      "bereich": "anzeigen",
+      "art": "Bedienelement",
+      "text": "<input> onBlur={({ target }) => doChange(target)} onKeyPress={({ key, target }) => { if (key === \"Enter\") { do… type=\"text\"",
+      "datei": "web/src/pico/inline_edit.tsx",
+      "zeile": 53
+    },
+    {
+      "id": "editor-a91e6b",
+      "bereich": "editor",
+      "art": "Bedienelement",
+      "text": "<MonacoEditor> value={value} onChange={onValueChange} onMount={onMount}",
+      "datei": "web/src/shell/Monaco.tsx",
+      "zeile": 271
+    },
+    {
+      "id": "rahmen-55d38b",
+      "bereich": "rahmen",
+      "art": "Ereignis",
+      "text": "element.addEventListener(\"mouseenter\")",
+      "datei": "web/src/shell/Tooltip.tsx",
+      "zeile": 214
+    },
+    {
+      "id": "rahmen-4e64d8",
+      "bereich": "rahmen",
+      "art": "Ereignis",
+      "text": "element.addEventListener(\"mouseleave\")",
+      "datei": "web/src/shell/Tooltip.tsx",
+      "zeile": 215
+    },
+    {
+      "id": "editor-a428f8",
+      "bereich": "editor",
+      "art": "Bedienelement",
+      "text": "<details>",
+      "datei": "web/src/shell/editor.tsx",
+      "zeile": 18
+    },
+    {
+      "id": "editor-e7dc5b",
+      "bereich": "editor",
+      "art": "Bedienelement",
+      "text": "<summary> „Parse Error“ role=\"button\"",
+      "datei": "web/src/shell/editor.tsx",
+      "zeile": 19
+    },
+    {
+      "id": "editor-fc83f4",
+      "bereich": "editor",
+      "art": "Bedienelement",
+      "text": "<textarea> data-testid={'editor-${language}'} disabled={disabled} value={text} onChange={(e) => { const value = e.target?.value; setText(…",
+      "datei": "web/src/shell/editor.tsx",
+      "zeile": 44
+    },
+    {
+      "id": "editor-71399b",
+      "bereich": "editor",
+      "art": "Bedienelement",
+      "text": "<Monaco> value={value} onChange={onChange} onCursorPositionChange={onCursorPositionChange} disabled={disabled}",
+      "datei": "web/src/shell/editor.tsx",
+      "zeile": 108
+    },
+    {
+      "id": "editor-f3b66d",
+      "bereich": "editor",
+      "art": "Bedienelement",
+      "text": "<Textarea> value={value} onChange={onChange} disabled={disabled}",
+      "datei": "web/src/shell/editor.tsx",
+      "zeile": 126
+    },
+    {
+      "id": "editor-60cb9a",
+      "bereich": "editor",
+      "art": "Bedienelement",
+      "text": "<ErrorPanel>",
+      "datei": "web/src/shell/editor.tsx",
+      "zeile": 132
+    },
+    {
+      "id": "dateien-327f8e",
+      "bereich": "dateien",
+      "art": "Bedienelement",
+      "text": "<button> onClick={onClickCB}",
+      "datei": "web/src/shell/file_select.tsx",
+      "zeile": 114
+    },
+    {
+      "id": "dateien-3ab120",
+      "bereich": "dateien",
+      "art": "Bedienelement",
+      "text": "<dialog> „Choose file close“",
+      "datei": "web/src/shell/file_select.tsx",
+      "zeile": 255
+    },
+    {
+      "id": "dateien-f63055",
+      "bereich": "dateien",
+      "art": "Bedienelement",
+      "text": "<input> type=\"file\" onChange={onLoadLocal}",
+      "datei": "web/src/shell/file_select.tsx",
+      "zeile": 256
+    },
+    {
+      "id": "dateien-a6c781",
+      "bereich": "dateien",
+      "art": "Anzeige",
+      "text": "„Choose file“",
+      "datei": "web/src/shell/file_select.tsx",
+      "zeile": 266
+    },
+    {
+      "id": "dateien-fe8059",
+      "bereich": "dateien",
+      "art": "Bedienelement",
+      "text": "<a> „close“ href=\"#root\" onClick={(e) => { e.preventDefault(); filePicker.close();…",
+      "datei": "web/src/shell/file_select.tsx",
+      "zeile": 268
+    },
+    {
+      "id": "dateien-1f43d1",
+      "bereich": "dateien",
+      "art": "Bedienelement",
+      "text": "<FileEntry> onClick={() => select(file.name, file.isDirectory())} onDoubleClick={() => { if (file.isDirectory()) { cd(file.name);… disabled={ !(file.name == \"..\") && file.name.includes(\".\")…",
+      "datei": "web/src/shell/file_select.tsx",
+      "zeile": 287
+    },
+    {
+      "id": "dateien-82c989",
+      "bereich": "dateien",
+      "art": "Bedienelement",
+      "text": "<button> „Select“ disabled={ !chosen || chosen.path == \"..\" || (filePicker.s… onClick={confirm}",
+      "datei": "web/src/shell/file_select.tsx",
+      "zeile": 308
+    },
+    {
+      "id": "dateien-2e15f2",
+      "bereich": "dateien",
+      "art": "Bedienelement",
+      "text": "<button> „Select local file“ onClick={loadLocal}",
+      "datei": "web/src/shell/file_select.tsx",
+      "zeile": 322
+    },
+    {
+      "id": "dateien-44953d",
+      "bereich": "dateien",
+      "art": "Bedienelement",
+      "text": "<button> „Download“ onClick={downloadFolder} data-tooltip={t'Download all files in this folder into a zip'} disabled={chosen.path == \"\" || chosen.path.includes(\".\")}",
+      "datei": "web/src/shell/file_select.tsx",
+      "zeile": 327
+    },
+    {
+      "id": "rahmen-528f0a",
+      "bereich": "rahmen",
+      "art": "Bedienelement",
+      "text": "<StatusLine>",
+      "datei": "web/src/shell/footer.tsx",
+      "zeile": 6
+    },
+    {
+      "id": "rahmen-eaa318",
+      "bereich": "rahmen",
+      "art": "Meldung",
+      "text": "Guide not available for this tool",
+      "datei": "web/src/shell/header.tsx",
+      "zeile": 55
+    },
+    {
+      "id": "rahmen-384dd7",
+      "bereich": "rahmen",
+      "art": "Bedienelement",
+      "text": "Menüeintrag headerButtonFromURL(URLs[\"chip\"], \"memory\")",
+      "datei": "web/src/shell/header.tsx",
+      "zeile": 69
+    },
+    {
+      "id": "rahmen-2b62cb",
+      "bereich": "rahmen",
+      "art": "Bedienelement",
+      "text": "Menüeintrag headerButtonFromURL(URLs[\"cpu\"], \"developer_board\")",
+      "datei": "web/src/shell/header.tsx",
+      "zeile": 70
+    },
+    {
+      "id": "rahmen-5d2068",
+      "bereich": "rahmen",
+      "art": "Bedienelement",
+      "text": "Menüeintrag headerButtonFromURL(URLs[\"asm\"], \"list_alt\")",
+      "datei": "web/src/shell/header.tsx",
+      "zeile": 71
+    },
+    {
+      "id": "rahmen-db9666",
+      "bereich": "rahmen",
+      "art": "Bedienelement",
+      "text": "Menüeintrag headerButtonFromURL(URLs[\"vm\"], \"computer\")",
+      "datei": "web/src/shell/header.tsx",
+      "zeile": 72
+    },
+    {
+      "id": "rahmen-c9101f",
+      "bereich": "rahmen",
+      "art": "Bedienelement",
+      "text": "Menüeintrag headerButtonFromURL(URLs[\"compiler\"], \"code\")",
+      "datei": "web/src/shell/header.tsx",
+      "zeile": 76
+    },
+    {
+      "id": "rahmen-3e8024",
+      "bereich": "rahmen",
+      "art": "Bedienelement",
+      "text": "Menüeintrag headerButtonFromURL(URLs[\"bitmap\"], \"grid_on\")",
+      "datei": "web/src/shell/header.tsx",
+      "zeile": 77
+    },
+    {
+      "id": "rahmen-b9e181",
+      "bereich": "rahmen",
+      "art": "Bedienelement",
+      "text": "Menüeintrag headerButtonFromURL(URLs[\"util\"], \"function\", \"Converter Tool\")",
+      "datei": "web/src/shell/header.tsx",
+      "zeile": 78
+    },
+    {
+      "id": "rahmen-e6534e",
+      "bereich": "rahmen",
+      "art": "Bedienelement",
+      "text": "Menüeintrag „Bug Report“",
+      "datei": "web/src/shell/header.tsx",
+      "zeile": 87
+    },
+    {
+      "id": "rahmen-94aae2",
+      "bereich": "rahmen",
+      "art": "Bedienelement",
+      "text": "Menüeintrag „Settings“",
+      "datei": "web/src/shell/header.tsx",
+      "zeile": 94
+    },
+    {
+      "id": "rahmen-c2f96f",
+      "bereich": "rahmen",
+      "art": "Bedienelement",
+      "text": "Menüeintrag headerButtonFromURL(URLs[\"about\"], \"info\", \"About\")",
+      "datei": "web/src/shell/header.tsx",
+      "zeile": 96
+    },
+    {
+      "id": "rahmen-727944",
+      "bereich": "rahmen",
+      "art": "Bedienelement",
+      "text": "<a> „NAND2Tetris“ href=\"https://nand2tetris.org\"",
+      "datei": "web/src/shell/header.tsx",
+      "zeile": 120
+    },
+    {
+      "id": "rahmen-5c0b1b",
+      "bereich": "rahmen",
+      "art": "Bedienelement",
+      "text": "<li> data-tooltip={tooltip} onClick={() => { setTool(tool); setStatus(\"\"); if (onClic…",
+      "datei": "web/src/shell/header.tsx",
+      "zeile": 136
+    },
+    {
+      "id": "rahmen-4bfe02",
+      "bereich": "rahmen",
+      "art": "Gespeichert",
+      "text": "setItem LAST_ROUTE_KEY",
+      "datei": "web/src/shell/header.tsx",
+      "zeile": 148
+    },
+    {
+      "id": "rahmen-31b1ca",
+      "bereich": "rahmen",
+      "art": "Bedienelement",
+      "text": "<Link> to={href}",
+      "datei": "web/src/shell/header.tsx",
+      "zeile": 159
+    },
+    {
+      "id": "rahmen-ae6c4f",
+      "bereich": "rahmen",
+      "art": "Bedienelement",
+      "text": "<a> href={href}",
+      "datei": "web/src/shell/header.tsx",
+      "zeile": 165
+    },
+    {
+      "id": "about-2b1ea3",
+      "bereich": "about",
+      "art": "Bedienelement",
+      "text": "<ReactMarkdown>",
+      "datei": "web/src/shell/markdown.tsx",
+      "zeile": 13
+    },
+    {
+      "id": "test-776d91",
+      "bereich": "test",
+      "art": "Bedienelement",
+      "text": "<details>",
+      "datei": "web/src/shell/panel.tsx",
+      "zeile": 35
+    },
+    {
+      "id": "test-489981",
+      "bereich": "test",
+      "art": "Bedienelement",
+      "text": "<summary>",
+      "datei": "web/src/shell/panel.tsx",
+      "zeile": 40
+    },
+    {
+      "id": "einstellungen-fd9847",
+      "bereich": "einstellungen",
+      "art": "Meldung",
+      "text": "t'Failed to load local file system.'",
+      "datei": "web/src/shell/settings.tsx",
+      "zeile": 56
+    },
+    {
+      "id": "einstellungen-66b2cd",
+      "bereich": "einstellungen",
+      "art": "Gespeichert",
+      "text": "fs.writeFile /locale",
+      "datei": "web/src/shell/settings.tsx",
+      "zeile": 72
+    },
+    {
+      "id": "einstellungen-701212",
+      "bereich": "einstellungen",
+      "art": "Bedienelement",
+      "text": "<dialog>",
+      "datei": "web/src/shell/settings.tsx",
+      "zeile": 102
+    },
+    {
+      "id": "einstellungen-8d2fde",
+      "bereich": "einstellungen",
+      "art": "Bedienelement",
+      "text": "<button> „Ok“ onClick={async () => { await requestPermission(); loadFs(…",
+      "datei": "web/src/shell/settings.tsx",
+      "zeile": 109
+    },
+    {
+      "id": "einstellungen-177c7b",
+      "bereich": "einstellungen",
+      "art": "Bedienelement",
+      "text": "<button> „Cancel“ onClick={() => { permissionPrompt.close(); }}",
+      "datei": "web/src/shell/settings.tsx",
+      "zeile": 119
+    },
+    {
+      "id": "einstellungen-d2ff8d",
+      "bereich": "einstellungen",
+      "art": "Bedienelement",
+      "text": "<dialog>",
+      "datei": "web/src/shell/settings.tsx",
+      "zeile": 134
+    },
+    {
+      "id": "einstellungen-306ec3",
+      "bereich": "einstellungen",
+      "art": "Bedienelement",
+      "text": "<button> „Reset“ onClick={async () => { await resetFiles(); resetWarning.c…",
+      "datei": "web/src/shell/settings.tsx",
+      "zeile": 143
+    },
+    {
+      "id": "einstellungen-9c54d6",
+      "bereich": "einstellungen",
+      "art": "Bedienelement",
+      "text": "<button> „Cancel“ onClick={() => { resetWarning.close(); }}",
+      "datei": "web/src/shell/settings.tsx",
+      "zeile": 153
+    },
+    {
+      "id": "einstellungen-2530ad",
+      "bereich": "einstellungen",
+      "art": "Bedienelement",
+      "text": "<dialog> „Your files were reset“",
+      "datei": "web/src/shell/settings.tsx",
+      "zeile": 168
+    },
+    {
+      "id": "einstellungen-349519",
+      "bereich": "einstellungen",
+      "art": "Anzeige",
+      "text": "„Your files were reset“",
+      "datei": "web/src/shell/settings.tsx",
+      "zeile": 171
+    },
+    {
+      "id": "einstellungen-993b07",
+      "bereich": "einstellungen",
+      "art": "Bedienelement",
+      "text": "<button> „Ok“ onClick={resetConfirm.close}",
+      "datei": "web/src/shell/settings.tsx",
+      "zeile": 174
+    },
+    {
+      "id": "einstellungen-02f507",
+      "bereich": "einstellungen",
+      "art": "Bedienelement",
+      "text": "<dialog> „Incomplete Setup“",
+      "datei": "web/src/shell/settings.tsx",
+      "zeile": 193
+    },
+    {
+      "id": "einstellungen-f2ba18",
+      "bereich": "einstellungen",
+      "art": "Anzeige",
+      "text": "„Incomplete Setup“",
+      "datei": "web/src/shell/settings.tsx",
+      "zeile": 196
+    },
+    {
+      "id": "einstellungen-32a40d",
+      "bereich": "einstellungen",
+      "art": "Anzeige",
+      "text": "„You chose use pc storage but didn't select a folder in your PC“",
+      "datei": "web/src/shell/settings.tsx",
+      "zeile": 200
+    },
+    {
+      "id": "einstellungen-df7d79",
+      "bereich": "einstellungen",
+      "art": "Bedienelement",
+      "text": "<button> „Select Folder“ onClick={() => { closeWarning.close(); // Optionally trig…",
+      "datei": "web/src/shell/settings.tsx",
+      "zeile": 205
+    },
+    {
+      "id": "einstellungen-88d235",
+      "bereich": "einstellungen",
+      "art": "Bedienelement",
+      "text": "<button> „Use Browser Storage“ onClick={() => { setStorageMode(\"browser\"); closeWarning.…",
+      "datei": "web/src/shell/settings.tsx",
+      "zeile": 215
+    },
+    {
+      "id": "einstellungen-a21fce",
+      "bereich": "einstellungen",
+      "art": "Bedienelement",
+      "text": "<dialog> „Settings“",
+      "datei": "web/src/shell/settings.tsx",
+      "zeile": 233
+    },
+    {
+      "id": "einstellungen-02fa48",
+      "bereich": "einstellungen",
+      "art": "Anzeige",
+      "text": "„Settings“",
+      "datei": "web/src/shell/settings.tsx",
+      "zeile": 237
+    },
+    {
+      "id": "einstellungen-f39c81",
+      "bereich": "einstellungen",
+      "art": "Bedienelement",
+      "text": "<a> href=\"#root\" onClick={(e) => { e.preventDefault(); handleClose(); }}",
+      "datei": "web/src/shell/settings.tsx",
+      "zeile": 239
+    },
+    {
+      "id": "einstellungen-aab72d",
+      "bereich": "einstellungen",
+      "art": "Anzeige",
+      "text": "„Project files“",
+      "datei": "web/src/shell/settings.tsx",
+      "zeile": 252
+    },
+    {
+      "id": "einstellungen-a3e8c0",
+      "bereich": "einstellungen",
+      "art": "Bedienelement",
+      "text": "<a> „File System User Guide“ href=\"#\" onClick={(e) => { e.preventDefault(); window.open( import…",
+      "datei": "web/src/shell/settings.tsx",
+      "zeile": 254
+    },
+    {
+      "id": "einstellungen-d1753a",
+      "bereich": "einstellungen",
+      "art": "Bedienelement",
+      "text": "<input> „Use browser storage“ type=\"radio\" name=\"storage-mode\" checked={storageMode === \"browser\"} onChange={async () => { setStorageMode(\"browser\"); if (loc…",
+      "datei": "web/src/shell/settings.tsx",
+      "zeile": 274
+    },
+    {
+      "id": "einstellungen-37bb4e",
+      "bereich": "einstellungen",
+      "art": "Bedienelement",
+      "text": "<input> „Use Desktop Storage“ type=\"radio\" name=\"storage-mode\" checked={storageMode === \"pc\"} onChange={() => { setStorageMode(\"pc\"); // Do NOT trigger …",
+      "datei": "web/src/shell/settings.tsx",
+      "zeile": 298
+    },
+    {
+      "id": "einstellungen-c1abbd",
+      "bereich": "einstellungen",
+      "art": "Anzeige",
+      "text": "„Works on Chrome, Edge, Opera, and other Chromium-based browsers“",
+      "datei": "web/src/shell/settings.tsx",
+      "zeile": 319
+    },
+    {
+      "id": "einstellungen-23f310",
+      "bereich": "einstellungen",
+      "art": "Anzeige",
+      "text": "„Projects folder location (on your PC)“",
+      "datei": "web/src/shell/settings.tsx",
+      "zeile": 342
+    },
+    {
+      "id": "einstellungen-94d867",
+      "bereich": "einstellungen",
+      "art": "Anzeige",
+      "text": "„Not selected“",
+      "datei": "web/src/shell/settings.tsx",
+      "zeile": 356
+    },
+    {
+      "id": "einstellungen-3b0758",
+      "bereich": "einstellungen",
+      "art": "Bedienelement",
+      "text": "<button> „Change folder Select Projects Folder“ disabled={upgrading} onClick={async () => { // Check if we are already in PC m… data-tooltip={t'Select the folder where the projects are store…",
+      "datei": "web/src/shell/settings.tsx",
+      "zeile": 360
+    },
+    {
+      "id": "einstellungen-626fbd",
+      "bereich": "einstellungen",
+      "art": "Bedienelement",
+      "text": "<button> „Download the projects folder“ onClick={() => window.open( \"https://drive.google.com/ope… data-tooltip={t'Download (one time) before using PC Storage'}",
+      "datei": "web/src/shell/settings.tsx",
+      "zeile": 397
+    },
+    {
+      "id": "einstellungen-93c7c9",
+      "bereich": "einstellungen",
+      "art": "Anzeige",
+      "text": "„Editor“",
+      "datei": "web/src/shell/settings.tsx",
+      "zeile": 415
+    },
+    {
+      "id": "einstellungen-0bd596",
+      "bereich": "einstellungen",
+      "art": "Bedienelement",
+      "text": "<input> „Use Monaco Editor“ type=\"checkbox\" name=\"switch\" role=\"switch\" checked={monaco.wants} disabled={!monaco.canUse} onChange={(e) => monaco.toggle(e.target.checked)}",
+      "datei": "web/src/shell/settings.tsx",
+      "zeile": 419
+    },
+    {
+      "id": "einstellungen-343964",
+      "bereich": "einstellungen",
+      "art": "Anzeige",
+      "text": "„Theme“",
+      "datei": "web/src/shell/settings.tsx",
+      "zeile": 433
+    },
+    {
+      "id": "einstellungen-f0d724",
+      "bereich": "einstellungen",
+      "art": "Bedienelement",
+      "text": "<input> „Light“ type=\"radio\" name=\"theme\" value=\"light\" checked={theme === \"light\"} onChange={() => setTheme(\"light\")}",
+      "datei": "web/src/shell/settings.tsx",
+      "zeile": 438
+    },
+    {
+      "id": "einstellungen-a277ae",
+      "bereich": "einstellungen",
+      "art": "Bedienelement",
+      "text": "<input> „Dark“ type=\"radio\" name=\"theme\" value=\"dark\" checked={theme === \"dark\"} onChange={() => setTheme(\"dark\")}",
+      "datei": "web/src/shell/settings.tsx",
+      "zeile": 448
+    },
+    {
+      "id": "einstellungen-47bf07",
+      "bereich": "einstellungen",
+      "art": "Bedienelement",
+      "text": "<input> „System“ type=\"radio\" name=\"theme\" value=\"system\" checked={theme === \"system\"} onChange={() => setTheme(\"system\")}",
+      "datei": "web/src/shell/settings.tsx",
+      "zeile": 458
+    },
+    {
+      "id": "einstellungen-14d2e6",
+      "bereich": "einstellungen",
+      "art": "Anzeige",
+      "text": "„Browser Storage Reset“",
+      "datei": "web/src/shell/settings.tsx",
+      "zeile": 482
+    },
+    {
+      "id": "einstellungen-6b29ce",
+      "bereich": "einstellungen",
+      "art": "Bedienelement",
+      "text": "<button> „Reset browser storage files“ onClick={async () => { resetWarning.open(); }}",
+      "datei": "web/src/shell/settings.tsx",
+      "zeile": 485
+    },
+    {
+      "id": "einstellungen-af94a9",
+      "bereich": "einstellungen",
+      "art": "Anzeige",
+      "text": "„References“",
+      "datei": "web/src/shell/settings.tsx",
+      "zeile": 497
+    },
+    {
+      "id": "einstellungen-7b6f41",
+      "bereich": "einstellungen",
+      "art": "Bedienelement",
+      "text": "<a> „nand2tetris.org (course website)“ href=\"https://nand2tetris.org\"",
+      "datei": "web/src/shell/settings.tsx",
+      "zeile": 501
+    },
+    {
+      "id": "einstellungen-245a2e",
+      "bereich": "einstellungen",
+      "art": "Bedienelement",
+      "text": "<a> „nand2tetris/web-IDE on Github (open source)“ href=\"https://github.com/davidsouther/nand2tetris\"",
+      "datei": "web/src/shell/settings.tsx",
+      "zeile": 510
+    },
+    {
+      "id": "test-7f2b79",
+      "bereich": "test",
+      "art": "Bedienelement",
+      "text": "<input> type=\"radio\" name={props.parent} value={tab} checked={props.checked} onChange={(e) => e.target.checked == true && props.onSelec…",
+      "datei": "web/src/shell/tabs.tsx",
+      "zeile": 30
+    },
+    {
+      "id": "test-a5d1e4",
+      "bereich": "test",
+      "art": "Bedienelement",
+      "text": "Dateiauswahl { suffix: [\".tst\", \".cmp\"], }",
+      "datei": "web/src/shell/test_panel.tsx",
+      "zeile": 126
+    },
+    {
+      "id": "test-7cbd36",
+      "bereich": "test",
+      "art": "Meldung",
+      "text": "'Failed to load test'",
+      "datei": "web/src/shell/test_panel.tsx",
+      "zeile": 132
+    },
+    {
+      "id": "test-d2a6d2",
+      "bereich": "test",
+      "art": "Bedienelement",
+      "text": "<dialog> „Warning“",
+      "datei": "web/src/shell/test_panel.tsx",
+      "zeile": 166
+    },
+    {
+      "id": "test-ddcab2",
+      "bereich": "test",
+      "art": "Anzeige",
+      "text": "„Warning“",
+      "datei": "web/src/shell/test_panel.tsx",
+      "zeile": 169
+    },
+    {
+      "id": "test-d2132d",
+      "bereich": "test",
+      "art": "Anzeige",
+      "text": "„The test script can be edited during this IDE session. In the next session, the original script wil…“",
+      "datei": "web/src/shell/test_panel.tsx",
+      "zeile": 173
+    },
+    {
+      "id": "test-dfb625",
+      "bereich": "test",
+      "art": "Bedienelement",
+      "text": "<input> type=\"checkbox\" checked={skipWarning} onChange={(e) => { setSkipWarning(e.target.checked); }}",
+      "datei": "web/src/shell/test_panel.tsx",
+      "zeile": 180
+    },
+    {
+      "id": "test-053143",
+      "bereich": "test",
+      "art": "Anzeige",
+      "text": "„Do not show this again“",
+      "datei": "web/src/shell/test_panel.tsx",
+      "zeile": 188
+    },
+    {
+      "id": "test-478e4d",
+      "bereich": "test",
+      "art": "Bedienelement",
+      "text": "<button> „Ok“ onClick={() => { if (skipWarning) { localStorage.setItem(…",
+      "datei": "web/src/shell/test_panel.tsx",
+      "zeile": 194
+    },
+    {
+      "id": "test-b1dfd0",
+      "bereich": "test",
+      "art": "Gespeichert",
+      "text": "setItem skipTestEditWarning",
+      "datei": "web/src/shell/test_panel.tsx",
+      "zeile": 197
+    },
+    {
+      "id": "test-09ddb5",
+      "bereich": "test",
+      "art": "Bedienelement",
+      "text": "<Panel> „Test : Default :“",
+      "datei": "web/src/shell/test_panel.tsx",
+      "zeile": 210
+    },
+    {
+      "id": "test-862f02",
+      "bereich": "test",
+      "art": "Anzeige",
+      "text": "„Test“",
+      "datei": "web/src/shell/test_panel.tsx",
+      "zeile": 215
+    },
+    {
+      "id": "test-e5607e",
+      "bereich": "test",
+      "art": "Bedienelement",
+      "text": "<Runbar> disabled={disabled} overrideTooltips={overrideTooltips} onSpeedChange={onSpeedChange}",
+      "datei": "web/src/shell/test_panel.tsx",
+      "zeile": 221
+    },
+    {
+      "id": "test-e9c6e6",
+      "bereich": "test",
+      "art": "Bedienelement",
+      "text": "<button> „Clear“ onClick={clear}",
+      "datei": "web/src/shell/test_panel.tsx",
+      "zeile": 226
+    },
+    {
+      "id": "test-d57052",
+      "bereich": "test",
+      "art": "Bedienelement",
+      "text": "<button> „📂“ onClick={loadTest} data-tooltip={t'Load a test script'}",
+      "datei": "web/src/shell/test_panel.tsx",
+      "zeile": 231
+    },
+    {
+      "id": "test-d26a51",
+      "bereich": "test",
+      "art": "Bedienelement",
+      "text": "<TabList>",
+      "datei": "web/src/shell/test_panel.tsx",
+      "zeile": 254
+    },
+    {
+      "id": "test-3e82a5",
+      "bereich": "test",
+      "art": "Bedienelement",
+      "text": "<Tab> title={t'Test Script'} onSelect={() => setSelectedTestTab(\"tst\")}",
+      "datei": "web/src/shell/test_panel.tsx",
+      "zeile": 255
+    },
+    {
+      "id": "test-c0e8ed",
+      "bereich": "test",
+      "art": "Bedienelement",
+      "text": "<Editor> value={tst} onChange={onChange} disabled={true}",
+      "datei": "web/src/shell/test_panel.tsx",
+      "zeile": 256
+    },
+    {
+      "id": "test-4c8f22",
+      "bereich": "test",
+      "art": "Bedienelement",
+      "text": "<Tab> title={t'Compare File'} onSelect={() => setSelectedTestTab(\"cmp\")}",
+      "datei": "web/src/shell/test_panel.tsx",
+      "zeile": 266
+    },
+    {
+      "id": "test-ea4c82",
+      "bereich": "test",
+      "art": "Bedienelement",
+      "text": "<Editor> value={cmp} onChange={setCmp} disabled={true}",
+      "datei": "web/src/shell/test_panel.tsx",
+      "zeile": 267
+    },
+    {
+      "id": "test-7766a0",
+      "bereich": "test",
+      "art": "Bedienelement",
+      "text": "<Tab> title={t'Output File'} onSelect={() => setSelectedTestTab(\"out\")}",
+      "datei": "web/src/shell/test_panel.tsx",
+      "zeile": 277
+    },
+    {
+      "id": "test-d5d630",
+      "bereich": "test",
+      "art": "Anzeige",
+      "text": "„Execute test script to generate output.“",
+      "datei": "web/src/shell/test_panel.tsx",
+      "zeile": 280
+    },
+    {
+      "id": "test-8afd5a",
+      "bereich": "test",
+      "art": "Bedienelement",
+      "text": "<Editor> value={out} onChange={() => { return; }} disabled={true}",
+      "datei": "web/src/shell/test_panel.tsx",
+      "zeile": 283
+    },
+    {
+      "id": "test-30f4e1",
+      "bereich": "test",
+      "art": "Bedienelement",
+      "text": "<Tab> title={t'Diff Table'} onSelect={() => setSelectedTestTab(\"diff\")}",
+      "datei": "web/src/shell/test_panel.tsx",
+      "zeile": 294
+    },
+    {
+      "id": "test-16aa26",
+      "bereich": "test",
+      "art": "Anzeige",
+      "text": "„Execute test script to compare output.“",
+      "datei": "web/src/shell/test_panel.tsx",
+      "zeile": 297
+    },
+    {
+      "id": "test-af0734",
+      "bereich": "test",
+      "art": "Bedienelement",
+      "text": "<Editor> value={diffDisplay?.text ?? \"\"} onChange={() => { return; }} disabled={true}",
+      "datei": "web/src/shell/test_panel.tsx",
+      "zeile": 309
+    },
+    {
+      "id": "dateien-57f2c6",
+      "bereich": "dateien",
+      "art": "Gespeichert",
+      "text": "getItem version",
+      "datei": "web/src/versions.ts",
+      "zeile": 8
+    },
+    {
+      "id": "dateien-5fa83d",
+      "bereich": "dateien",
+      "art": "Gespeichert",
+      "text": "setItem version",
+      "datei": "web/src/versions.ts",
+      "zeile": 12
+    },
+    {
+      "id": "chip-ff7add",
+      "bereich": "chip",
+      "art": "Verhalten",
+      "text": "HDL-Änderungen werden ohne Speichern-Knopf gesichert; mit „Builtin“ ist der Editor schreibgeschützt und nichts wird überschrieben _(pages/chip.tsx)_",
+      "datei": "",
+      "zeile": 0
+    },
+    {
+      "id": "chip-c9117f",
+      "bereich": "chip",
+      "art": "Verhalten",
+      "text": "Zuletzt gewähltes Projekt und Chip kommen nach Neustart wieder _(stores/chip.store.ts, /chip/project, /chip/chip)_",
+      "datei": "",
+      "zeile": 0
+    },
+    {
+      "id": "rahmen-ccf5d6",
+      "bereich": "rahmen",
+      "art": "Verhalten",
+      "text": "Zuletzt benutztes Werkzeug öffnet beim Start wieder; jede Seite ist per URL erreichbar _(pages/redirect.tsx, urls.tsx)_",
+      "datei": "",
+      "zeile": 0
+    },
+    {
+      "id": "einstellungen-47074e",
+      "bereich": "einstellungen",
+      "art": "Verhalten",
+      "text": "Thema „System“ folgt Hell/Dunkel des Geräts; Sprache folgt dem Gerät _(App.tsx)_",
+      "datei": "",
+      "zeile": 0
+    },
+    {
+      "id": "dateien-793ac3",
+      "bereich": "dateien",
+      "art": "Verhalten",
+      "text": "Nach einer neuen Kursdatei-Version werden betroffene Dateien bzw. Tests beim Start erneuert, fehlende Dateien neu angelegt _(versions.ts)_",
+      "datei": "",
+      "zeile": 0
+    },
+    {
+      "id": "einstellungen-738041",
+      "bereich": "einstellungen",
+      "art": "Verhalten",
+      "text": "„Reset browser storage files“ leert auch die Einstellungen und setzt auf Projekt 1, Not _(shell/settings.tsx)_",
+      "datei": "",
+      "zeile": 0
+    },
+    {
+      "id": "editor-a50cef",
+      "bereich": "editor",
+      "art": "Verhalten",
+      "text": "Editor: Syntaxfarben für HDL, ASM, VM, Jack, TST, CMP _(languages/)_",
+      "datei": "",
+      "zeile": 0
+    },
+    {
+      "id": "editor-7f7cc3",
+      "bereich": "editor",
+      "art": "Verhalten",
+      "text": "Editor: Vervollständigung und Bauteil-Schnipsel, auch für eigene Chips _(languages/loader.js, hdl.ts)_",
+      "datei": "",
+      "zeile": 0
+    },
+    {
+      "id": "editor-931a5f",
+      "bereich": "editor",
+      "art": "Verhalten",
+      "text": "Editor: Suchen/Ersetzen, Rückgängig/Wiederholen, Zeilennummern (Monaco-Bordmittel)",
+      "datei": "",
+      "zeile": 0
+    },
+    {
+      "id": "editor-167f12",
+      "bereich": "editor",
+      "art": "Verhalten",
+      "text": "Parse-Fehler wird mit Stelle im Editor markiert und als Fehlertext angezeigt _(shell/editor.tsx, Monaco.tsx)_",
+      "datei": "",
+      "zeile": 0
+    },
+    {
+      "id": "test-45fbd8",
+      "bereich": "test",
+      "art": "Verhalten",
+      "text": "Testlauf hebt den aktuellen Befehl im Testskript hervor _(shell/test_panel.tsx)_",
+      "datei": "",
+      "zeile": 0
+    },
+    {
+      "id": "test-95ec01",
+      "bereich": "test",
+      "art": "Verhalten",
+      "text": "Diff-Tabelle färbt richtige und falsche Zeilen und Zellen und zählt die Vergleichsfehler _(shell/test_panel.tsx)_",
+      "datei": "",
+      "zeile": 0
+    },
+    {
+      "id": "anzeigen-b1546c",
+      "bereich": "anzeigen",
+      "art": "Verhalten",
+      "text": "Speicheransichten: Zellen direkt editierbar, Format je Speicher umschaltbar (bin, dec, hex, bei ROM/RAM auch asm), aktuelle Adresse hervorgehoben _(chips/memory.tsx)_",
+      "datei": "",
+      "zeile": 0
+    },
+    {
+      "id": "chip-9f0f25",
+      "bereich": "chip",
+      "art": "Verhalten",
+      "text": "Pins: einzelne Bits umschalten, Mehrbit-Pins auch dezimal eingeben, Anzeige dec/bin umschaltbar _(pinout.tsx)_",
+      "datei": "",
+      "zeile": 0
+    },
+    {
+      "id": "anzeigen-a6a6a5",
+      "bereich": "anzeigen",
+      "art": "Verhalten",
+      "text": "Aktivierte Hack-Tastatur nimmt echte Tasten samt Pfeil- und Sondertasten an _(chips/keyboard.tsx)_",
+      "datei": "",
+      "zeile": 0
+    },
+    {
+      "id": "asm-0abe62",
+      "bereich": "asm",
+      "art": "Verhalten",
+      "text": "Assembler: Cursor in Quelle oder Binärcode markiert die zugehörige Zeile der anderen Seite und das Symbol _(pages/asm.tsx)_",
+      "datei": "",
+      "zeile": 0
+    },
+    {
+      "id": "compiler-f738c4",
+      "bereich": "compiler",
+      "art": "Verhalten",
+      "text": "Jack Compiler: eine Registerkarte je Datei, Fehler schon beim Tippen, Compile schreibt .vm-Dateien neben die Quellen _(stores/compiler.store.ts)_",
+      "datei": "",
+      "zeile": 0
+    },
+    {
+      "id": "util-bbf5c9",
+      "bereich": "util",
+      "art": "Verhalten",
+      "text": "Converter: alle fünf Darstellungen (binär, dezimal, unsigned, hex, Hack-ASM) folgen jeder Eingabe _(pages/util.tsx)_",
+      "datei": "",
+      "zeile": 0
+    },
+    {
+      "id": "bitmap-0df5d5",
+      "bereich": "bitmap",
+      "art": "Verhalten",
+      "text": "Bitmap: Zeichnen und Radieren durch Ziehen, Code entsteht live, Zeichnung und Einstellungen bleiben erhalten _(pages/bitmap.tsx)_",
+      "datei": "",
+      "zeile": 0
+    },
+    {
+      "id": "rahmen-0d4a97",
+      "bereich": "rahmen",
+      "art": "Verhalten",
+      "text": "Jedes Symbol hat eine Beschriftung (Tooltip) _(shell/Tooltip.tsx)_",
+      "datei": "",
+      "zeile": 0
+    },
+    {
+      "id": "rahmen-212456",
+      "bereich": "rahmen",
+      "art": "Verhalten",
+      "text": "Benutzbar ohne Netz _(service-worker.ts)_",
+      "datei": "",
+      "zeile": 0
+    }
+  ]
+}

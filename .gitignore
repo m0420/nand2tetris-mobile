@@ -31,6 +31,7 @@ docs/*
 !docs/mobil/
 !docs/design/
 !docs/architektur/
+!docs/parity/
 web/.swc/
 .tmp
 .worktrees

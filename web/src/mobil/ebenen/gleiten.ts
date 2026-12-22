@@ -87,11 +87,20 @@ export function versatz(element: HTMLElement): number {
  * `dazu` kommt zu dem hinzu, was von ihr noch fehlt. Zwei Bewegungen
  * übereinander blitzen, sobald die obere endet und die untere wieder zählt.
  */
-export function gleiteWeiter(element: HTMLElement, dazu: number) {
+export function gleiteWeiter(
+  element: HTMLElement,
+  dazu: number,
+  kurve: "ease-out" | "ease-in-out" = "ease-out",
+  fertig?: () => void,
+) {
   const rest = versatz(element);
-  for (const animation of element.getAnimations()) animation.finish();
-  gleite(element, rest + dazu, 0, "ease-out");
+  for (const animation of laufende(element)) animation.finish();
+  gleite(element, rest + dazu, 0, kurve, fertig);
 }
+
+/** Die Bewegungen, die `element` selbst gerade macht. */
+export const laufende = (element: HTMLElement): Animation[] =>
+  element.getAnimations?.() ?? [];
 
 /**
  * Lässt ein frisch eingehängtes Blatt von unten kommen. Das Einhängen kostet

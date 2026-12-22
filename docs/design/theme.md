@@ -78,7 +78,7 @@ Kontrast (alle Werte aus `kontrast.mjs`): Text mindestens 4,5:1 auf den Flächen
 - Ziele mindestens 44 × 44 pt; die Tasten der Tastaturzeile 40 × 44 mit 4 pt Abstand.
 - Striche (`stroke`): Haarlinie 0,5, Baustein-Rand 1,5 (bei erhöhtem Kontrast 2), Draht 0 = 1,5, „zuletzt geöffnet“ 2,5, Draht 1 = 3, Symbole 1,75. Im Schaltplan, der auch verkleinert lesbar sein muss: Leitung 0 = 3, Leitung 1 = 4, Bus 6, Hof 10 (`wire-*`).
 - Schatten (`shadow`): `sheet` für Blätter, `sheet-scroll` für Blätter, die als Ganzes rollen (dazu 96 pt Blattfläche unter der Unterkante, damit beim Federn am Ende keine Lücke steht; ein Schatten verlängert die Rollfläche nicht), `float` (`0 8 28`, hell 16 %, dunkel 50 %) für schwebende Karten und die Fokus-Kapsel.
-- Maße (`size`): Navigationsleiste 44, Tab-Leiste 49 plus 34 Home-Indikator, Tastaturzeile 48 mit „Bauteil +“ 76 breit, Werkzeugleiste 52, Segment 32, Baustein 76, Weiter-Karte 64, Nand-Zeile 56, Blatt-Stufen 96 / 46 % der Höhe / bis 59 unter die Oberkante, Griff 36 × 5, Symbole 15 / 22 / 26 (Tab-Leiste).
+- Maße (`size`): Navigationsleiste 44, Tab-Leiste 49 plus 34 Home-Indikator, Tastaturzeile 48 mit „Bauteil +“ 76 breit, Werkzeugleiste 52, Segment 32, Baustein 76, Weiter-Karte 64, Nand-Zeile 56, Blatt-Stufen 96 / 46 % der Höhe / bis unter die Ansichtswahl (ohne sie bis 59 unter die Oberkante), Griff 36 × 5, Symbole 15 / 22 / 26 (Tab-Leiste).
 - Deckkraft (`opacity`): die Abdeckung (`scrim`) hinter Blättern und Fenstern hat 25 %, Leisten mit Unschärfe liegen auf Papier mit 88 %. Der Abschluss-Moment ist eine Karte auf `--sheet` über der Abdeckung, kein Papierschleier.
 
 ### Kartenfamilie
@@ -139,7 +139,7 @@ Grundsatz: Bewegung zeigt Ursache und Wirkung, startet aus einem sichtbaren Zust
 | Token | Wert | Verwendung |
 |---|---|---|
 | `--ease-out` | `cubic-bezier(0.16, 1, 0.3, 1)` | fast alles: Einblenden, Blätter, die aufsteigen, Stempeln |
-| `--ease-in-out` | `cubic-bezier(0.65, 0, 0.35, 1)` | Ausbreitung von Signalen, Tinte füllt sich, Blatt, das der Finger losgelassen hat (mit `--ease-out` spränge es im ersten Bild den halben Weg) |
+| `--ease-in-out` | `cubic-bezier(0.65, 0, 0.35, 1)` | Ausbreitung von Signalen, Tinte füllt sich, Blatt, das der Finger losgelassen hat oder das die Stufe wechselt (mit `--ease-out` spränge es im ersten Bild den halben Weg) |
 | `tap` | 120 ms | Knopfdruck (Skalierung auf 0,97) |
 | `ui` | 220 ms | Segmentwechsel, Randnotiz, Menüs |
 | `fade` | 150 ms | Überblendung; läuft auch bei „Bewegung reduzieren“ (R6) |

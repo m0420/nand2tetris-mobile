@@ -25,6 +25,7 @@ export function WerkbankBlatt({
   onWahl,
   verborgen,
   anfang,
+  unter,
   children,
 }: {
   id: string;
@@ -38,6 +39,8 @@ export function WerkbankBlatt({
   verborgen?: boolean;
   /** Stufe beim Aufbau. */
   anfang?: Stufe;
+  /** Die Ansichtswahl, unter der das große Blatt endet. */
+  unter?: HTMLElement | null;
   /** Der Inhalt des gewählten Reiters. */
   children?: ReactNode;
 }) {
@@ -68,6 +71,7 @@ export function WerkbankBlatt({
       titel={t`Task, test and pins`}
       verborgen={verborgen}
       anfang={anfang}
+      unter={unter}
       kopf={<Statuszeile text={befund.text} ton={befund.ton} aktion={aktion} />}
     >
       <Stapel abstand="3">

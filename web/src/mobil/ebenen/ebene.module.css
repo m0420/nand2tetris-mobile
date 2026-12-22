@@ -24,7 +24,7 @@
  */
 .roller {
   position: absolute;
-  inset: var(--groesse-sheet-large-top) 0 0;
+  inset: var(--blatt-oben, var(--groesse-sheet-large-top)) 0 0;
   overflow: hidden auto;
   overflow-anchor: none;
   overscroll-behavior: contain;
@@ -78,12 +78,12 @@
   font-size: var(--schrift-body-groesse);
   line-height: var(--schrift-body-zeile);
 
-  .ebene[data-art="blatt"] & {
+  .ebene:not([data-art="modal"]) & {
     padding: 0 env(safe-area-inset-right) env(safe-area-inset-bottom)
       env(safe-area-inset-left);
     border-radius: var(--radius-sheet) var(--radius-sheet) 0 0;
     /* Reicht unter die Kante: Federt der Roller am Ende, steht da keine Lücke. */
-    box-shadow: var(--schatten-sheet-scroll);
+    box-shadow: var(--schatten-flaeche, var(--schatten-sheet-scroll));
   }
 
   .ebene[data-art="modal"] & {
@@ -128,7 +128,7 @@
   &::after {
     content: "";
     position: absolute;
-    top: var(--abstand-2);
+    top: var(--griff-oben, var(--abstand-2));
     left: 50%;
     width: var(--groesse-grab-width);
     height: var(--groesse-grab-height);
@@ -194,10 +194,7 @@
   padding: 0 var(--abstand-4) var(--abstand-4);
 }
 
-/*
- * Nicht-modales Blatt: ohne Abdeckung, die Seite daneben nimmt Zeiger an. Die
- * feste niedrige Höhe lässt sie oben frei; die Kopfzeile spart dafür Luft.
- */
+/* Ohne Sperre: keine Abdeckung, die Seite daneben nimmt Zeiger an. */
 .ebene:not([data-modal]) {
   z-index: var(--ebene-sheet);
   pointer-events: none;
@@ -205,10 +202,19 @@
   filter: drop-shadow(var(--schatten-sheet));
 
   & .roller {
-    top: auto;
-    height: var(--groesse-sheet-medium);
     /* Am Roller, nicht an der Fläche: iOS rollt nur, was selbst Zeiger annimmt. */
     pointer-events: auto;
+  }
+}
+
+/*
+ * Nicht-modales Blatt: Die feste niedrige Höhe lässt die Seite oben frei; die
+ * Kopfzeile spart dafür Luft.
+ */
+.ebene[data-art="blatt"]:not([data-modal]) {
+  & .roller {
+    top: auto;
+    height: var(--groesse-sheet-medium);
   }
 
   & .flaeche {

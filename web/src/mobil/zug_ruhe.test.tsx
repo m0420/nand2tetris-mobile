@@ -4,10 +4,16 @@
 // 60 `pointermove` rendert, und hat seine Umkehrprobe in beiden Richtungen.
 import { i18n } from "@lingui/core";
 import { I18nProvider } from "@lingui/react";
-import { cleanup, fireEvent, render } from "@testing-library/react";
+import {
+  act,
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+} from "@testing-library/react";
 import { Profiler, useRef, useState } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { Blatt } from "./ebenen/blatt";
+import { Blatt, DauerBlatt } from "./ebenen/blatt";
 import { EbenenWurzel } from "./ebenen/ebenen_wurzel";
 
 afterEach(() => {
@@ -93,5 +99,48 @@ describe("Zug ohne React-Render", () => {
     }
     expect(vorher).toBeGreaterThan(0);
     expect(commits - vorher).toBe(0);
+  });
+
+  it("Ziehen am dauerhaften Blatt rendert nichts, erst die neue Stufe", () => {
+    vi.useFakeTimers();
+    // Stufen bei 0, 200 und 400; jsdom legt nichts aus.
+    vi.spyOn(HTMLElement.prototype, "clientHeight", "get").mockReturnValue(500);
+    vi.spyOn(HTMLElement.prototype, "offsetHeight", "get").mockReturnValue(400);
+    vi.spyOn(HTMLElement.prototype, "offsetTop", "get").mockReturnValue(200);
+    let commits = 0;
+    render(
+      <I18nProvider i18n={i18n}>
+        <EbenenWurzel>
+          <Profiler id="blatt" onRender={() => commits++}>
+            <DauerBlatt id="werkbank" titel="Test">
+              text
+            </DauerBlatt>
+          </Profiler>
+        </EbenenWurzel>
+      </I18nProvider>,
+    );
+    const roller = document.querySelector("[data-roller]") as HTMLElement;
+    const blatt = screen.getByRole("region", { name: "Test" });
+    const titel = screen.getByRole("heading", { name: "Test" });
+    const vorher = commits;
+    expect(vorher).toBeGreaterThan(0);
+    // Wie iOS: Zeiger und Berührung zugleich, am Kopf, dann rollt WebKit.
+    const finger = { pointerId: 1, isPrimary: true, clientX: 0 };
+    fireEvent.pointerDown(titel, { ...finger, clientY: 500 });
+    fireEvent.touchStart(titel, { touches: [{}] });
+    for (let i = 1; i <= 60; i++) {
+      fireEvent.pointerMove(titel, { ...finger, clientY: 500 - i * 3 });
+      roller.scrollTop = i * 3;
+      fireEvent.scroll(roller);
+    }
+    expect(commits - vorher).toBe(0);
+    // Umkehrprobe: Losgelassen rastet es ein, das sieht der Zähler.
+    fireEvent.touchEnd(titel, { touches: [] });
+    roller.scrollTop = 200;
+    fireEvent.scroll(roller);
+    act(() => vi.runAllTimers());
+    expect(blatt).toHaveAttribute("data-stufe", "mittel");
+    expect(commits - vorher).toBeGreaterThan(0);
+    vi.useRealTimers();
   });
 });

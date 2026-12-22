@@ -2,6 +2,7 @@
 // U1). WebKit rollt unter Playwright nicht mit dem Finger: Hier wird die
 // Rollstellung gesetzt und das Loslassen gemeldet, wie der Roller es tut. Das
 // Gefühl prüft nur der iOS-Simulator (docs/mobil/uebergabe/u1-sicht.md).
+// Am Ende das dauerhafte Blatt der Werkbank (U5, u5-sicht.md).
 // `CI=true npm test -w e2e -- --project=iphone15 --grep "Blatt "`.
 import { expect, type Page, test } from "@playwright/test";
 
@@ -454,4 +455,354 @@ test("Blatt gleitet Umkehrprobe: ein Zurückspringen fällt auf", async ({
   );
   expect(weg).toBeGreaterThan(20);
   expect(sprung).toBeGreaterThan(0.4);
+});
+
+const werkbankBlatt = (page: Page) =>
+  page.getByRole("region", { name: "Task, test and pins" });
+const griff = (page: Page) =>
+  werkbankBlatt(page).getByRole("button", { name: "Resize sheet" });
+
+async function werkbank(page: Page, pfad = "01/werkbank/Xor") {
+  await page.goto(`bauen/platine/${pfad}`);
+  await expect(
+    page.getByTestId("editor-hdl").locator(".cm-line").first(),
+  ).toBeVisible();
+}
+
+/**
+ * Zieht das Werkbank-Blatt auf die Höhe `nach` und lässt es dort los: 0 ist
+ * „klein“, 1 „mittel“, 2 „groß“, dazwischen anteilig. `halten` (ms) ist die
+ * Pause davor; zurück kommt, ob WebKit beim Loslassen einrastet.
+ */
+const zieheNach = (page: Page, nach: number, halten = 50) =>
+  page.evaluate(async ([nach, halten]) => {
+    const roller = document.querySelector("[data-roller]") as HTMLElement;
+    const melde = (art: string) =>
+      roller.dispatchEvent(
+        Object.assign(new Event(art, { bubbles: true, cancelable: true }), {
+          touches: [],
+          targetTouches: [],
+          changedTouches: [],
+        }),
+      );
+    melde("touchstart");
+    // Auf iOS rastet WebKit unter dem Finger nicht und gleitet danach. Hier
+    // spränge es sofort: Geprüft wird darum der eigene Weg in die Stufe.
+    roller.style.scrollSnapType = "none";
+    const von = roller.scrollTop;
+    const mittel = (
+      roller.querySelector("[data-rast=mittel]") as HTMLElement
+    ).offsetTop;
+    const gross = (roller.firstElementChild as HTMLElement).offsetHeight;
+    const bis =
+      nach <= 1 ? nach * mittel : mittel + (nach - 1) * (gross - mittel);
+    for (let i = 1; i <= 10; i++) {
+      roller.scrollTop = von + ((bis - von) * i) / 10;
+      await new Promise((r) => requestAnimationFrame(r));
+    }
+    await new Promise((r) => setTimeout(r, halten));
+    const rastet = document.querySelector("[data-art=dauer][data-rastet]");
+    melde("touchend");
+    return rastet !== null;
+  }, [nach, halten] as const);
+
+test("Blatt gleitet: Werkbank-Blatt am Griff durch alle Stufen", async ({
+  page,
+}) => {
+  await werkbank(page);
+  for (const stufe of ["mittel", "gross", "klein"]) {
+    const bilder = await zeichneAuf(page, () => griff(page).tap());
+    await expect(werkbankBlatt(page)).toHaveAttribute("data-stufe", stufe);
+    gleitet(bilder, stufe);
+  }
+});
+
+test("Blatt gleitet: Werkbank-Blatt losgelassen geht in die nähere Stufe", async ({
+  page,
+}) => {
+  await werkbank(page);
+  for (const [nach, stufe] of [
+    [0.35, "klein"],
+    [0.65, "mittel"],
+    [0.65, "mittel"],
+    [1.65, "gross"],
+    [0.35, "klein"],
+  ] as const) {
+    let ab = 0;
+    const bilder = await zeichneAuf(page, async () => {
+      await zieheNach(page, nach);
+      ab = await page.evaluate(() => performance.now());
+    });
+    await expect(werkbankBlatt(page)).toHaveAttribute("data-stufe", stufe);
+    gleitet(
+      bilder.filter(({ zeit }) => zeit >= ab),
+      `von ${nach} nach ${stufe}`,
+    );
+  }
+});
+
+test("Blatt der Werkbank: hält der Finger an, rastet die App ein", async ({
+  page,
+}) => {
+  // WebKit ginge auch nach einer Pause weiter in Zugrichtung und landete aus
+  // einem Viertel des Wegs in „groß“. Der Finger ohne Pause ist die Umkehrprobe.
+  await werkbank(page);
+  expect(await zieheNach(page, 0.35)).toBe(true);
+  await expect(werkbankBlatt(page)).toHaveAttribute("data-stufe", "klein");
+  await page.waitForTimeout(450);
+  expect(await zieheNach(page, 0.65, 250)).toBe(false);
+  await expect(werkbankBlatt(page)).toHaveAttribute("data-stufe", "mittel");
+  await page.waitForTimeout(450);
+  expect(await zieheNach(page, 1.35, 250)).toBe(false);
+  await expect(werkbankBlatt(page)).toHaveAttribute("data-stufe", "mittel");
+});
+
+test("Blatt der Werkbank: ohne Bewegung steht jede Stufe sofort", async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await werkbank(page);
+  for (const stufe of ["mittel", "gross", "klein"]) {
+    const bilder = await zeichneAuf(page, () => griff(page).tap());
+    await expect(werkbankBlatt(page)).toHaveAttribute("data-stufe", stufe);
+    const { weg, lagen } = miss(bilder);
+    expect(weg, stufe).toBeGreaterThan(20);
+    // Vorher und nachher, nichts dazwischen.
+    expect(lagen, stufe).toBe(2);
+  }
+});
+
+test("Blatt gleitet Umkehrprobe: ein Stufensprung der Werkbank fällt auf", async ({
+  page,
+}) => {
+  await werkbank(page);
+  await page.evaluate(() => {
+    Object.assign(Element.prototype, { animate: undefined });
+  });
+  const { weg, sprung } = miss(
+    await zeichneAuf(page, () => griff(page).tap()),
+  );
+  expect(weg).toBeGreaterThan(20);
+  expect(sprung).toBeGreaterThan(0.4);
+});
+
+test("Blatt gleitet: Werkbank-Blatt läuft beim Testen nur nach oben", async ({
+  page,
+}) => {
+  // Der Testlauf stellt die Stufe und rückt Zeilen ins Bild, beides zugleich.
+  await werkbank(page, "02/werkbank/ALU");
+  const bilder = await zeichneAuf(page, () =>
+    werkbankBlatt(page)
+      .getByRole("button", { name: "Test", exact: true })
+      .tap(),
+  );
+  await expect(werkbankBlatt(page)).toHaveAttribute("data-stufe", "mittel");
+  gleitet(bilder, "Testlauf");
+  expect(rueckschritt(bilder)).toBeLessThan(1);
+});
+
+/** Oberkante des großen Blatts und Unterkante der Ansichtswahl. */
+async function kanten(page: Page) {
+  await expect(async () => {
+    if ((await werkbankBlatt(page).getAttribute("data-stufe")) !== "gross") {
+      await griff(page).tap();
+    }
+    await expect(werkbankBlatt(page)).toHaveAttribute("data-stufe", "gross", {
+      timeout: 500,
+    });
+  }).toPass();
+  await page.waitForTimeout(450);
+  const wahl = await page.getByRole("group", { name: "View" }).boundingBox();
+  const blatt = await werkbankBlatt(page).boundingBox();
+  return {
+    wahl: (wahl?.y ?? 0) + (wahl?.height ?? 0),
+    blatt: blatt?.y ?? 0,
+  };
+}
+
+for (const [name, groesse, schrift] of [
+  ["hoch", { width: 393, height: 852 }, 17],
+  ["quer", { width: 852, height: 393 }, 17],
+  ["AX5 hoch", { width: 393, height: 852 }, 53],
+  ["AX5 quer", { width: 852, height: 393 }, 53],
+] as const) {
+  test(`Blatt groß endet unter der Ansichtswahl: ${name}`, async ({ page }) => {
+    await page.setViewportSize(groesse);
+    await werkbank(page);
+    await page.evaluate((schrift) => {
+      document.documentElement.style.fontSize = `${schrift}px`;
+    }, schrift);
+    const { wahl, blatt } = await kanten(page);
+    expect(blatt).toBeGreaterThanOrEqual(wahl);
+    // Knapp darunter, nicht irgendwo.
+    expect(blatt - wahl).toBeLessThan(12);
+    // Umkehrprobe: Ohne das Maß liefe das Blatt wieder in die Wahl (B14).
+    const ohne = await page.evaluate(() => {
+      const huelle = document.querySelector("[data-art=dauer]") as HTMLElement;
+      huelle.style.setProperty("--unter", "0px");
+      const roller = huelle.querySelector("[data-roller]") as HTMLElement;
+      return roller.getBoundingClientRect().top;
+    });
+    expect(ohne).toBeLessThan(wahl);
+  });
+}
+
+test("Blatt groß ohne Ansichtswahl reicht bis unter die Insel", async ({
+  page,
+}) => {
+  await werkbank(page);
+  await page.getByRole("button", { name: "Focus mode" }).tap();
+  await page.getByRole("button", { name: "Test", exact: true }).tap();
+  await page.getByRole("button", { name: /rows differ/ }).tap();
+  await expect(werkbankBlatt(page)).toHaveAttribute("data-stufe", "klein");
+  await zieheNach(page, 2);
+  await expect(werkbankBlatt(page)).toHaveAttribute("data-stufe", "gross");
+  await expect
+    .poll(async () => (await werkbankBlatt(page).boundingBox())?.y)
+    .toBe(59);
+});
+
+test("Blatt der Werkbank: Drehen und Fokus-Modus behalten die Stufe", async ({
+  page,
+}) => {
+  await werkbank(page);
+  await griff(page).tap();
+  const steht = async (hoehe: number) => {
+    await expect(werkbankBlatt(page)).toHaveAttribute("data-stufe", "mittel");
+    await expect
+      .poll(async () =>
+        Math.abs(
+          ((await werkbankBlatt(page).boundingBox())?.y ?? 0) - hoehe * 0.54,
+        ),
+      )
+      .toBeLessThan(1.5);
+  };
+  await steht(page.viewportSize()?.height ?? 0);
+  await page.setViewportSize({ width: 852, height: 393 });
+  await steht(393);
+  await page.setViewportSize({ width: 393, height: 852 });
+  await steht(852);
+  // Verborgen verliert ein Roller seine Stellung.
+  await page
+    .getByTestId("editor-hdl")
+    .locator(".cm-line")
+    .filter({ hasText: "PARTS:" })
+    .tap({ position: { x: 200, y: 10 } });
+  await expect(werkbankBlatt(page)).toHaveCount(0);
+  await page
+    .getByRole("toolbar", { name: "Keyboard row" })
+    .getByRole("button", { name: "Hide keyboard" })
+    .tap();
+  await steht(852);
+});
+
+test("Blatt der Werkbank: Drehen in „groß“ lässt den Griff stehen", async ({
+  page,
+}) => {
+  // Quer liegt „groß“ viel niedriger. Blieb die alte Rollstellung, stand das
+  // Blatt über seinem Anfang: ohne Griff und unten abgeschnitten.
+  await werkbank(page);
+  await griff(page).tap();
+  await expect(werkbankBlatt(page)).toHaveAttribute("data-stufe", "mittel");
+  await page.waitForTimeout(450);
+  await griff(page).tap();
+  await expect(werkbankBlatt(page)).toHaveAttribute("data-stufe", "gross");
+  await page.waitForTimeout(450);
+  const ueberAnfang = () =>
+    page.evaluate(() => {
+      const roller = document.querySelector(
+        "[data-art=dauer] [data-roller]",
+      ) as HTMLElement;
+      const flaeche = roller.querySelector("[data-flaeche]") as HTMLElement;
+      return Math.abs(
+        roller.getBoundingClientRect().top - flaeche.getBoundingClientRect().top,
+      );
+    });
+  for (const [width, height] of [
+    [852, 393],
+    [393, 852],
+  ]) {
+    await page.setViewportSize({ width, height });
+    await page.waitForTimeout(300);
+    expect(await ueberAnfang(), `${width} breit`).toBeLessThan(1.5);
+    await expect(werkbankBlatt(page)).toHaveAttribute("data-stufe", "gross");
+  }
+});
+
+test("Blatt der Werkbank: der Fokus holt herein, was unter dem Rand liegt", async ({
+  page,
+}) => {
+  await werkbank(page, "02/werkbank/ALU");
+  await griff(page).tap();
+  await werkbankBlatt(page)
+    .getByRole("group", { name: "Sheet" })
+    .getByRole("button", { name: "Test", exact: true })
+    .tap();
+  await page.waitForTimeout(450);
+  const schritt = werkbankBlatt(page).getByRole("button", { name: "Step" });
+  await expect(schritt).not.toBeInViewport();
+  await schritt.focus();
+  await expect(werkbankBlatt(page)).toHaveAttribute("data-stufe", "gross");
+  await expect(schritt).toBeInViewport({ ratio: 1 });
+});
+
+test("Blatt der Werkbank: die Seite darüber bleibt bedienbar", async ({
+  page,
+}) => {
+  await werkbank(page);
+  /** Trifft ein Finger knapp über der Kante das Blatt? */
+  const trifft = () =>
+    werkbankBlatt(page).evaluate((blatt) => {
+      const oben = blatt.getBoundingClientRect().top;
+      const getroffen = document.elementFromPoint(200, oben - 4);
+      return Boolean(getroffen?.closest("[data-art=dauer]"));
+    });
+  for (const stufe of ["klein", "mittel"]) {
+    await expect(werkbankBlatt(page)).toHaveAttribute("data-stufe", stufe);
+    await expect.poll(trifft, stufe).toBe(false);
+    await griff(page).tap();
+    await page.waitForTimeout(450);
+  }
+  // Umkehrprobe: Der Roller ist größer als das Blatt und finge sonst alles ab.
+  await griff(page).tap();
+  await expect(werkbankBlatt(page)).toHaveAttribute("data-stufe", "klein");
+  await page.waitForTimeout(450);
+  expect(await trifft()).toBe(false);
+  await page
+    .locator("[data-art=dauer] [data-roller]")
+    .evaluate((roller: HTMLElement) => {
+      roller.style.clipPath = "none";
+    });
+  expect(await trifft()).toBe(true);
+});
+
+test("Blatt der Werkbank: beim Berühren wird nichts sichtbar", async ({
+  page,
+}) => {
+  // Sonst hält iOS den Tipp für ein Überfahren und schickt keinen Klick: In der
+  // App tat „Test“ nichts. Playwright klickt trotzdem, darum am Stil gemessen.
+  await werkbank(page);
+  await page.waitForTimeout(450);
+  const sichtbar = (tu: "berühren" | "rollen") =>
+    page.evaluate((tu) => {
+      const huelle = document.querySelector("[data-art=dauer]") as HTMLElement;
+      const roller = huelle.querySelector("[data-roller]") as HTMLElement;
+      const reiter = huelle.querySelector("fieldset") as HTMLElement;
+      const zuSehen = () =>
+        reiter.checkVisibility({
+          opacityProperty: true,
+          visibilityProperty: true,
+        });
+      const vorher = zuSehen();
+      if (tu === "berühren") {
+        roller.dispatchEvent(new Event("touchstart", { bubbles: true }));
+      } else roller.dispatchEvent(new Event("scroll"));
+      return { vorher, nachher: zuSehen() };
+    }, tu);
+  expect(await sichtbar("berühren")).toEqual({
+    vorher: false,
+    nachher: false,
+  });
+  // Umkehrprobe: Rollt es, erscheint der Inhalt, und die Messung sieht es.
+  expect(await sichtbar("rollen")).toEqual({ vorher: false, nachher: true });
 });

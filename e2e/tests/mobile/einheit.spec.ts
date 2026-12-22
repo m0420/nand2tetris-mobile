@@ -86,7 +86,7 @@ function messeKarten(zustand: string): Messung {
     let erwarteteFlaeche = getComputedStyle(fl).backgroundColor;
     fl.remove();
     // Auf einem Blatt hat die Liste keine eigene Fläche (U3).
-    if (art === "liste" && e.closest("[data-flaeche], section[data-stufe]")) {
+    if (art === "liste" && e.closest("[data-flaeche]")) {
       erwarteteFlaeche = "rgba(0, 0, 0, 0)";
     }
     if (s.backgroundColor !== erwarteteFlaeche) {

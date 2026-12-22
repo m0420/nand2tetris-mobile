@@ -15,6 +15,7 @@ import {
   versatz,
   wartet,
 } from "./gleiten";
+import { Griff } from "./griff";
 import type { Grund } from "./modell";
 import { mitPunkt, nachLoslassen, type Spurpunkt, tempo } from "./ruhelage";
 
@@ -189,14 +190,7 @@ export function Rahmen({
             aria-labelledby={titelId}
           >
             {art === "blatt" && (
-              <div className={styles.griff}>
-                <button
-                  type="button"
-                  className={styles.griffKnopf}
-                  aria-label={t`Close`}
-                  onClick={() => onSchliessen("knopf")}
-                />
-              </div>
+              <Griff label={t`Close`} onClick={() => onSchliessen("knopf")} />
             )}
             {/* Kopfzeile wie eine Leiste: Die Schrift ist gedeckelt, sonst
                 rutscht der Knopf bei AX-Größen aus dem Bild. */}

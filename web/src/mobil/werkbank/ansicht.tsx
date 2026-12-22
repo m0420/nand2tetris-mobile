@@ -78,6 +78,8 @@ export function WerkbankAnsicht({
   const { t } = useLingui();
   // Im Fokus holt ein Wischen das Blatt zurück, ohne den Fokus zu verlassen.
   const [blattImFokus, setBlattImFokus] = useState(false);
+  // Das große Blatt endet unter der Ansichtswahl; im Fokus gibt es keine (B14).
+  const [umschalter, setUmschalter] = useState<HTMLElement | null>(null);
   const blattSichtbar = !tastatur && (!fokus || blattImFokus);
   const beende = () => {
     setBlattImFokus(false);
@@ -129,12 +131,14 @@ export function WerkbankAnsicht({
           onWahl={onWahl}
           verborgen={!blattSichtbar}
           anfang={stufe}
+          unter={umschalter}
         >
           {inhalt}
         </WerkbankBlatt>
       }
     >
       <Arbeitsflaeche
+        kopfRef={setUmschalter}
         kopf={
           fokus ? undefined : (
             <Segment

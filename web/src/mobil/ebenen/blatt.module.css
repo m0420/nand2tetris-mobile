@@ -1,104 +1,131 @@
-.blatt {
-  position: fixed;
-  inset: auto 0 0;
-  z-index: var(--ebene-sheet);
-  display: flex;
-  flex-direction: column;
-  margin: 0;
-  padding: 0 env(safe-area-inset-right) env(safe-area-inset-bottom)
-    env(safe-area-inset-left);
-  border-radius: var(--radius-sheet) var(--radius-sheet) 0 0;
-  background: var(--farbe-sheet);
-  box-shadow: var(--schatten-sheet);
-  color: var(--farbe-ink);
-  font-family: var(--schrift-text);
-  font-size: var(--schrift-body-groesse);
-  line-height: var(--schrift-body-zeile);
+/*
+ * Das dauerhafte Blatt benutzt Roller, Fläche und Griff aus ebene.module.css.
+ * Hier steht nur, was es anders macht: Es wird nie hinausgeschoben, sondern
+ * rastet in drei Stufen ein, und sein Kopf bleibt stehen.
+ */
 
+/* Beide rechnen gleich: das Blatt und der Platz, den die Seite ihm lässt. */
+.dauer,
+.platz {
+  /* „groß“ endet unter dem, was darüber bedienbar bleibt (B14). */
+  --blatt-oben: max(var(--groesse-sheet-large-top), var(--unter));
+  --hoehe-mittel: min(
+    var(--groesse-sheet-medium),
+    calc(100dvh - var(--blatt-oben))
+  );
   /*
-   * Die Höhe ändert sich sofort; blatt.tsx gleitet das Blatt per transform von
-   * der alten Lage in die neue (R3, theme.md). Schrumpft es, deckt diese
-   * Verlängerung die Lücke unter ihm, bis es unten angekommen ist.
+   * „klein“ ist 96 pt hoch, über dem Home-Indikator. Braucht der Kopf bei großer
+   * Schrift mehr, wächst die Stufe mit (theme.md), höchstens bis „mittel“.
    */
-  &::after {
-    content: "";
-    position: absolute;
-    top: 100%;
-    right: 0;
-    left: 0;
-    height: 100dvh;
-    background: var(--farbe-sheet);
-    pointer-events: none;
+  --hoehe-klein: min(
+    calc(
+      max(
+        var(--groesse-target) +
+        var(--kopf-hoehe),
+        var(--groesse-sheet-small)
+      ) +
+      env(safe-area-inset-bottom)
+    ),
+    var(--hoehe-mittel)
+  );
+}
+
+/*
+ * In Ruhe nimmt der Roller nur an, wo das Blatt liegt; `clip-path` gilt auch für
+ * Berührungen, die Seite darüber bleibt bedienbar. Sobald ein Finger aufliegt
+ * oder sich etwas bewegt, ist er ganz offen: Dort könnte das Blatt gleich
+ * stehen. Der Strich mehr hält den Griff ganz darin, wenn die Kante zwischen
+ * zwei Punkten liegt.
+ */
+.dauer:not([data-rastet], [data-bewegt]) {
+  &[data-stufe="klein"] .roller {
+    clip-path: inset(calc(100% - var(--hoehe-klein) - var(--strich-part)) 0 0);
   }
 
-  /* Über dem Home-Indikator. */
-  &[data-stufe="klein"] {
-    height: calc(var(--hoehe-klein) + env(safe-area-inset-bottom));
-  }
-
-  &[hidden] {
-    display: none;
-  }
-
-  &[data-stufe="mittel"] {
-    height: var(--groesse-sheet-medium);
-  }
-
-  &[data-stufe="gross"] {
-    height: calc(100dvh - var(--groesse-sheet-large-top));
-  }
-
-  & :focus-visible {
-    outline: var(--groesse-focus-width) solid var(--farbe-blue);
-    outline-offset: var(--groesse-focus-offset);
+  &[data-stufe="mittel"] .roller {
+    clip-path: inset(calc(100% - var(--hoehe-mittel) - var(--strich-part)) 0 0);
   }
 }
 
 /*
- * „klein“ ist 96 pt hoch. Braucht der Kopf bei großer Schrift mehr, wächst die
- * Stufe mit (theme.md), höchstens bis „mittel“.
+ * In „klein“ steht nur der Kopf, der Rest ist nicht zu erreichen. Der Inhalt
+ * erscheint erst, wenn es rollt, nicht schon beim Berühren: Wird dabei etwas
+ * Antippbares sichtbar, hält iOS den Tipp für ein Überfahren, und „Test“
+ * bekommt keinen Klick.
  */
-.blatt,
-.platz {
-  --hoehe-klein: min(
-    max(var(--kopf-hoehe), var(--groesse-sheet-small)),
-    var(--groesse-sheet-medium)
-  );
-}
-
-.kopf {
-  flex: none;
-  touch-action: none;
-}
-
-/* In „klein“ steht nur der Kopf; der Inhalt ist auch nicht zu erreichen. */
-.blatt[data-stufe="klein"]:not([data-ziehend]) .inhalt {
+.dauer[data-stufe="klein"]:not([data-bewegt]) .inhalt {
   /* biome-ignore lint/plugin: S16: in „klein“ steht nur der Kopf, keine Lücke */
   visibility: hidden;
-  padding-bottom: 0;
 }
 
-/* Trefferfläche 44 pt hoch, sichtbar ist nur der Griff. */
-.griffKnopf {
+/*
+ * Eingerastet wird nur nach einem Finger. Immer an, holte es zurück, was Fokus
+ * und VoiceOver ins Bild rollen.
+ */
+.dauer:not([data-rastet]) .roller {
+  scroll-snap-type: none;
+}
+
+/* Den Schatten wirft der Rahmen; hier nur die Reserve beim Federn. */
+.dauer {
+  --schatten-flaeche: 0 var(--abstand-9) 0 0 var(--farbe-sheet);
+}
+
+/* Über dem Blatt; ganz oben gerollt schaut davon nur „klein“ herein. */
+.frei {
+  position: relative;
+  height: calc(100% - var(--hoehe-klein));
+}
+
+/* Die Einrastpunkte „klein“ und „mittel“; „groß“ ist der Anfang der Fläche. */
+.rast {
+  position: absolute;
+  top: 0;
+  width: var(--strich-hair);
+  height: var(--strich-hair);
+  scroll-snap-align: start;
+  scroll-snap-stop: always;
+
+  &[data-rast="mittel"] {
+    top: calc(var(--hoehe-mittel) - var(--hoehe-klein));
+  }
+}
+
+/* Kurzer Inhalt: Die Fläche reicht trotzdem bis unten. */
+.halt {
   display: flex;
-  justify-content: center;
-  align-items: center;
-  width: 100%;
-  height: var(--groesse-target);
-  margin: 0;
-  padding: 0;
-  border: 0;
-  border-radius: 0;
-  background: none;
-  box-shadow: none;
-  transition: none;
+  flex-direction: column;
+  min-height: 100%;
+  scroll-snap-stop: always;
 }
 
-.griff {
-  width: var(--groesse-grab-width);
-  height: var(--groesse-grab-height);
-  border-radius: var(--radius-pill);
-  background: var(--farbe-rule);
+.flaeche {
+  flex: 1 0 auto;
+
+  /* Erst in „groß“ rollt ein Feld für sich, vorher zieht man am ganzen Blatt. */
+  &:not([data-stufe="gross"]) [data-rollfeld] {
+    overflow-y: hidden;
+  }
+
+  /* Der Griff steht mittig in seiner Trefferfläche. */
+  --griff-oben: calc((var(--groesse-target) - var(--groesse-grab-height)) / 2);
+
+  & > :first-child {
+    height: var(--groesse-target);
+  }
+}
+
+/* Der Inhalt verschwindet unter dem Kopf, nicht zwischen ihm und dem Griff. */
+:global(:root:not([data-schrift="ax"])) .flaeche > :first-child {
+  background: var(--farbe-sheet);
+}
+
+/* Statuszeile und „Test“ sind ein Bedienfeld: Sie bleiben unter dem Griff. */
+.kopf {
+  position: sticky;
+  top: var(--groesse-target);
+  z-index: var(--ebene-bar);
+  background: var(--farbe-sheet);
 }
 
 .titel {
@@ -114,75 +141,23 @@
 }
 
 .inhalt {
-  flex: 1;
-  min-height: 0;
-  overflow: auto;
-  overscroll-behavior: contain;
   padding: 0 var(--abstand-4) var(--abstand-4);
-}
-
-/* Unsichtbare Maßstäbe: ihre Höhe ist die der Stufen. */
-.mass {
-  position: absolute;
-  width: 0;
-  /* biome-ignore lint/plugin: S16: Maßstab ohne Inhalt, kein Bedienelement */
-  visibility: hidden;
-
-  &[data-mass="klein"] {
-    height: calc(var(--hoehe-klein) + env(safe-area-inset-bottom));
-  }
-
-  &[data-mass="mittel"] {
-    height: var(--groesse-sheet-medium);
-  }
-
-  &[data-mass="gross"] {
-    height: calc(100dvh - var(--groesse-sheet-large-top));
-  }
 }
 
 .platz {
   flex: none;
 
-  &[hidden] {
-    display: none;
-  }
-
   &[data-stufe="klein"] {
-    height: calc(var(--hoehe-klein) + env(safe-area-inset-bottom));
+    height: var(--hoehe-klein);
   }
 
   &[data-stufe="mittel"],
   &[data-stufe="gross"] {
-    height: var(--groesse-sheet-medium);
+    height: var(--hoehe-mittel);
   }
 }
 
-/*
- * Sehr große Schrift: Kopf und Inhalt rollen zusammen, sonst verdeckt der Kopf
- * den Inhalt.
- */
-:global(:root[data-schrift="ax"]) {
-  .blatt {
-    overflow-y: auto;
-    overscroll-behavior: contain;
-  }
-
-  .kopf {
-    touch-action: pan-y;
-  }
-
-  .griffKnopf {
-    flex: none;
-    touch-action: none;
-  }
-
-  .inhalt {
-    flex: none;
-    overflow: visible;
-  }
-
-  .blatt[data-stufe="klein"]:not([data-ziehend]) .inhalt {
-    display: none;
-  }
+/* Sehr große Schrift: Der Kopf rollt mit, sonst verdeckte er den Inhalt. */
+:global(:root[data-schrift="ax"]) .kopf {
+  position: static;
 }

@@ -384,7 +384,11 @@ export async function messe(rand: Rand): Promise<Befund[]> {
     return schneidet(stil.overflowX) || schneidet(stil.overflowY);
   });
   for (const ziel of elemente.filter((e) => e.matches(BEDIENBAR))) {
+    const roller = ziel.closest("[data-roller]");
+    const lageVorher = roller?.scrollTop;
     ziel.scrollIntoView({ block: "center", inline: "center" });
+    // Rollt das Werkbank-Blatt, wächst es in die nächste Stufe und gleitet.
+    if (roller && roller.scrollTop !== lageVorher) await warte(450);
     for (const [e, top, left] of fest) {
       const stil = getComputedStyle(e);
       if (schneidet(stil.overflowY)) e.scrollTop = top;

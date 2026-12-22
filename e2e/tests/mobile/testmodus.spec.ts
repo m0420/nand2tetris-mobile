@@ -31,23 +31,31 @@ async function stufe(page: Page, ziel: "klein" | "mittel" | "gross") {
     if ((await sheet(page).getAttribute("data-stufe")) === ziel) return;
     await resize(page).tap();
     await page.waitForTimeout(350);
+    // Trifft `tap` den Griff noch im Gleiten, rollt Playwright ihn selbst ins
+    // Bild und verstellt damit das Blatt.
+    await expect(page.locator("[data-art=dauer]")).not.toHaveAttribute(
+      "data-bewegt",
+    );
   }
   await expect(sheet(page)).toHaveAttribute("data-stufe", ziel);
 }
 
-/** Die Reiter stehen ganz im Blatt: Nichts hat den Inhalt unter den Kopf gerollt. */
+/** Die Reiter stehen ganz im Blatt: Nichts hat sie unter den Kopf gerollt. */
 async function reiterSichtbar(page: Page) {
   await page.waitForTimeout(600);
   expect(
     await sheet(page).evaluate((blatt) => {
-        const inhalt = blatt.querySelector<HTMLElement>("[tabindex='0']");
+        const kopf = blatt.querySelector("[role=status], output");
         const leiste = blatt.querySelector<HTMLElement>("fieldset");
-        if (!inhalt || !leiste) return "fehlt";
-        const innen = inhalt.getBoundingClientRect();
+        const roller = blatt.closest<HTMLElement>("[data-roller]");
+        if (!kopf || !leiste || !roller) return "fehlt";
+        const innen = kopf.getBoundingClientRect();
         const aussen = leiste.getBoundingClientRect();
-        return inhalt.scrollTop === 0 && aussen.top >= innen.top
+        // Der Roller ist nur so weit gerollt, wie das Blatt offen steht.
+        const offen = window.innerHeight - blatt.getBoundingClientRect().top;
+        return aussen.top >= innen.bottom && offen >= aussen.bottom - innen.top
           ? "ok"
-          : `gerollt um ${inhalt.scrollTop}`;
+          : `gerollt um ${roller.scrollTop}`;
       }),
   ).toBe("ok");
 }
@@ -134,5 +142,50 @@ test.describe("Testmodus Wege", () => {
     await line(page, "PARTS:").tap({ position: { x: 200, y: 10 } });
     await key(page, "Test").tap();
     await herauskommen(page);
+  });
+
+  test("Laufende Zeile bleibt im mittleren Blatt zu sehen", async ({ page }) => {
+    // Eingebaut läuft der Test durch alle Zeilen, ohne Abweichung.
+    await open(page, "ALU", "02");
+    const eingebaut = page
+      .getByRole("dialog")
+      .getByRole("button", { name: "Try the built-in ALU" });
+    await expect(async () => {
+      if (!(await eingebaut.isVisible())) {
+        await page.getByRole("button", { name: "More" }).tap();
+      }
+      await eingebaut.tap({ timeout: 1000 });
+      await expect(eingebaut).toBeHidden({ timeout: 1000 });
+    }).toPass();
+    await sheet(page).getByRole("button", { name: "Test", exact: true }).tap();
+    await expect(sheet(page)).toHaveAttribute("data-stufe", "mittel");
+    const { zeilen, verdeckt } = await sheet(page).evaluate(async (blatt) => {
+        // Je Zeile, wie sie zuletzt stand: React rückt sie ein, zwei Bilder
+        // nach dem Wechsel.
+        const zeilen = new Map<number, string>();
+        for (let i = 0; i < 200; i++) {
+          // Nach dem Zeichnen: Erst dann hat React die Zeile gerückt.
+          await new Promise((r) => requestAnimationFrame(r));
+          await new Promise((r) => setTimeout(r));
+          const zeile = blatt.querySelector<HTMLTableRowElement>(
+            "tr[data-zustand=laeuft]",
+          );
+          // Solange das Blatt noch steigt, steht nichts an seinem Platz.
+          if (!zeile || blatt.getAnimations().length > 0) continue;
+          const { top, bottom } = zeile.getBoundingClientRect();
+          // Die letzten Zeilen stehen im Feld ganz unten; weiter rollt es nicht.
+          const feld = zeile.closest("[data-rollfeld]") as HTMLElement;
+          const amEnde =
+            feld.scrollTop + feld.clientHeight >= feld.scrollHeight - 1;
+          const weg = top < 0 || (!amEnde && bottom > window.innerHeight + 1);
+          zeilen.set(zeile.rowIndex, weg ? `${top} bis ${bottom}` : "");
+        }
+        const verdeckt = [...zeilen].filter(([, lage]) => lage !== "");
+        return { zeilen: zeilen.size, verdeckt };
+      });
+    expect(zeilen).toBeGreaterThan(5);
+    expect(verdeckt).toEqual([]);
+    await expect(sheet(page)).toHaveAttribute("data-stufe", "mittel");
+    await reiterSichtbar(page);
   });
 });

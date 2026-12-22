@@ -91,6 +91,7 @@ export function Speicherliste({
     <div
       ref={liste}
       className={stile.liste}
+      data-rollfeld
       style={{ height: sichtbar * zeile }}
       role="group"
       aria-label={label}

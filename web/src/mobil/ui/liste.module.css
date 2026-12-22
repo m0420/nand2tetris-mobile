@@ -82,7 +82,7 @@
  * färbt trotzdem bis an den Rand, als Schatten links und rechts: Ein negativer
  * Rand liefe in jedem Kasten dazwischen über.
  */
-:global(:is([data-flaeche], section[data-stufe])) {
+:global([data-flaeche]) {
   .liste:not(:global([data-karte]) .liste) {
     .zeile {
       padding-inline: 0;

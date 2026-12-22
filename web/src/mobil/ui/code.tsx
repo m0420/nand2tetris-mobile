@@ -15,11 +15,14 @@ export interface Marke {
 export function Code({
   art = "code",
   marke,
+  wort,
   children,
 }: {
   art?: "code" | "digits";
   /** Die hervorgehobene Zeile eines Textes; sie rückt in den Ausschnitt. */
   marke?: Marke;
+  /** Ein Bezeichner, der überall im Text hervorgehoben wird. */
+  wort?: string;
   children: ReactNode;
 }) {
   const markiert = useRef<HTMLSpanElement>(null);
@@ -54,7 +57,18 @@ export function Code({
                 </span>
               );
             })
-        : children}
+        : wort && typeof children === "string"
+          ? // Die Fundstellen stehen an den ungeraden Plätzen.
+            children.split(new RegExp(`\\b(${wort})\\b`)).map((teil, i) =>
+              i % 2 ? (
+                <mark key={i} className={stile.wort}>
+                  {teil}
+                </mark>
+              ) : (
+                teil
+              ),
+            )
+          : children}
     </code>
   );
 }

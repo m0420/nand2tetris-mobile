@@ -20,10 +20,13 @@ import { ebenen } from "../ebenen/speicher";
 import { Ich } from "../ich/ich";
 import { KAPITEL_MANIFESTE } from "../kapitel";
 import { EIGENE, FREIER_SIMULATOR } from "../kapitel/werkzeuge";
+import { EINHEITEN } from "../lektionen/verzeichnis";
 import { Platine } from "../platine/platine";
 import { starteSchrift } from "../theme/schrift";
+import { Bildschirm as Seite } from "../ui/bildschirm";
 import { BildschirmStapel, type Schicht } from "../ui/bildschirm_stapel";
 import { Laden } from "../ui/laden";
+import { Navigationsleiste } from "../ui/navigationsleiste";
 // biome-ignore lint/suspicious/noShadowRestrictedNames: framework.md 4.4 nennt den Baustein <Symbol>
 import { Symbol } from "../ui/symbol";
 import { TabLeiste } from "../ui/tab_leiste";
@@ -61,6 +64,11 @@ const ladeDateiliste = () =>
     default: m.Dateiliste,
   }));
 const Dateiliste = lazy(ladeDateiliste);
+
+// Karten und Fragen gehören nicht ins Einstiegsbündel.
+const ladeLektion = () =>
+  import("../lektionen/lektion").then((m) => ({ default: m.Lektion }));
+const Lektion = lazy(ladeLektion);
 
 type FileSystem = ContextType<typeof BaseContext>["fs"];
 
@@ -129,17 +137,18 @@ export function Geruest({
     oeffne: (id: string) => void,
   ) => ReactNode;
 }) {
-  const { t } = useLingui();
+  const { t, i18n } = useLingui();
   const { fs } = useContext(BaseContext);
   const [zustand, sende] = useReducer(navReducer, fs, anfang);
 
   useEffect(() => starteSchrift(), []);
-  // Beide sind geladen, bevor jemand hineingeht (R7, docs/design/theme.md).
+  // Alle sind geladen, bevor jemand hineingeht (R7, docs/design/theme.md).
   useEffect(
     () =>
       nachDemStart(() => {
         void ladeWerkbank();
         void ladeDateiliste();
+        void ladeLektion();
       }),
     [],
   );
@@ -194,6 +203,14 @@ export function Geruest({
   };
 
   const oeffneWerkzeug = (id: string) => oeffne("werkzeug", id);
+  // Aus dem Ende einer Einheit: In „Lernen“ bleibt die Liste zurück, in „Bauen“
+  // liegt die Platine direkt über dem Bauplan.
+  const zurPlatine = (kapitel: number) => {
+    sende({ art: "zurueck", hatModal: false });
+    sende({ art: "tab", tab: "bauen" });
+    sende({ art: "zurueckBis", ziel: "bauplan" });
+    oeffne("platine", kapitelVon(String(kapitel)));
+  };
 
   const inhalt = (
     stapel: readonly Bildschirm[],
@@ -262,9 +279,39 @@ export function Geruest({
           </WerkzeugBildschirm>
         );
       case "kurs":
-        return <Kurs />;
-      case "einheit":
-        return <Kurs onZurueck={zurueck} />;
+        return <Kurs onEinheit={(n) => oeffne("einheit", n)} />;
+      case "einheit": {
+        const einheit = EINHEITEN.find((e) => e.nummer === b.parameter);
+        // Eine Adresse ohne Einheit führt zur Liste.
+        if (!einheit) {
+          return (
+            <Kurs onEinheit={(n) => oeffne("einheit", n)} onZurueck={zurueck} />
+          );
+        }
+        return (
+          <Suspense
+            fallback={
+              <Seite
+                schluessel=""
+                kopf={
+                  <Navigationsleiste
+                    titel={i18n._(einheit.titel)}
+                    onZurueck={zurueck}
+                  />
+                }
+              >
+                <Laden aktiv />
+              </Seite>
+            }
+          >
+            <Lektion
+              einheit={einheit}
+              onZurueck={zurueck}
+              onBauen={zurPlatine}
+            />
+          </Suspense>
+        );
+      }
       case "ich":
         return <Ich onUeber={() => oeffneWerkzeug("about")} />;
     }

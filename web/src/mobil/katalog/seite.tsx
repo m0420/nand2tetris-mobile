@@ -54,7 +54,7 @@ const zustaende = new Map<string, ReactNode>(
 
 // Diese Bausteine reichen in der App bis an den Bildschirmrand.
 const RANDLOS =
-  /^(nav|bauplan|platine|ich|werkbank\/werkbank|ui\/(bildschirm|bildschirm_fokus|bildschirm_stapel|navigationsleiste|tab_leiste|tastaturzeile))\//;
+  /^(nav|bauplan|platine|ich|lektionen|werkbank\/werkbank|ui\/(bildschirm|bildschirm_fokus|bildschirm_stapel|navigationsleiste|tab_leiste|tastaturzeile))\//;
 
 function stelleEin({ theme, schrift, locale, bewegung }: Variante) {
   const wurzel = document.documentElement;

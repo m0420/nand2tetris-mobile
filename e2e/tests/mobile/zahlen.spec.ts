@@ -1,6 +1,7 @@
 // Zahlen und Innenleben (docs/aufgaben/h-hardware-simulator.md, H4).
 // `npm test -w e2e -- --project=iphone15 --grep "Zahlenblock Not16|Bauteile"`.
 import { expect, type Page, test } from "@playwright/test";
+import { tippeGriff } from "./griff";
 
 const zeile = (page: Page, text: string) =>
   page.getByTestId("editor-hdl").locator(".cm-line").filter({ hasText: text });
@@ -13,7 +14,7 @@ async function oeffne(page: Page, chip: string) {
 }
 
 async function zeigePins(page: Page) {
-  await blatt(page).getByRole("button", { name: "Resize sheet" }).tap();
+  await tippeGriff(page, "mittel");
   await blatt(page)
     .getByRole("group", { name: "Sheet" })
     .getByRole("button", { name: "Pins", exact: true })
@@ -26,6 +27,8 @@ test("Zahlenblock Not16", async ({ page }) => {
   await page.getByRole("button", { name: "More" }).tap();
   await page.getByRole("button", { name: "Try the built-in Not16" }).tap();
   await zeigePins(page);
+  // In „mittel“ liegt nicht alles frei, und Playwright rollte selbst am Blatt.
+  await tippeGriff(page, "gross");
   const pins = blatt(page);
   const bit = (name: string, i: number) =>
     pins.getByRole("button", { name: `${name}[${i}]`, exact: true });

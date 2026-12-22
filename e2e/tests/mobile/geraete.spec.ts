@@ -1,6 +1,7 @@
 // Geräte (docs/aufgaben/h-hardware-simulator.md, H5).
 // `npm test -w e2e -- --project=iphone15 --grep "Geräte"`.
 import { expect, type Locator, type Page, test } from "@playwright/test";
+import { tippeGriff } from "./griff";
 
 const blatt = (page: Page) =>
   page.getByRole("region", { name: "Task, test and pins" });
@@ -21,7 +22,7 @@ async function oeffne(page: Page, kapitel: string, chip: string, reiter: string)
     if (await eingebaut.isVisible()) await eingebaut.tap({ timeout: 1000 });
     await expect(eingebaut).toBeHidden({ timeout: 1000 });
   }).toPass();
-  await blatt(page).getByRole("button", { name: "Resize sheet" }).tap();
+  await tippeGriff(page, "mittel");
   await blatt(page)
     .getByRole("group", { name: "Sheet" })
     .getByRole("button", { name: reiter, exact: true })

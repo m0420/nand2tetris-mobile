@@ -1,6 +1,7 @@
 // Takt und Testlauf (docs/aufgaben/h-hardware-simulator.md, H3).
 // `npm test -w e2e -- --project=iphone15 --grep "Takt|Test CPU Skript|Tempo sichtbar"`.
 import { expect, type Page, test } from "@playwright/test";
+import { tippeGriff } from "./griff";
 
 const blatt = (page: Page) =>
   page.getByRole("region", { name: "Task, test and pins" });
@@ -11,7 +12,7 @@ async function oeffne(page: Page, kapitel: string, chip: string, tab: string) {
   await expect(
     page.getByTestId("editor-hdl").locator(".cm-line").first(),
   ).toBeVisible();
-  await blatt(page).getByRole("button", { name: "Resize sheet" }).tap();
+  await tippeGriff(page, "mittel");
   await blatt(page)
     .getByRole("group", { name: "Sheet" })
     .getByRole("button", { name: tab, exact: true })

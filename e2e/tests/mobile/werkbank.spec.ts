@@ -1,6 +1,7 @@
 // Die Werkbank (docs/design/umsetzung.md K3, kapitel-1.md 2 und 3).
 // `npm test -w e2e -- --project=iphone15 --grep "Werkbank"`.
 import { expect, type Page, test } from "@playwright/test";
+import { tippeGriff } from "./griff";
 
 const hdl = (page: Page) => page.getByTestId("editor-hdl");
 const line = (page: Page, text: string) =>
@@ -65,7 +66,7 @@ test("Werkbank Pins", async ({ page }) => {
   await openXor(page);
   await writePart(page, "Or(a=a, b=b, out=out);");
   await key(page, "Hide keyboard").tap();
-  await sheet(page).getByRole("button", { name: "Resize sheet" }).tap();
+  await tippeGriff(page, "mittel");
   await tab(page, "Pins").tap();
 
   const a = sheet(page).getByRole("button", { name: "a", exact: true });
@@ -85,7 +86,7 @@ test("Werkbank Pins", async ({ page }) => {
   await a.tap();
   await expect(out(1)).toBeVisible();
   await page.reload();
-  await sheet(page).getByRole("button", { name: "Resize sheet" }).tap();
+  await tippeGriff(page, "mittel");
   await expect(a).toHaveAttribute("aria-pressed", "true");
   await expect(out(1)).toBeVisible();
 
@@ -101,7 +102,7 @@ test("Werkbank Fokus: nur das Werk, die Kapsel und das Ergebnis", async ({
 }) => {
   await openXor(page);
   // Aus „mittel“: Im Fokus kommt das Blatt trotzdem in „klein“ zurück.
-  await sheet(page).getByRole("button", { name: "Resize sheet" }).tap();
+  await tippeGriff(page, "mittel");
   await expect(sheet(page)).toHaveAttribute("data-stufe", "mittel");
   await page.getByRole("button", { name: "Focus mode" }).tap();
   await expect(page.getByRole("heading", { name: "Xor" })).toHaveCount(0);

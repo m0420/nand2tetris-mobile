@@ -69,6 +69,37 @@
   }
 }
 
+.knopf[data-ton="warnung"] {
+  color: var(--farbe-coral);
+
+  .symbol {
+    color: inherit;
+  }
+}
+
+/*
+ * Auf einem Blatt stehen die Zeilen auf der Linie der Überschrift. Der Druck
+ * färbt trotzdem bis an den Rand, als Schatten links und rechts: Ein negativer
+ * Rand liefe in jedem Kasten dazwischen über.
+ */
+:global([data-flaeche]) {
+  .liste:not(:global([data-karte]) .liste) {
+    .zeile {
+      padding-inline: 0;
+    }
+
+    .eintrag + .eintrag::before {
+      left: 0;
+    }
+
+    .knopf:active {
+      box-shadow:
+        var(--abstand-4) 0 var(--farbe-sunken),
+        calc(-1 * var(--abstand-4)) 0 var(--farbe-sunken);
+    }
+  }
+}
+
 .mitte {
   display: flex;
   flex: 1;

@@ -1,0 +1,5 @@
+/* Der zerstörende Knopf steht über die ganze Breite des Fensters. */
+.knopf {
+  display: flex;
+  flex-direction: column;
+}

@@ -31,20 +31,12 @@ export const zustaende = [
   },
   {
     id: "gross",
-    darstellung: <Navigationsleiste titel={LANG} gross />,
+    darstellung: <Navigationsleiste titel={LANG} gross onZurueck={nichts} />,
   },
   {
-    id: "gross-mit-zurueck-text",
+    id: "zurueck-text-zu-lang",
     darstellung: (
-      <>
-        <Navigationsleiste
-          titel={LANG}
-          gross
-          onZurueck={nichts}
-          zurueckText={LANG}
-        />
-        <Text als="p">{LANG}</Text>
-      </>
+      <Navigationsleiste titel={LANG} onZurueck={nichts} zurueckText={LANG} />
     ),
   },
 ];

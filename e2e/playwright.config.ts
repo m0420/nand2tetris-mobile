@@ -16,7 +16,9 @@ const KATALOG = Boolean(process.env.N2T_KATALOG);
 const KATALOG_TEST = "**/mobile/katalog.spec.ts";
 
 const PREVIEW_PORT = LEISTUNG ? 4173 : KATALOG ? 4174 : undefined;
-const BASE_URL = `http://localhost:${PREVIEW_PORT ?? 5173}/web-ide/`;
+// `N2T_PORT` lets several checkouts run their tests at the same time.
+const DEV_PORT = Number(process.env.N2T_PORT ?? 5173);
+const BASE_URL = `http://localhost:${PREVIEW_PORT ?? DEV_PORT}/web-ide/`;
 
 export default defineConfig({
   testDir: "tests",
@@ -67,7 +69,7 @@ export default defineConfig({
   webServer: {
     command: PREVIEW_PORT
       ? `npm run build -w web -- ${KATALOG ? "--mode katalog" : ""} && npm exec -w web -- vite preview --port ${PREVIEW_PORT} --strictPort`
-      : "npm run start -w web",
+      : `npm run start -w web -- --port ${DEV_PORT} --strictPort`,
     cwd: "..",
     url: BASE_URL,
     // Never measure a server that is already running.

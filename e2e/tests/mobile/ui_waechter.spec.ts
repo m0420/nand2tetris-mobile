@@ -203,3 +203,103 @@ test.describe("UI-Wächter", () => {
     });
   }
 });
+
+// Reiter und Knöpfe brechen nie im Wort (U3, B10): Ein Wort, das auf zwei
+// Zeilen steht, ist ein Fund, mit oder ohne Trennstrich. Gemeint sind
+// `ui/knopf`, die Reiter (`Segment`) und „Done“/„Cancel“ einer Ebene. Zeilen
+// und antippbare Karten sind Inhalt. Ein Wort, das breiter ist als der
+// Bildschirm abzüglich Seite, Kasten darauf und Knopfabstand, muss brechen und
+// zählt nicht.
+const WORTLAEUFE = (["en", "lang"] as const).flatMap((locale) =>
+  [17, 53].map((schrift) => ({ locale, schrift })),
+);
+
+/** Läuft in der Seite. */
+function getrennteWoerter(zustand: string): string[] {
+  const funde = new Set<string>();
+  const knoepfe = document.querySelectorAll(
+    "button[data-variante], fieldset[data-leiste] button, [data-flaeche] h2 + button",
+  );
+  const seite = Number.parseFloat(
+    getComputedStyle(document.documentElement).getPropertyValue("--abstand-4"),
+  );
+  for (const knopf of knoepfe) {
+    if (knopf.closest("[inert]")) continue;
+    const stil = getComputedStyle(knopf);
+    const platz =
+      window.innerWidth -
+      4 * seite -
+      Number.parseFloat(stil.paddingLeft) -
+      Number.parseFloat(stil.paddingRight);
+    const texte = document.createTreeWalker(knopf, NodeFilter.SHOW_TEXT);
+    for (let t = texte.nextNode(); t; t = texte.nextNode()) {
+      // An Leerraum, Binde- und Schrägstrich darf umbrochen werden.
+      for (const wort of (t.textContent ?? "").matchAll(
+        /\p{L}[^\s\-–—/]*/gu,
+      )) {
+        const bereich = document.createRange();
+        bereich.setStart(t, wort.index);
+        bereich.setEnd(t, wort.index + wort[0].length);
+        const teile = [...bereich.getClientRects()].filter((r) => r.width > 0);
+        const zeilen = new Set(teile.map((r) => Math.round(r.top)));
+        const breite = teile.reduce((summe, r) => summe + r.width, 0);
+        if (zeilen.size > 1 && breite <= platz) {
+          funde.add(`${zustand} | getrennt: ${wort[0]}`);
+        }
+      }
+    }
+  }
+  return [...funde];
+}
+
+test.describe("UI-Wächter Worttrennung", () => {
+  test.describe.configure({ mode: "parallel", timeout: 300_000 });
+
+  for (const { locale, schrift } of WORTLAEUFE) {
+    test(`Worttrennung ${locale} ${schrift}`, async ({ page }) => {
+      await page.emulateMedia({ reducedMotion: "reduce" });
+      await page.goto("katalog");
+      await page.waitForFunction(() => window.__katalog);
+      const ids = await page.evaluate(
+        () => window.__katalog?.zustaende() ?? [],
+      );
+      expect(ids.length).toBeGreaterThan(50);
+      const funde: string[] = [];
+      for (const id of ids) {
+        await page.evaluate(
+          ([id, locale, schrift]) =>
+            window.__katalog?.zeige(id, {
+              theme: "light",
+              schrift,
+              locale,
+              bewegung: "aus",
+            }),
+          [id, locale, schrift] as const,
+        );
+        funde.push(...(await page.evaluate(getrennteWoerter, id)));
+      }
+      for (const f of funde) console.log(`Fund [${locale} ${schrift}] ${f}`);
+      expect(funde).toEqual([]);
+    });
+  }
+
+  test("Worttrennung Probe: findet das Wort mit und ohne Trennstrich", async ({
+    page,
+  }) => {
+    await page.goto("katalog");
+    await page.waitForFunction(() => window.__katalog);
+    await page.evaluate(() => {
+      for (const stil of ["hyphens:auto", "overflow-wrap:anywhere"]) {
+        const knopf = document.createElement("button");
+        knopf.dataset.variante = "sekundaer";
+        knopf.lang = "en";
+        knopf.textContent = "representation";
+        knopf.style.cssText = `width:60px;-webkit-${stil};${stil}`;
+        document.body.append(knopf);
+      }
+    });
+    expect(await page.evaluate(getrennteWoerter, "probe")).toEqual([
+      "probe | getrennt: representation",
+    ]);
+  });
+});

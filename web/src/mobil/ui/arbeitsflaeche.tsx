@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import type { ReactNode, Ref } from "react";
 import stil from "./arbeitsflaeche.module.css";
 
 /**
@@ -7,17 +7,24 @@ import stil from "./arbeitsflaeche.module.css";
  */
 export function Arbeitsflaeche({
   kopf,
+  kopfRef,
   andere,
   children,
 }: {
   kopf?: ReactNode;
+  /** Für das Blatt: Bis hierher darf es wachsen. */
+  kopfRef?: Ref<HTMLDivElement>;
   /** Ersatzansicht; das Werk bleibt montiert und behält seinen Stand. */
   andere?: ReactNode;
   children: ReactNode;
 }) {
   return (
     <div className={stil.flaeche}>
-      {kopf && <div className={stil.kopf}>{kopf}</div>}
+      {kopf && (
+        <div ref={kopfRef} className={stil.kopf}>
+          {kopf}
+        </div>
+      )}
       <div className={stil.werk} hidden={andere !== undefined}>
         {children}
       </div>

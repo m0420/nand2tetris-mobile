@@ -1,60 +1,41 @@
 /**
- * Stufen eines Blatts (docs/architektur/framework.md 8.2) als reiner Reducer.
- * Die Höhen selbst stehen als Tokens im CSS; wer die Stufen ansteuert, misst sie.
+ * Stufen des dauerhaften Blatts (docs/architektur/framework.md 5.4). Die Höhen
+ * stehen als Tokens im CSS; hier steht, welche Stufe zu einer Lage gehört.
  */
-import type { GestenAusgang } from "./geste";
+import { WISCH_TEMPO } from "./geste";
 
 export const STUFEN = ["klein", "mittel", "gross"] as const;
 export type Stufe = (typeof STUFEN)[number];
 
-export type BlattZustand =
-  | { art: Stufe }
-  /** `dy` nach unten positiv, wie in Zeigerkoordinaten. */
-  | { art: "ziehend"; von: Stufe; dy: number };
+/** Die Rollstellung jeder Stufe; hinter „gross“ rollt der Inhalt. */
+export type Lagen = Record<Stufe, number>;
 
-export type BlattEreignis =
-  | { art: "ziehen"; dy: number }
-  /** Ohne Schwung losgelassen: die Stufe mit der nächsten Höhe. */
-  | { art: "loslassen"; dy: number; hoehen: Record<Stufe, number> }
-  /** Mit Schwung: eine Stufe in Wischrichtung. */
-  | { art: "wischen"; richtung: "hoch" | "runter" }
-  | { art: "abbruch" }
-  | { art: "setzen"; stufe: Stufe };
+// Auf den letzten Punkten rollt WebKit lange aus: Die Stufe steht schon fest.
+const NAH = 4;
 
-const stufeDanach = (von: Stufe, schritte: number): Stufe =>
-  STUFEN[
-    Math.min(STUFEN.length - 1, Math.max(0, STUFEN.indexOf(von) + schritte))
-  ];
-
-export function blattReducer(
-  zustand: BlattZustand,
-  ereignis: BlattEreignis,
-): BlattZustand {
-  const von = zustand.art === "ziehend" ? zustand.von : zustand.art;
-  switch (ereignis.art) {
-    case "ziehen":
-      return { art: "ziehend", von, dy: ereignis.dy };
-    case "loslassen": {
-      const { hoehen } = ereignis;
-      const ziel = hoehen[von] - ereignis.dy;
-      const abstand = (s: Stufe) => Math.abs(hoehen[s] - ziel);
-      return {
-        art: STUFEN.reduce((a, b) => (abstand(b) < abstand(a) ? b : a), von),
-      };
-    }
-    case "wischen":
-      return { art: stufeDanach(von, ereignis.richtung === "hoch" ? 1 : -1) };
-    case "abbruch":
-      return { art: von };
-    case "setzen":
-      return { art: ereignis.stufe };
-  }
+/**
+ * Die Stufe an der Rollstellung `lage`; `undefined`, solange das Blatt zwischen
+ * zweien unterwegs ist. Fallen Stufen bei großer Schrift zusammen, bleibt `jetzt`.
+ */
+export function stufeBei(
+  lage: number,
+  lagen: Lagen,
+  jetzt: Stufe,
+): Stufe | undefined {
+  return [jetzt, ...STUFEN].find(
+    (s) =>
+      Math.abs(lage - lagen[s]) < NAH || (s === "gross" && lage > lagen.gross),
+  );
 }
 
-/** Ob ein modales Blatt nach dem Ziehen am Kopf zugeht. */
-export function schliesstBlatt(ausgang: GestenAusgang, hoehe: number): boolean {
-  if (ausgang.art === "wischen") return ausgang.richtung === "runter";
-  return ausgang.art === "loslassen" && ausgang.dy > hoehe / 2;
+/** Wohin ein losgelassenes Blatt geht: mit Schwung weiter, sonst ins Nähere. */
+export function zielStufe(lage: number, lagen: Lagen, schwung: number): Stufe {
+  const naeher = (a: Stufe, b: Stufe) =>
+    Math.abs(lagen[b] - lage) < Math.abs(lagen[a] - lage) ? b : a;
+  const voraus = STUFEN.filter((s) => (lagen[s] - lage) * schwung > 0);
+  return Math.abs(schwung) >= WISCH_TEMPO && voraus.length > 0
+    ? voraus.reduce(naeher)
+    : STUFEN.reduce(naeher);
 }
 
 /** Kurz antippen des Griffs: eine Stufe höher, von oben zurück nach unten. */

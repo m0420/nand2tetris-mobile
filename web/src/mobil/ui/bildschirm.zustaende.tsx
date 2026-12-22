@@ -34,6 +34,14 @@ export const zustaende = [
     ),
   },
   {
+    id: "grosser-titel",
+    darstellung: (
+      <Bildschirm schluessel="katalog/gross" grosserTitel={TITEL}>
+        {karten(20)}
+      </Bildschirm>
+    ),
+  },
+  {
     id: "lang-mit-leisten",
     darstellung: (
       <Bildschirm

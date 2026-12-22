@@ -1,6 +1,62 @@
 .kopf {
+  position: relative;
+  z-index: var(--ebene-bar);
   flex: none;
+  /* Quer reicht sie bis an den Rand, wie die Tab-Leiste; ihr Inhalt nicht. */
+  margin-inline: calc(-1 * var(--rand-links, 0px))
+    calc(-1 * var(--rand-rechts, 0px));
+  padding-inline: var(--rand-links, 0px) var(--rand-rechts, 0px);
   color: var(--farbe-ink);
+
+  /* Haarlinie, solange Inhalt darunter liegt; das sagt `Bildschirm`. */
+  &::after {
+    content: "";
+    position: absolute;
+    top: 100%;
+    right: 0;
+    left: 0;
+    height: var(--strich-hair);
+    background: var(--farbe-rule);
+    opacity: 0;
+    pointer-events: none;
+  }
+}
+
+:global([data-gerollt]) .kopf::after {
+  opacity: 1;
+}
+
+.gross .titel {
+  opacity: 0;
+  transition: opacity var(--dauer-fade);
+}
+
+:global([data-titel-weg]) .gross .titel {
+  opacity: 1;
+}
+
+/* Nichts darin: kein Platz über dem großen Titel. */
+.leer {
+  height: 0;
+
+  & .leiste {
+    position: absolute;
+    inset: 0 0 auto;
+    background: var(--farbe-paper);
+    opacity: 0;
+    pointer-events: none;
+  }
+}
+
+:global([data-titel-weg]) .leer {
+  & .leiste {
+    opacity: 1;
+    pointer-events: auto;
+  }
+
+  &::after {
+    top: var(--groesse-nav-bar);
+  }
 }
 
 /* Die Seiten sind gleich breit, damit der Titel mittig steht. */
@@ -36,15 +92,21 @@
     min-width: var(--groesse-target);
     max-width: 100%;
     padding: 0 var(--abstand-2);
+    overflow: hidden;
   }
 }
 
 .zurueckText {
-  min-width: 0;
+  flex: none;
+  white-space: nowrap;
 }
 
-/* Bei AX-Schrift bleibt der Pfeil; den Namen liest VoiceOver weiter vor. */
-:global(:root[data-schrift="ax"]) .zurueckText {
+/*
+ * Bei AX-Schrift und wenn der Text nicht ganz passt, bleibt der Pfeil; den Namen
+ * liest VoiceOver weiter vor.
+ */
+:global(:root[data-schrift="ax"]) .zurueckText,
+[data-nur-pfeil] .zurueckText {
   position: absolute;
   width: var(--strich-hair);
   height: var(--strich-hair);
@@ -114,8 +176,4 @@
   border-bottom: var(--strich-current) solid;
   border-left: var(--strich-current) solid;
   rotate: calc(0.125turn);
-}
-
-.gross {
-  padding: 0 var(--abstand-4);
 }

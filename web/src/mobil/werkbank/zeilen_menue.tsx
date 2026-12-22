@@ -10,17 +10,17 @@ import {
 } from "@codemirror/commands";
 import type { Command } from "@codemirror/view";
 import { t } from "@lingui/core/macro";
-import { Blatt } from "../ebenen/blatt";
-import { Liste, Zeile } from "../ui/liste";
+import { Menue } from "../ui/menue";
+import type { SymbolName } from "../ui/symbol";
 
-const eintraege = (): [string, Command][] => [
-  [t`Comment in or out`, toggleLineComment],
-  [t`Duplicate`, copyLineDown],
-  [t`Move up`, moveLineUp],
-  [t`Move down`, moveLineDown],
-  [t`Indent`, indentMore],
-  [t`Outdent`, indentLess],
-  [t`Delete line`, deleteLine],
+const eintraege = (): [string, SymbolName, Command][] => [
+  [t`Comment in or out`, "comment", toggleLineComment],
+  [t`Duplicate`, "copy", copyLineDown],
+  [t`Move up`, "arrowUp", moveLineUp],
+  [t`Move down`, "arrowDown", moveLineDown],
+  [t`Indent`, "indent", indentMore],
+  [t`Outdent`, "outdent", indentLess],
+  [t`Delete line`, "trash", deleteLine],
 ];
 
 export function ZeilenMenue({
@@ -34,17 +34,17 @@ export function ZeilenMenue({
   onSchliessen: () => void;
 }) {
   return (
-    <Blatt
+    <Menue
       id="zeilenmenue"
       offen={zeile !== undefined}
       titel={t`Line ${zeile ?? 0}`}
       onSchliessen={onSchliessen}
-    >
-      <Liste>
-        {eintraege().map(([titel, befehl]) => (
-          <Zeile key={titel} titel={titel} onDruck={() => onWahl(befehl)} />
-        ))}
-      </Liste>
-    </Blatt>
+      eintraege={eintraege().map(([titel, symbol, befehl]) => ({
+        titel,
+        symbol,
+        onDruck: () => onWahl(befehl),
+        loeschend: befehl === deleteLine,
+      }))}
+    />
   );
 }

@@ -127,6 +127,69 @@ describe("Einheit Antippbares", () => {
   });
 });
 
+// Menüs und Rückfragen haben je einen Baustein (U3). Ein Blatt voller Zeilen
+// ist ein Menü, ein Knopf in Koralle fragt etwas Unumkehrbares: Beides entsteht
+// nur in ui/menue und ui/rueckfrage.
+const MENUE_AUSNAHMEN: Record<string, string> = {
+  "src/mobil/werkbank/bauteil_blatt.tsx":
+    "Auswahlliste mit Unterzeile und Haken, kein Menü",
+  "src/mobil/werkbank/schaltplan/blaetter.tsx":
+    "Menü im Schaltplan, wird dort umgestellt",
+};
+const ZERSTOEREND_AUSNAHMEN: Record<string, string> = {
+  "src/mobil/werkbank/schaltplan/schaltplan.tsx":
+    "Werkzeugleiste des Schaltplans, wird dort umgestellt",
+  "src/mobil/lektionen/lektion.tsx": "Antwortfarbe einer falschen Antwort",
+  "src/mobil/ich/dateien.tsx":
+    "Import ist ein Formular mit Ordnerwahl; rot, sobald es überschreibt",
+  "src/mobil/ui/knopf.tsx": "der Knopf selbst",
+};
+const EIGENE_BAUSTEINE = /ui\/(menue|rueckfrage)\.tsx$/;
+// Kataloge zeigen jede Variante.
+const KATALOG = /\.(zustaende|test)\.tsx$|\/katalog\//;
+
+/** Ob zwischen `<Blatt` und `</Blatt>` eine Zeile aus ui/liste steht. */
+function blattMitZeile(quelle: string): boolean {
+  const namen = quelle
+    .match(/import \{([^}]*)\} from "[./]*(?:ui\/|\.\/)liste"/)?.[1]
+    .match(/\bZeile(?: as (\w+))?/);
+  if (!namen) return false;
+  const zeile = new RegExp(`<${namen[1] ?? "Zeile"}[\\s/>]`);
+  return [...quelle.matchAll(/<Blatt\b[\s\S]*?<\/Blatt>/g)].some(([blatt]) =>
+    zeile.test(blatt),
+  );
+}
+const zerstoerend = (quelle: string) => /["']zerstoerend["']/.test(quelle);
+
+describe("Einheit Menü und Rückfrage (Quelltext)", () => {
+  const quellen = dateien(mobil, /\.tsx$/).filter(
+    (f) => !KATALOG.test(f) && !EIGENE_BAUSTEINE.test(f),
+  );
+  const treffer = (pruefe: (quelle: string) => boolean) =>
+    quellen.filter((f) => pruefe(lies(f))).map(rel);
+
+  it("Umkehrprobe: ein eigenes Menü und ein eigener roter Knopf fallen auf", () => {
+    const menue = `import { Liste, Zeile as Z } from "../ui/liste";
+      <Blatt id="x"><Liste><Z titel="y" /></Liste></Blatt>`;
+    expect(blattMitZeile(menue)).toBe(true);
+    expect(blattMitZeile(menue.replace("<Z titel", "<p title"))).toBe(false);
+    expect(zerstoerend(`<Knopf variante="zerstoerend">`)).toBe(true);
+    expect(zerstoerend(`<Knopf variante="primaer">`)).toBe(false);
+  });
+
+  it("kein Blatt mit Zeilen außerhalb von ui/menue", () => {
+    expect(treffer(blattMitZeile).sort()).toEqual(
+      Object.keys(MENUE_AUSNAHMEN).sort(),
+    );
+  });
+
+  it('kein `variante="zerstoerend"` außerhalb von ui/menue und ui/rueckfrage', () => {
+    expect(treffer(zerstoerend).sort()).toEqual(
+      Object.keys(ZERSTOEREND_AUSNAHMEN).sort(),
+    );
+  });
+});
+
 describe("Ursachen und Regeln", () => {
   const tabelle = lies(join(repo, "docs/design/regeln.md"));
   const regeln = readdirSync(join(repo, "biome/regeln"))
@@ -196,9 +259,12 @@ describe("Ursachen und Regeln", () => {
         "left",
       ]),
     ).toBe(true);
+    // Oben hält ihn der Roller, denn dort rollt ein langer Kasten hinaus.
+    expect(haeltSicherheitsbereich(cssBlock(css, ".roller"), ["top"])).toBe(
+      true,
+    );
     expect(
-      haeltSicherheitsbereich(cssBlock(css, ".ebene"), [
-        "top",
+      haeltSicherheitsbereich(cssBlock(css, '.ebene[data-art="modal"] .halt'), [
         "right",
         "bottom",
         "left",

@@ -121,6 +121,10 @@ To add a locale, add it to `locales` in `web/lingui.config.ts`, and optionally m
 
 At startup, `web/src/App.tsx` activates `navigator.language`. In browser storage mode, `web/src/shell/settings.tsx` then activates the locale stored in the browser file `/locale`, and writes `en` there when the file is missing. The app has no language picker. A missing translation falls back to the fallback locale or the source text.
 
+## Vitest Cache
+
+Vitest caches transformed files in `node_modules/.vitest-cache` and does not notice new files behind an `import.meta.glob`. When `katalog.test.tsx` fails after a `*.zustaende.tsx` file was added, removed or merged, delete that directory and run the test again.
+
 ## End to End Tests
 
 End to end tests live in `e2e/tests/` and run with Playwright against the dev server at <http://localhost:5173/web-ide/>.
@@ -136,6 +140,8 @@ End to end tests live in `e2e/tests/` and run with Playwright against the dev se
 | `npm run -w e2e flakes` | Repeats each test 10 times to identify flaky tests |
 
 Append `-- --grep "<pattern>"` to any of these commands to limit which tests run.
+
+Set `N2T_PORT` to run the tests of several checkouts at the same time, for example `N2T_PORT=5181 CI=true npm test -w e2e`. The default port is 5173.
 
 In CI mode, Playwright records a trace when it retries a failed test. View the trace with:
 

@@ -10,6 +10,7 @@ import {
 import { Decoration, EditorView, WidgetType } from "@codemirror/view";
 import { i18n } from "@lingui/core";
 import { t } from "@lingui/core/macro";
+import chevron from "../mobil/assets/symbole/chevR.svg?raw";
 import { markierung, zerlege } from "../mobil/ui/markiert";
 import { fehlertext } from "../mobil/werkbank/fehlertexte";
 import { signal } from "./feedback";
@@ -62,9 +63,15 @@ function headerCardDOM(
     const range = document.createElement("span");
     range.className = "cm-header-range";
     range.textContent = `1–${header.lines}`;
+    // The app's own symbol, turned by CSS when open: a text glyph can be
+    // missing from the display face.
+    const icon = document.createElement("span");
+    icon.className = "cm-header-chevron";
+    icon.setAttribute("aria-hidden", "true");
+    icon.innerHTML = chevron;
     const rest = document.createElement("span");
-    rest.textContent = ` ${open ? "▾" : "▸"} ${label}${header.title ? `: ${header.title}` : ""}`;
-    card.append(range, rest);
+    rest.textContent = ` ${label}${header.title ? `: ${header.title}` : ""}`;
+    card.append(range, icon, rest);
   } else {
     card.textContent = "…";
   }

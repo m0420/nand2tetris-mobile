@@ -112,7 +112,14 @@ export async function pruefe({
     for (const animation of document.getAnimations()) {
       const effekt = animation.effect as KeyframeEffect | null;
       const dauer = Number(effekt?.getTiming().duration);
-      if (!dauern.includes(dauer)) {
+      // Unter reduzierter Bewegung (B3, B4) darf nur die Deckkraft wechseln (R6).
+      const versetzt =
+        bewegungsPruefung !== "B2" &&
+        dauer > 120 &&
+        effekt
+          ?.getKeyframes()
+          .some((bild) => (bild.transform ?? "none") !== "none");
+      if (!dauern.includes(dauer) || versetzt) {
         melde(
           bewegungsPruefung,
           effekt?.target ?? null,

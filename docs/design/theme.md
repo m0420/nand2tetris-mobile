@@ -77,8 +77,8 @@ Kontrast (alle Werte aus `kontrast.mjs`): Text mindestens 4,5:1 auf den Flächen
 - Tiefe: Blätter und schwebende Kapseln tragen einen weichen Schatten (`0 -2 24 rgba(28,35,51,.10)` hell, `0 -2 24 rgba(0,0,0,.45)` dunkel). Bausteine haben nur einen Rand (1,5 pt Tinte), keinen Schatten. Nie Rand und Schatten zugleich.
 - Ziele mindestens 44 × 44 pt; die Tasten der Tastaturzeile 40 × 44 mit 4 pt Abstand.
 - Striche (`stroke`): Haarlinie 0,5, Baustein-Rand 1,5 (bei erhöhtem Kontrast 2), Draht 0 = 1,5, „zuletzt geöffnet“ 2,5, Draht 1 = 3, Symbole 1,75. Im Schaltplan, der auch verkleinert lesbar sein muss: Leitung 0 = 3, Leitung 1 = 4, Bus 6, Hof 10 (`wire-*`).
-- Schatten (`shadow`): `sheet` für Blätter, `float` (`0 8 28`, hell 16 %, dunkel 50 %) für schwebende Karten und die Fokus-Kapsel.
-- Maße (`size`): Navigationsleiste 44, Tab-Leiste 49 plus 34 Home-Indikator, Tastaturzeile 48 mit „Bauteil +“ 76 breit, Werkzeugleiste 52, Segment 32, Baustein 76, Weiter-Karte 64, Nand-Zeile 56, Blatt-Stufen 96 / 46 % der Höhe / bis 59 unter die Oberkante, Griff 36 × 5, Symbole 15 / 22 / 26 (Tab-Leiste).
+- Schatten (`shadow`): `sheet` für Blätter, `sheet-scroll` für Blätter, die als Ganzes rollen (dazu 96 pt Blattfläche unter der Unterkante, damit beim Federn am Ende keine Lücke steht; ein Schatten verlängert die Rollfläche nicht), `float` (`0 8 28`, hell 16 %, dunkel 50 %) für schwebende Karten und die Fokus-Kapsel.
+- Maße (`size`): Navigationsleiste 44, Tab-Leiste 49 plus 34 Home-Indikator, Tastaturzeile 48 mit „Bauteil +“ 76 breit, Werkzeugleiste 52, Segment 32, Baustein 76, Weiter-Karte 64, Nand-Zeile 56, Blatt-Stufen 96 / 46 % der Höhe / bis unter die Ansichtswahl (ohne sie bis 59 unter die Oberkante), Griff 36 × 5, Symbole 15 / 22 / 26 (Tab-Leiste).
 - Deckkraft (`opacity`): die Abdeckung (`scrim`) hinter Blättern und Fenstern hat 25 %, Leisten mit Unschärfe liegen auf Papier mit 88 %. Der Abschluss-Moment ist eine Karte auf `--sheet` über der Abdeckung, kein Papierschleier.
 
 ### Kartenfamilie
@@ -128,9 +128,15 @@ Alle sind mindestens 44 pt hoch und breit, haben 8 pt Innenabstand oben und unte
 
 Antippbares trägt app-weit `touch-action: manipulation` (kein Doppeltipp-Zoom, keine 300 ms Wartezeit) und keinen Tipp-Schimmer; die Wurzel zieht kein Gummiband (`overscroll-behavior: none`, gerollt wird in den Bildschirmen mit `contain`). Das steht einmal in `ui/grund.css`.
 
+### Menü und Rückfrage
+
+Jedes Menü ist `ui/menue`: ein Blatt mit Zeilen, jede mit Symbol, bündig zur Überschrift. Löschendes und Verwerfendes steht in Koralle am Ende. Was sich nicht zurücknehmen lässt, fragt über `ui/rueckfrage`: ein Fenster mit einem Satz, dem zerstörenden Knopf und „Cancel“. Ein Listeneintrag, der sich gleich wieder anlegen lässt, hat den Papierkorb `EntfernKnopf` ohne Frage.
+
+Karten und Listen erkennen ihren Grund selbst: Auf einem Blatt oder in einer Karte bekommen `still`, `zeile` und `kachel` einen Rand in Linienfarbe. Eine Liste auf dem Blatt hat keine Fläche und reicht bis an dessen Rand. Getrennt wird nur Lesetext (`reading`) und Text bei AX-Schrift, nie in Reitern und Knöpfen. Den Abstand zwischen Gruppen setzt allein `Stapel`. Die helle Fläche der Reiter gleitet beim Wechsel per `transform` (`--dauer-ui`).
+
 ## Symbole
 
-SF Symbols, Gewicht „regular“, Größe passend zur Textrolle. Verwendete Symbole: `play.fill` (Testen), `chevron.left` (zurück), `ellipsis.circle` (Menü), `arrow.up.left.and.arrow.down.right` (Fokus), `plus.square` (Bauteil +), `arrow.uturn.backward` / `arrow.uturn.forward` (Rückgängig / Wiederholen), `keyboard.chevron.compact.down` (Tastatur ab), `book` (Auftrag), `checkmark` (bestanden), `flame` (Serie), `pip.enter` (Bild-in-Bild). Im HTML-Prototyp stehen gezeichnete SVG-Pfade mit gleicher Strichstärke an ihrer Stelle.
+SF Symbols, Gewicht „regular“, Größe passend zur Textrolle. Verwendete Symbole: `play.fill` (Testen), `chevron.left` (zurück), `ellipsis.circle` (Menü), `arrow.up.left.and.arrow.down.right` (Fokus), `plus.square` (Bauteil +), `arrow.uturn.backward` / `arrow.uturn.forward` (Rückgängig / Wiederholen), `keyboard.chevron.compact.down` (Tastatur ab), `book` (Auftrag), `checkmark` (bestanden), `flame` (Serie), `pip.enter` (Bild-in-Bild). In der App stehen an ihrer Stelle eigene SVG-Pfade mit gleicher Strichstärke (`web/src/mobil/assets/symbole/`, Raster 24).
 
 ## Bewegung
 
@@ -138,12 +144,12 @@ Grundsatz: Bewegung zeigt Ursache und Wirkung, startet aus einem sichtbaren Zust
 
 | Token | Wert | Verwendung |
 |---|---|---|
-| `--ease-out` | `cubic-bezier(0.16, 1, 0.3, 1)` | fast alles: Einblenden, Blätter, Stempeln |
-| `--ease-in-out` | `cubic-bezier(0.65, 0, 0.35, 1)` | Ausbreitung von Signalen, Tinte füllt sich |
+| `--ease-out` | `cubic-bezier(0.16, 1, 0.3, 1)` | fast alles: Einblenden, Blätter, die aufsteigen, Stempeln |
+| `--ease-in-out` | `cubic-bezier(0.65, 0, 0.35, 1)` | Ausbreitung von Signalen, Tinte füllt sich, Blatt, das der Finger losgelassen hat oder das die Stufe wechselt (mit `--ease-out` spränge es im ersten Bild den halben Weg) |
 | `tap` | 120 ms | Knopfdruck (Skalierung auf 0,97) |
 | `ui` | 220 ms | Segmentwechsel, Randnotiz, Menüs |
 | `fade` | 150 ms | Überblendung; läuft auch bei „Bewegung reduzieren“ (R6) |
-| `sheet` | 350 ms | Blattstufen und Blatt, das aufsteigt |
+| `sheet` | 350 ms | Blattstufen; Blatt, das aufsteigt, zurückfedert oder hinausgleitet |
 | `row-write` | 60 ms je Zeile | Wahrheitstabelle schreibt sich (Maske von links nach rechts) |
 | `row-stagger`, `row-stagger-long`, `row-stagger-threshold`, `row-stagger-max` | Hat der Test höchstens 8 Zeilen, 120 ms je Zeile; hat er mehr, 30 ms je Zeile. Der ganze Lauf dauert höchstens 1500 ms; bei mehr als 50 Zeilen schrumpft der Abstand auf 1500 ms ÷ Zeilenzahl | Testzeilen werden nacheinander geprüft und grün |
 | `signal-step` | 70 ms je Schaltplan-Stufe, höchstens 600 ms | Signal läuft durch die Drähte |
@@ -262,6 +268,8 @@ Die App folgt der iOS-Textgröße bis AX5. Maßstab ist die Body-Größe: 17 pt 
 Darüber zeigt **langer Druck** (500 ms) auf ein Element einer Leiste ein großes Popup in der Bildschirmmitte: Symbol und Beschriftung in der aktuellen Body-Größe. Loslassen löst das Element aus, Wegziehen bricht ab (wie die iOS-Großansicht). Damit langer Druck in Leisten frei ist, entfallen bei AX dort die Zweitbelegungen: „Testen“ steht ohnehin als eigene Taste ▶ in der Tastaturzeile, und „Ausrücken“ bekommt eine eigene Taste ⇤ neben ⇥. „Bauteil +“ zeigt bei AX nur das Symbol; die Beschriftung steht im Popup und für VoiceOver.
 
 **Platine** wird bei AX zur Liste: eine Zeile je Chip in voller Breite, links ein Mini-Baustein von 44 pt mit dem Zustand (gefüllt = gebaut, Korrekturpunkt = Abweichung, Punkt = zuletzt geöffnet), rechts der Name in Body und darunter der Zustand als Fußnote („gebaut“, „offen“, „weicht ab“, „als Nächstes“). Chipnamen werden nie getrennt; reicht die Breite nicht, bricht der Name als Ganzes in die nächste Zeile. Gruppenüberschriften, Nand-Zeile und Reihenfolge bleiben. Die Weiter-Karte stapelt: Text oben, Knopf in voller Breite darunter. Im Bauplan stehen Nummer und Titel einer Schicht übereinander.
+
+**Seitentitel.** Der große Titel („Blueprint“, „Learn“, „Me“) rollt mit dem Inhalt und wächst wie eine Leiste höchstens auf das 1,35-Fache. Ist er hinaus, steht er klein und mittig in der Leiste. Eine Leiste ohne Knöpfe nimmt über ihm keinen Platz und erscheint erst dann. Auf jeder Seite steht unter der Leiste eine Haarlinie (`--rule`), solange Inhalt darunter liegt, sonst nicht; ohne sichtbare Leiste steht sie an der Oberkante der Fläche. Passt der Zurück-Text nicht ganz neben den Pfeil, steht nur der Pfeil da; der Text bleibt der Name des Knopfs.
 
 **Werkbank-Blatt.**
 - Stufe „klein“ ist so hoch wie ihr Inhalt, mindestens 96. Statuszeile und Knopf stapeln: Text oben, „▶ Testen“ in voller Breite darunter.

@@ -1,24 +1,21 @@
-// Der gemeinsame Rahmen von Blatt und Modal: Abdeckung, Fläche mit Titel und
-// Knopf, Wischen nach unten und vom linken Rand.
-import { Trans } from "@lingui/react/macro";
+// Der gemeinsame Unterbau von Blatt und Modal: Eintrag im Stapel, Portal,
+// Zurück-Wischen vom linken Rand. Was man sieht und schiebt, ist der Rahmen.
 import {
   type CSSProperties,
   type ReactNode,
   useContext,
-  useId,
   useLayoutEffect,
   useRef,
-  useState,
   useSyncExternalStore,
 } from "react";
 import { createPortal } from "react-dom";
 import { beruehrung } from "../theme/tokens.gen";
 import { useBesitz } from "./besitz";
-import { schliesstBlatt } from "./blatt_stufen";
 import styles from "./ebene.module.css";
 import { ausloeser, SchichtContext } from "./ebenen_wurzel";
 import type { GestenAusgang } from "./geste";
 import type { Grund } from "./modell";
+import { Rahmen } from "./rahmen";
 import { ebenen } from "./speicher";
 import { useGeste } from "./use_geste";
 import { useVerdeckt } from "./use_verdeckt";
@@ -73,11 +70,8 @@ export function Ebene({
     if (i < 0) return "weg";
     return stapel.slice(i + 1).some((e) => e.sperrt) ? "gesperrt" : "frei";
   });
-  const titelId = useId();
   // Ein Blatt steht über der Tastatur, nicht hinter ihr.
   const unten = `${useVerdeckt()}px`;
-  const flaeche = useRef<HTMLDivElement>(null);
-  const [zug, setZug] = useState(0);
   const offenSeit = useRef(0);
   useLayoutEffect(() => {
     if (offen) offenSeit.current = performance.now();
@@ -86,34 +80,23 @@ export function Ebene({
   const schliesse = (grund: Grund) =>
     ebenen.sende({ art: "schliessen", id, grund });
 
-  const geste = useGeste(
-    (ziel) =>
-      ziel.closest("[data-kante]") !== null ||
-      (ziel.closest("[data-kopf]") !== null && !ziel.closest("button")),
-    (ausgang: GestenAusgang, ziel) => {
-      if (ziel.closest("[data-kante]")) {
-        if (
-          (ausgang.art === "wischen" && ausgang.richtung === "rechts") ||
-          (ausgang.art === "loslassen" &&
-            ausgang.dx > window.innerWidth * ZURUECK_ANTEIL)
-        ) {
-          schliesse("zurueck");
-        }
-        return;
-      }
-      if (ausgang.art === "ziehen") {
-        setZug(Math.max(0, ausgang.dy));
-        return;
-      }
-      setZug(0);
-      if (schliesstBlatt(ausgang, flaeche.current?.offsetHeight ?? 0)) {
-        schliesse("wischen");
+  const zurueck = useGeste(
+    () => true,
+    (ausgang: GestenAusgang) => {
+      if (
+        (ausgang.art === "wischen" && ausgang.richtung === "rechts") ||
+        (ausgang.art === "loslassen" &&
+          ausgang.dx > window.innerWidth * ZURUECK_ANTEIL)
+      ) {
+        schliesse("zurueck");
       }
     },
   );
 
   if (!offen || stelle === "weg" || !schicht) return null;
   return createPortal(
+    // `onClick` ist der Tipp daneben; schließen lässt sich die Ebene auch mit
+    // ihrem Knopf.
     <div
       className={styles.ebene}
       data-ebene={id}
@@ -133,51 +116,28 @@ export function Ebene({
           ereignis.preventDefault();
         }
       }}
+      onClick={(ereignis) => {
+        // React reicht auch Klicks aus Ebenen weiter, die im Inhalt stehen.
+        const ziel = ereignis.target as Element;
+        if (
+          modal &&
+          ereignis.currentTarget.contains(ziel) &&
+          !ziel.closest("[data-flaeche], [data-kante]")
+        ) {
+          schliesse("abdeckung");
+        }
+      }}
     >
-      {modal && (
-        <div
-          className={styles.abdeckung}
-          data-abdeckung
-          onClick={() => schliesse("abdeckung")}
-        />
-      )}
-      <div
-        ref={flaeche}
-        className={styles.flaeche}
-        role="dialog"
-        aria-modal={modal || undefined}
-        aria-labelledby={titelId}
-        data-animiert
-        style={zug ? { transform: `translateY(${zug}px)` } : undefined}
+      <Rahmen
+        art={art}
+        modal={modal}
+        titel={titel}
+        schliessKnopf={schliessKnopf}
+        onSchliessen={schliesse}
       >
-        <div className={styles.kopf} data-kopf {...geste}>
-          {art === "blatt" && <div className={styles.griff} />}
-          {/* Kopfzeile wie eine Leiste: Die Schrift ist gedeckelt, sonst
-              rutscht der Knopf bei AX-Größen aus dem Bild. */}
-          <div className={styles.zeile} data-leiste>
-            <h2 id={titelId} className={styles.titel} data-titel tabIndex={-1}>
-              {titel}
-            </h2>
-            <button
-              type="button"
-              className={styles.knopf}
-              onClick={() => schliesse("knopf")}
-            >
-              {schliessKnopf === "fertig" ? (
-                <Trans>Done</Trans>
-              ) : (
-                <Trans>Cancel</Trans>
-              )}
-            </button>
-          </div>
-        </div>
-        {/* Scrollfläche: ohne Zeiger nur mit Fokus zu bewegen. */}
-        {/* biome-ignore lint/a11y/noNoninteractiveTabindex: siehe oben */}
-        <div className={styles.inhalt} tabIndex={0}>
-          {children}
-        </div>
-      </div>
-      {modal && <div className={styles.kante} data-kante {...geste} />}
+        {children}
+      </Rahmen>
+      {modal && <div className={styles.kante} data-kante {...zurueck} />}
     </div>,
     schicht,
   );

@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<!-- Entwurf zu docs/aufgaben/u1-ui-politur.md: Blatt als eine Rollfläche und
+     Seitentitel, der mitläuft. Kein App-Code; im iOS-Simulator (WebKit) erprobt. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Entwurf: Blatt und Seitentitel</title>
+<style>
+* { box-sizing: border-box; margin: 0; }
+:root { --papier: #f8f4ea; --blatt: #fffdf8; --tinte: #1c2333; --tinte2: #4b5366; --linie: #d9d0bc; --blau: #2350c8; --aus: cubic-bezier(0.16, 1, 0.3, 1); }
+html, body { height: 100%; overflow: hidden; overscroll-behavior: none; }
+body { background: var(--papier); color: var(--tinte); font: 17px/22px system-ui; -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent; }
+button { font: inherit; color: inherit; border: 0; background: none; }
+h1, h2 { font-family: ui-serif, Georgia, serif; }
+
+/* Seite: Die Leiste steht, der große Titel rollt mit und erscheint dann klein. */
+.seite { display: flex; flex-direction: column; height: 100%; padding-top: env(safe-area-inset-top); }
+.leiste { position: relative; display: grid; place-items: center; flex: none; height: 44px; }
+.leiste span { font: 600 17px/22px ui-serif, Georgia, serif; opacity: 0; transform: translateY(6px); transition: opacity 0.15s linear, transform 0.22s var(--aus); }
+.leiste::after { content: ""; position: absolute; inset: auto 0 0; height: 0.5px; background: var(--linie); opacity: 0; transition: opacity 0.15s linear; }
+.gerollt .leiste span { opacity: 1; transform: none; }
+.gerollt .leiste::after { opacity: 1; }
+.inhalt { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 0 16px 48px; }
+.inhalt h1 { font-size: 34px; line-height: 40px; letter-spacing: -0.02em; margin-bottom: 16px; }
+.zeile { display: flex; justify-content: space-between; align-items: center; width: 100%; min-height: 64px; margin-bottom: 8px; padding: 0 16px; border-radius: 14px; background: var(--blatt); font: 600 17px/22px ui-serif, Georgia, serif; }
+.zeile small { font: 13px/18px system-ui; color: var(--tinte2); }
+.zeile:active, .menue button:active { opacity: 0.7; }
+
+/* Ebene: ein einziger Roller. Darin Freiraum, dann das ganze Blatt. */
+.ebene { position: fixed; inset: 0; visibility: hidden; }
+.ebene.offen { visibility: visible; }
+.abdeckung { position: absolute; inset: 0; background: var(--tinte); opacity: 0; }
+.roller { position: absolute; inset: 59px 0 0; overflow: hidden auto; overscroll-behavior: contain; border-radius: 22px 22px 0 0; scrollbar-width: none; }
+.roller::-webkit-scrollbar { display: none; }
+.frei { height: 100%; }
+.blatt { position: relative; padding: 0 16px calc(16px + env(safe-area-inset-bottom)); border-radius: 22px 22px 0 0; background: var(--blatt); }
+.blatt::after { content: ""; position: absolute; inset: 100% 0 auto; height: 100vh; background: var(--blatt); pointer-events: none; }
+.griff { position: sticky; top: 0; z-index: 1; display: block; width: calc(100% + 32px); height: 24px; margin: 0 -16px; border-radius: 22px 22px 0 0; background: linear-gradient(var(--blatt) 60%, transparent); }
+.griff::after { content: ""; position: absolute; top: 8px; left: calc(50% - 18px); width: 36px; height: 5px; border-radius: 3px; background: var(--linie); }
+.kopf { display: flex; justify-content: space-between; align-items: center; min-height: 44px; margin-bottom: 8px; }
+.kopf h2 { font-size: 22px; line-height: 28px; }
+.kopf button { height: 44px; color: var(--blau); }
+.karte { padding: 16px; margin-bottom: 16px; border: 1.5px solid #e8d9ae; border-radius: 14px; background: #fff8e6; }
+.karte table { width: 100%; table-layout: fixed; border-collapse: collapse; text-align: center; font: 600 24px/48px ui-monospace, monospace; }
+.karte th { font: 13px/18px system-ui; color: var(--tinte2); }
+.text p { margin-bottom: 12px; }
+/* Menü: Zeilen bündig mit der Überschrift, Symbol links, Löschendes rot. */
+.menue { margin: 0 -16px; }
+.menue button { position: relative; display: flex; align-items: center; gap: 12px; width: 100%; min-height: 48px; padding: 0 16px; text-align: start; }
+.menue button + button::before { content: ""; position: absolute; inset: 0 0 auto 50px; height: 0.5px; background: var(--linie); }
+.menue svg { width: 22px; height: 22px; fill: none; stroke: var(--tinte2); stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; }
+.menue .rot { color: #b3382a; }
+.menue .rot svg { stroke: #b3382a; }
+</style>
+</head>
+<body>
+<div class="seite">
+  <div class="leiste"><span>Blueprint</span></div>
+  <div class="inhalt"><h1>Blueprint</h1></div>
+</div>
+<div class="ebene">
+  <div class="abdeckung"></div>
+  <div class="roller">
+    <div class="frei"></div>
+    <section class="blatt" role="dialog" aria-labelledby="titel">
+      <button class="griff" aria-label="Close"></button>
+      <div class="kopf"><h2 id="titel"></h2><button class="fertig">Done</button></div>
+      <div class="text"></div>
+    </section>
+  </div>
+</div>
+<script>
+const $ = (s) => document.querySelector(s);
+const [seite, inhalt, ebene, roller, blatt, abdeckung] = [".seite", ".inhalt", ".ebene", ".roller", ".blatt", ".abdeckung"].map($);
+
+const SYMBOL = {
+  test: '<path d="M7 4v14l11-7z"/>',
+  teilen: '<path d="M11 14V3M7 7l4-4 4 4M4 11v7h14v-7"/>',
+  zurueck: '<path d="M4 4v5h5M4.5 9A7.5 7.5 0 1 1 4 13"/>',
+};
+const eintrag = (symbol, text, rot = "") => `<button class="${rot}"><svg viewBox="0 0 22 22">${SYMBOL[symbol]}</svg>${text}</button>`;
+const ABSATZ = "Nand is universal: every logic circuit, up to a whole computer, can be built from Nand gates alone.";
+const BLAETTER = {
+  Nand: `<div class="karte"><table><tr><th>a<th>b<th>out</tr><tr><td>0<td>0<td>1</tr><tr><td>0<td>1<td>1</tr><tr><td>1<td>0<td>1</tr><tr><td>1<td>1<td>0</tr></table></div>${`<p>${ABSATZ}</p>`.repeat(9)}`,
+  Menu: `<div class="menue">${eintrag("test", "Test all chips")}${eintrag("teilen", "Share chapter")}${eintrag("zurueck", "Reset to template …", "rot")}</div>`,
+};
+
+const zeile = (titel, neben, blattName) => {
+  const knopf = document.createElement("button");
+  knopf.className = "zeile";
+  knopf.innerHTML = `${titel}<small>${neben}</small>`;
+  knopf.onclick = () => oeffne(blattName);
+  inhalt.append(knopf);
+};
+zeile("Nand", "long sheet", "Nand");
+zeile("Menu", "short sheet", "Menu");
+["Boolean logic", "Boolean arithmetic", "Sequential logic", "Machine language", "Computer architecture", "Assembler", "Virtual machine I", "Virtual machine II", "High-level language", "Compiler I", "Compiler II", "Operating system"].forEach((name) => zeile(name, "open", "Nand"));
+inhalt.addEventListener("scroll", () => seite.classList.toggle("gerollt", inhalt.scrollTop > 36), { passive: true });
+
+// `ruhe` ist die Rollstellung, in der das Blatt offen steht; 0 heißt zu.
+let ruhe = 0;
+let offen = false;
+let finger = false;
+let uhr;
+function oeffne(name) {
+  $("#titel").textContent = name;
+  $(".text").innerHTML = BLAETTER[name];
+  ebene.classList.add("offen");
+  offen = true;
+  ruhe = Math.min(roller.clientHeight, blatt.offsetHeight);
+  roller.scrollTop = ruhe;
+  const takt = { duration: 350, easing: "cubic-bezier(0.16, 1, 0.3, 1)" };
+  blatt.animate([{ transform: `translateY(${ruhe}px)` }, { transform: "none" }], takt);
+  abdeckung.animate([{ opacity: 0 }, { opacity: 0.25 }], takt);
+}
+const schliesse = () => roller.scrollTo({ top: 0, behavior: "smooth" });
+// Losgelassen zwischen „offen“ und „zu“: zur näheren Lage gleiten.
+function raste() {
+  const y = roller.scrollTop;
+  if (finger || !offen || y >= ruhe - 1 || y <= 1) return;
+  roller.scrollTo({ top: y < ruhe * 0.6 ? 0 : ruhe, behavior: "smooth" });
+}
+const spaeter = () => { clearTimeout(uhr); uhr = setTimeout(raste, 60); };
+roller.addEventListener("touchstart", () => { finger = true; clearTimeout(uhr); }, { passive: true });
+for (const ende of ["touchend", "touchcancel"]) roller.addEventListener(ende, () => { finger = false; spaeter(); }, { passive: true });
+roller.addEventListener("scroll", () => {
+  abdeckung.style.opacity = 0.25 * Math.min(1, roller.scrollTop / ruhe);
+  if (roller.scrollTop <= 1 && offen) { offen = false; ebene.classList.remove("offen"); return; }
+  if (!finger) spaeter();
+}, { passive: true });
+for (const s of [".frei", ".griff", ".fertig"]) $(s).addEventListener("click", schliesse);
+$(".text").addEventListener("click", (e) => { if (e.target.closest(".menue button")) schliesse(); });
+</script>
+</body>
+</html>

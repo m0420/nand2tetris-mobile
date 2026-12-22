@@ -1,6 +1,8 @@
 import type { ReactNode } from "react";
 import { markiert } from "./markiert";
 import stil from "./statuszeile.module.css";
+// biome-ignore lint/suspicious/noShadowRestrictedNames: framework.md 4.4 nennt den Baustein <Symbol>
+import { Symbol } from "./symbol";
 
 export type StatusTon = "ruhig" | "gruen" | "rot";
 
@@ -18,7 +20,15 @@ export function Statuszeile({
     <div className={stil.zeile}>
       {/* <output> ist eine Live-Region: VoiceOver sagt jeden Wechsel an. */}
       <output className={stil.text} data-ton={ton}>
-        {markiert(text)}
+        {/* Ein Kind: Sonst stellt `-webkit-box` den Haken in eine eigene Zeile. */}
+        <span>
+          {ton === "gruen" && (
+            <>
+              <Symbol name="check" groesse="klein" />{" "}
+            </>
+          )}
+          {markiert(text)}
+        </span>
       </output>
       {aktion && <div className={stil.aktion}>{aktion}</div>}
     </div>

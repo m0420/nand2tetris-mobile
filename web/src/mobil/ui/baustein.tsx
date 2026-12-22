@@ -3,6 +3,8 @@ import type { GestenAusgang } from "../ebenen/geste";
 import { useGeste } from "../ebenen/use_geste";
 import stile from "./baustein.module.css";
 import fokus from "./fokus.module.css";
+// biome-ignore lint/suspicious/noShadowRestrictedNames: framework.md 4.4 nennt den Baustein <Symbol>
+import { Symbol } from "./symbol";
 import { Text } from "./text";
 
 export type BausteinZustand =
@@ -73,7 +75,9 @@ export function Baustein({
         {anschluesse && <Stifte breiten={anschluesse.ein} />}
         <span className={stile.gehaeuse}>
           {zustand === "gruen" ? (
-            <span className={stile.zeichen}>✓</span>
+            <span className={stile.zeichen}>
+              <Symbol name="check" />
+            </span>
           ) : (
             breite > 1 && <span className={stile.breite}>{breite}</span>
           )}

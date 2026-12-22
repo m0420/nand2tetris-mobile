@@ -6,8 +6,10 @@
   height: 100dvh;
   max-height: 100%;
   padding-top: env(safe-area-inset-top);
-  padding-right: env(safe-area-inset-right);
-  padding-left: env(safe-area-inset-left);
+  --rand-rechts: env(safe-area-inset-right);
+  --rand-links: env(safe-area-inset-left);
+  padding-right: var(--rand-rechts);
+  padding-left: var(--rand-links);
   background: var(--farbe-paper);
   color: var(--farbe-ink);
   font:
@@ -28,6 +30,16 @@
 .inhalt:focus-visible {
   outline: var(--groesse-focus-width) solid var(--farbe-blue);
   outline-offset: calc(var(--groesse-focus-width) * -1);
+}
+
+/* Als `margin`: Die Unterkante des Blocks ist die des Titels. */
+.gross {
+  margin-bottom: var(--abstand-4);
+}
+
+/* Die kleine Leiste legt sich über die Fläche: Kein Feld rückt darunter. */
+.verdeckbar {
+  scroll-padding-top: var(--groesse-nav-bar);
 }
 
 .randlos {

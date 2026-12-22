@@ -6,6 +6,7 @@ import { BaseContext } from "@nand2tetris/components/stores/base.context.js";
 import { progressStore } from "@nand2tetris/components/stores/progress.store.js";
 import { CHIP_PROJECTS } from "@nand2tetris/projects/base.js";
 import { useContext, useEffect, useId, useRef, useState } from "react";
+import { abzeichenTitel } from "../mobil/ich/abzeichen_texte";
 import { dauer } from "../mobil/theme/bewegung";
 import { animationsOn, isQuiet, signal } from "./feedback";
 import "./feedback.scss";
@@ -162,7 +163,7 @@ export function Celebration() {
       if (event.type === "firstGreen") {
         show({ kind: "built", project: event.project, file: event.file });
       } else if (event.type === "badge") {
-        show({ kind: "badge", title: event.badge.title });
+        show({ kind: "badge", title: abzeichenTitel(event.badge.id) });
       }
     });
     return () => subscription.unsubscribe();

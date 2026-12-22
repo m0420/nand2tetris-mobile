@@ -1,61 +1,55 @@
 import { describe, expect, it } from "vitest";
 import {
-  blattReducer,
+  type Lagen,
   naechsteStufe,
   type Stufe,
-  schliesstBlatt,
+  stufeBei,
+  zielStufe,
 } from "./blatt_stufen";
 
-const hoehen: Record<Stufe, number> = { klein: 96, mittel: 390, gross: 790 };
+const lagen: Lagen = { klein: 0, mittel: 260, gross: 560 };
 
 describe("Blatt-Stufen", () => {
-  it("folgt dem Finger und rastet bei der nächsten Höhe ein", () => {
-    const zieht = blattReducer({ art: "klein" }, { art: "ziehen", dy: -200 });
-    expect(zieht).toEqual({ art: "ziehend", von: "klein", dy: -200 });
-    expect(blattReducer(zieht, { art: "loslassen", dy: -200, hoehen })).toEqual(
-      { art: "mittel" },
-    );
-    expect(blattReducer(zieht, { art: "loslassen", dy: -600, hoehen })).toEqual(
-      { art: "gross" },
-    );
-    expect(blattReducer(zieht, { art: "loslassen", dy: -50, hoehen })).toEqual({
-      art: "klein",
-    });
+  it("nennt die Stufe, bei der das Blatt angekommen ist", () => {
+    expect(stufeBei(0, lagen, "mittel")).toBe("klein");
+    expect(stufeBei(258, lagen, "klein")).toBe("mittel");
+    expect(stufeBei(560, lagen, "klein")).toBe("gross");
   });
 
-  it("geht beim Wischen eine Stufe, ohne über die Enden hinaus", () => {
-    const hoch = { art: "wischen", richtung: "hoch" } as const;
-    const runter = { art: "wischen", richtung: "runter" } as const;
-    expect(blattReducer({ art: "klein" }, hoch)).toEqual({ art: "mittel" });
-    expect(blattReducer({ art: "gross" }, hoch)).toEqual({ art: "gross" });
-    expect(blattReducer({ art: "klein" }, runter)).toEqual({ art: "klein" });
+  it("nennt keine, solange es unterwegs ist", () => {
+    expect(stufeBei(130, lagen, "klein")).toBeUndefined();
+    expect(stufeBei(500, lagen, "gross")).toBeUndefined();
   });
 
-  it("kehrt bei Abbruch zur Ausgangsstufe zurück", () => {
-    expect(
-      blattReducer(
-        { art: "ziehend", von: "mittel", dy: 300 },
-        { art: "abbruch" },
-      ),
-    ).toEqual({ art: "mittel" });
+  it("bleibt groß, wenn der Inhalt rollt, und klein, wenn es federt", () => {
+    expect(stufeBei(900, lagen, "gross")).toBe("gross");
+    expect(stufeBei(-3, lagen, "klein")).toBe("klein");
+  });
+
+  it("geht ohne Schwung in die nähere Stufe", () => {
+    expect([100, 140, 420].map((lage) => zielStufe(lage, lagen, 0.1))).toEqual([
+      "klein",
+      "mittel",
+      "gross",
+    ]);
+  });
+
+  it("geht mit Schwung eine Stufe weiter, ohne über die Enden hinaus", () => {
+    expect(zielStufe(30, lagen, 1)).toBe("mittel");
+    expect(zielStufe(300, lagen, 1)).toBe("gross");
+    expect(zielStufe(540, lagen, -1)).toBe("mittel");
+    expect(zielStufe(-10, lagen, -1)).toBe("klein");
+  });
+
+  it("wechselt nicht, wenn Stufen zusammenfallen", () => {
+    const eng: Lagen = { klein: 0, mittel: 0, gross: 200 };
+    expect(stufeBei(0, eng, "mittel")).toBe("mittel");
+    expect(stufeBei(0, eng, "klein")).toBe("klein");
   });
 
   it("wechselt beim Antippen des Griffs reihum", () => {
     expect(
       ["klein", "mittel", "gross"].map((s) => naechsteStufe(s as Stufe)),
     ).toEqual(["mittel", "gross", "klein"]);
-  });
-
-  it("schließt ein modales Blatt nach unten gewischt oder halb gezogen", () => {
-    const wisch = { art: "wischen", tempo: 1, dx: 0, dy: 40 } as const;
-    expect(schliesstBlatt({ ...wisch, richtung: "runter" }, 400)).toBe(true);
-    expect(schliesstBlatt({ ...wisch, richtung: "hoch" }, 400)).toBe(false);
-    expect(schliesstBlatt({ art: "loslassen", dx: 0, dy: 201 }, 400)).toBe(
-      true,
-    );
-    expect(schliesstBlatt({ art: "loslassen", dx: 0, dy: 100 }, 400)).toBe(
-      false,
-    );
-    expect(schliesstBlatt({ art: "abbruch" }, 400)).toBe(false);
   });
 });

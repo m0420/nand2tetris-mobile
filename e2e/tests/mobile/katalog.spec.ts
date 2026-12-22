@@ -36,8 +36,9 @@ const DAUERN = [
     ).motion,
   ).filter((wert): wert is number => typeof wert === "number"),
 ];
-// Unter reduzierter Bewegung bleibt nur die Rückmeldung auf den Druck.
-const KURZ = [0, 120];
+// Unter reduzierter Bewegung bleiben nur die Rückmeldung auf den Druck (`tap`)
+// und die Überblendung (`fade`), die jeden Wechsel ersetzt (R6, theme.md).
+const KURZ = [0, 120, 150];
 
 const VARIANTEN: [string, Variante][] = [
   ["Hell 17", { theme: "light", schrift: 17, locale: "en" }],

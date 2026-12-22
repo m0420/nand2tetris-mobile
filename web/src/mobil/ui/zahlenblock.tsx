@@ -102,7 +102,7 @@ function Tasten({
           {gelesen.art === "zu-klein" && markiert(t`at least \`${grenze}\``)}
         </span>
       </output>
-      <div className={stile.tasten}>
+      <div className={stile.tasten} data-tasten>
         {Array.from(TASTEN[format], (taste) => (
           <button
             key={taste}

@@ -6,7 +6,7 @@ Stand 2026-12-20, Zweig `mobile/architektur`. Dieses Dokument legt fest, wie die
 
 1. **Seiten setzen nur zusammen.** Farben, Abstände, Schriften, Radien, Schatten, Dauern und Symbole fasst nur die Schicht `ui/` an. Eine Seite besteht aus Grundbausteinen und Daten. Eine Regel in Biome verbietet alles andere (siehe [qualitaet.md](qualitaet.md) Stufe 1).
 2. **Inhalt ist Daten.** Kapitel, Chips, Gruppen, Werkzeuge und Blatt-Reiter stehen in einem Manifest pro Kapitel. Ein neues Kapitel ist zuerst ein neues Manifest, nicht neuer Seitencode.
-3. **Zustand ist ein reiner Reducer.** Jeder Ablauf mit mehr als zwei Zuständen (Navigation, Ebenen, Testlauf, Blatt-Stufe, Gesten, Verbinden im Schaltplan) ist ein reiner Reducer mit vereinigtem Typ für die Zustände und hat Unit-Tests. React hält nur, was der Reducer liefert.
+3. **Zustand ist ein reiner Reducer.** Jeder Ablauf mit mehr als zwei Zuständen (Navigation, Ebenen samt Blatt-Stufe, Testlauf, Gesten, Verbinden im Schaltplan) ist ein reiner Reducer mit vereinigtem Typ für die Zustände und hat Unit-Tests. React hält nur, was der Reducer liefert.
 4. **Der Kern bleibt die Datenquelle.** `simulator/`, `projects/` und die Stores in `components/src/stores` bleiben unverändert die Wahrheit. Die neue Oberfläche liest sie und schickt ihnen Aktionen. Sie kopiert keinen Zustand, den ein Store schon hält.
 5. **Keine neue Bibliothek ohne Rechnung.** Wer eine Abhängigkeit hinzufügt, schreibt in die Aufgabe, was sie kostet (Bytes, Pflege, Lernaufwand) und was sie spart. Die einfachste tragfähige Lösung gewinnt. Für Welle 0 ist genau eine neue Abhängigkeit vorgesehen: `@axe-core/playwright`, nur in `e2e/` (Entscheidung des Nutzers).
 
@@ -90,8 +90,8 @@ Nur diese Bausteine berühren Tokens. Jeder hat eine Datei `*.zustaende.tsx`, di
 
 | Baustein | Aufgabe | Wichtige Regeln |
 |---|---|---|
-| `Bildschirm` | Wurzel jedes Stapel-Bildschirms | Einziger Ort für `env(safe-area-inset-*)` und den Abstand zur Tastatur. Scrollt selbst, merkt sich die Scrollposition über `useBildschirmZustand`. Kein `100vh`, nur `100dvh`. |
-| `Navigationsleiste` | Titel, Zurück, bis zu zwei Aktionen | Höhe 44, großer Titel optional. Zurück löst `nav.zurueck()` aus, nie `history.back()`. |
+| `Bildschirm` | Wurzel jedes Stapel-Bildschirms | Einziger Ort für `env(safe-area-inset-*)` und den Abstand zur Tastatur. Scrollt selbst, merkt sich die Scrollposition je Schlüssel, ohne zu rendern. Entscheidet über Haarlinie (`data-gerollt`) und kleinen Titel (`data-titel-weg`), direkt am Element. Mit `grosserTitel` rollt der Titel mit und `Bildschirm` baut die Leiste selbst. Kein `100vh`, nur `100dvh`. |
+| `Navigationsleiste` | Titel, Zurück, bis zu zwei Aktionen | Höhe 44. `gross`: Leiste zum großen Titel, ohne Knöpfe ohne eigenen Platz. Passt der Zurück-Text nicht ganz, bleibt nur der Pfeil (gemessen, direkt am Element). Zurück löst `nav.zurueck()` aus, nie `history.back()`. |
 | `TabLeiste` | `Bauen | Lernen | Ich` | Höhe 49 plus Safe Area. Bleibt bei großer Schrift einzeilig (Abschnitt 9). |
 | `Stapel`, `Reihe`, `Raster` | Layout | Props `abstand`, `ausrichtung`, `umbruch` nur als Token-Typen. Kein `className`, kein `style` von außen. |
 | `Abschnitt` | Gruppe mit Überschrift | Überschrift in Typo „Gruppe“. |
@@ -136,9 +136,25 @@ Nur diese Bausteine berühren Tokens. Jeder hat eine Datei `*.zustaende.tsx`, di
 
 **Darstellung.** `<EbenenWurzel>` liegt einmal unter `App`. Sie rendert die Einträge über ein Portal in eine eigene Schicht. Für jeden modalen Eintrag setzt sie `inert` auf alle Geschwister der Schicht und `role="dialog" aria-modal="true"` auf den Eintrag. Kein `<dialog>.showModal()`, weil `tastenkuerzel.md` §5 `showModal` verbietet (Escape wäre ein Tastenkürzel). Beim Öffnen geht der Fokus auf das erste Element mit `data-autofokus` oder den Titel. Beim Schließen geht er an `ausloeser` zurück, und wenn der nicht mehr im Dokument ist, an die Navigationsleiste.
 
-**Schließen.** Abwärts-Wischen am Griff oder an der Kopfzeile (Gestenreducer, Abschnitt 8), Tipp auf die Abdeckung (Opazität 92 %), „Fertig“ bzw. „Abbrechen“, Zurück-Wischen vom linken Rand. Zurück schließt zuerst die oberste Ebene, erst dann den Bildschirm. Diese Reihenfolge sitzt in `nav/`, das vor `zurueck()` `ebenen.hatModal()` fragt.
+**Aufbau.** `ebene.tsx` hält Stapel, Portal und Zurück-Wischen, `rahmen.tsx` zeichnet und bewegt, `abbild.ts` zeigt das Schließen. Der Rahmen von `Blatt` und `Modal` ist ein einziger nativer Roller: erst ein durchsichtiger Freiraum von einer Höhe, dann die ganze Fläche mit Griff, Überschrift und Inhalt. Die Rollstellung ist die Lage des Blatts. 0 heißt hinausgeschoben, die *Ruhelage* (`min(Höhe des Rollers, Höhe der Fläche)`) heißt offen, darüber rollt der Inhalt. Darum rollt die Überschrift mit, und ein Zug führt ohne Absetzen vom Ende des Inhalts bis zum Schließen. Kein Inhalt eines Blatts rollt selbst senkrecht; Ausnahmen sind der vergrößerte Hack-Bildschirm und die Rollfelder des Werkbank-Blatts. Wohin ein losgelassenes Blatt geht, rechnet `ruhelage.ts` ohne DOM: mit Schwung in dessen Richtung, sonst unter 60 % der Ruhelage zu und darüber zurück. 
 
-**Nicht-modales Blatt.** `<Blatt modal={false}>` ist ein Blatt, das die Seite nicht sperrt: kein `inert`, kein `aria-modal`, keine Abdeckung und keine Randzone. Es bleibt fest auf der niedrigen Höhe `--groesse-sheet-medium`, die Seite darüber bleibt bedienbar und läuft weiter. Ein Tipp daneben schließt es nicht; es geht nur über „Fertig“, Wischen nach unten am Griff oder an der Kopfzeile, oder wenn sein Besitzer verschwindet. Zurück gehört ihm nicht (`hatModal` ist falsch). Der Fokus geht wie beim Modal beim Öffnen hinein und beim Schließen an den Auslöser. Ein Modal legt sich darüber, ohne es zu ersetzen; ein weiteres nicht-modales Blatt ersetzt es. Erster Nutzer ist die Hack-Tastatur.
+*Wer bewegt.* Unter dem Finger und im Inhalt rollt WebKit. Dass Schwung aus dem Inhalt an der Oberkante endet, macht `scroll-snap` mit dem Blatt als einzigem Einrastpunkt: JavaScript erfährt die Rollstellung zwei bis drei Bilder zu spät und könnte nur zurückspringen. Der Freiraum darf kein Einrastpunkt sein, sonst schließt das Blatt gleich nach dem Öffnen. Ist das Blatt selbst verschoben (`data-verschoben`), ist das Einrasten aus, weil WebKit beim Loslassen in einem Bild spränge; dann gleitet es per `transform` (`gleiten.ts`). Auf einem Element läuft immer nur eine Bewegung, eine neue übernimmt den Rest der alten (`gleiteWeiter`). Wo ein Finger das Blatt ziehen soll, darf nichts `touch-action: none` haben, und der Roller muss selbst Zeiger annehmen.
+
+**Werkbank-Blatt.** `DauerBlatt` nutzt Roller, Fläche und Griff des Rahmens, geht aber nie zu. Rollstellung 0 ist „klein“, dann kommen „mittel“ und „groß“, darüber rollt der Inhalt. Kopf und „Test“ bleiben stehen, weil sie ein Bedienfeld sind; nur bei AX-Schrift rollen sie mit. „Groß“ endet unter dem Element `unter` (Ansichtswahl), das vermessen wird. `blatt_stufen.ts` ordnet Lagen den Stufen zu.
+
+- *Mit Schwung* rastet WebKit an drei Punkten ein. *Hält der Finger an*, rastet die App in die nähere Stufe, denn WebKit ging im Simulator weiter in Zugrichtung (bei 94 von 358 pt losgelassen nach „groß“). Griff und Testlauf setzen die Rollstellung sofort und gleiten per `transform` nach. Solange ein Finger aufliegt, stellt die App nichts.
+- *Eingerastet wird nur nach einem Finger* (`data-rastet`), sonst holte WebKit zurück, was der Fokus ins Bild rollt. Der `touchstart` ist nicht passiv: Sonst rollt ein schneller Wischer los, bevor das Einrasten an ist (Sprung 443 → 556 pt).
+- *In Ruhe* schneidet `clip-path` den Roller aus, die Seite darüber bleibt bedienbar. In „klein“ erscheint der Inhalt erst beim Rollen (`data-bewegt`): Wird beim Berühren etwas Antippbares sichtbar, schickt iOS keinen Klick.
+- *Rollfelder* im Blatt (`data-rollfeld`, Tabelle und Speicherliste) rollen erst in „groß“ mit dem Finger, vorher zieht er das Blatt.
+- *Drehen* klemmt die Rollstellung und meldet es wie ein Rollen. Eine Lage zählt darum nur, solange der Roller so hoch ist wie beim letzten Stellen.
+
+Der Vorversuch im Simulator hat das entschieden: Loslassen, Wischer und Testlauf unter dem Finger gleiten, kein Schritt über 24 % des Wegs. Messwerte in [u5-sicht.md](../mobil/uebergabe/u5-sicht.md).
+
+**Schließen.** Das Blatt hinausschieben, egal wo der Finger liegt, Tipp auf den Griff, Tipp auf die Abdeckung (Opazität 25 %), „Fertig“ bzw. „Abbrechen“, Zurück-Wischen vom linken Rand. Zurück schließt zuerst die oberste Ebene, erst dann den Bildschirm. Diese Reihenfolge sitzt in `nav/`, das vor `zurueck()` `ebenen.hatModal()` fragt. Beim Schließen hängt React die Ebene sofort aus, Stapel, Fokus und `inert` sind frei, und derselbe Knopf kann sie gleich wieder öffnen. Hinaus gleitet nur ein Abbild (`cloneNode`), `inert` und ohne `role`. Es entsteht beim Abbau des Rahmens, gilt also für jeden Besitzer, auch für einen, der die Ebene nur bedingt einhängt oder selbst verschwindet. Niemand muss auf das Ende der Bewegung warten.
+
+**Nicht-modales Blatt.** `<Blatt modal={false}>` ist ein Blatt, das die Seite nicht sperrt: kein `inert`, kein `aria-modal`, keine Abdeckung und keine Randzone. Es bleibt fest auf der niedrigen Höhe `--groesse-sheet-medium`, die Seite darüber bleibt bedienbar und läuft weiter. Ein Tipp daneben schließt es nicht; es geht nur über „Fertig“, den Griff, Hinausschieben, oder wenn sein Besitzer verschwindet. Zurück gehört ihm nicht (`hatModal` ist falsch). Der Fokus geht wie beim Modal beim Öffnen hinein und beim Schließen an den Auslöser. Ein Modal legt sich darüber, ohne es zu ersetzen; ein weiteres nicht-modales Blatt ersetzt es. Erster Nutzer ist die Hack-Tastatur.
+
+**Menü und Rückfrage.** `ui/menue` ist ein `Blatt`, `ui/rueckfrage` ein `Modal`. Führt eine Menüzeile weiter, ersetzt die neue Ebene das Menü im selben Schritt: Der Besitzer setzt nur, was offen ist. Das Menü gleitet dabei als Abbild hinaus.
 
 **Komponenten in `components/`.** K7 baut die Hack-Tastatur als Blatt, aber `components/` darf `web/src/mobil/` nicht importieren (Paketreihenfolge). Deshalb liefert `components/` nur Inhalt und Zustand (Haltetasten, Abbildung `keyPressToHackCharacter`), und `web/` legt ihn in ein `Blatt`. Das ist ein Zusatzkriterium für K7 in [welle-0.md](welle-0.md).
 
@@ -158,7 +174,7 @@ Bildschirme unter dem obersten bleiben gemountet, aber `inert` und `content-visi
 
 ### 6.3 Übergänge
 
-Hinein: von rechts, `--dauer-ui` mit `--kurve-ease-out`. Zurück-Wischen folgt dem Finger und entscheidet beim Loslassen nach Weg (> 35 % Breite) oder Geschwindigkeit. Unter reduzierter Bewegung wird überblendet statt geschoben, ebenfalls über `dauer()`.
+Hinein: von rechts, `--dauer-ui` mit `--kurve-ease-out`. Zurück-Wischen folgt dem Finger und entscheidet beim Loslassen nach Weg (> 35 % Breite) oder Geschwindigkeit. Die Lage steht während des Zugs direkt an den Elementen, ein abgebrochener Zug gleitet zurück (`ebenen/gleiten.ts`). Unter reduzierter Bewegung wird überblendet statt geschoben, ebenfalls über `dauer()`.
 
 ### 6.4 Alte Werkzeuge
 
@@ -220,8 +236,7 @@ type Testlauf =
 | Automat | Ort | Zustände | Aufgabe |
 |---|---|---|---|
 | Navigation | `nav/modell.ts` | Tab, Stapel je Tab | K1 (W0-5 liefert den Reducer) |
-| Ebenen | `ebenen/modell.ts` | Stapel der Ebenen | W0-4 |
-| Blatt-Stufe | `ebenen/blatt.ts` | klein, mittel, groß, ziehend | W0-4 |
+| Ebenen | `ebenen/modell.ts` | Stapel der Ebenen, dazu die Stufe des dauerhaften Blatts | W0-4 |
 | Geste | `ebenen/geste.ts` | ruhend, gedrückt, ziehend, entschieden | W0-4, K4 nutzt ihn |
 | Testlauf | `werkbank/testlauf.ts` | siehe oben | K3 |
 | Verbinden | `werkbank/schaltplan/verbinden.ts` | ruhend, Quelle gewählt, Name fragen | K4 |

@@ -26,6 +26,14 @@ function schreibe(pfad: string, wert: unknown): void {
   }
 }
 
+/** Liest einen gemerkten Wert, ohne ihn zu abonnieren. */
+export const liesBildschirmZustand = <T>(schluessel: string, anfang: T): T =>
+  lies(ORDNER + schluessel, anfang);
+
+/** Merkt einen Wert, ohne zu rendern, etwa die Rollstellung je Rollschritt. */
+export const merkeBildschirmZustand = (schluessel: string, wert: unknown) =>
+  schreibe(ORDNER + schluessel, wert);
+
 /**
  * Wie `useState`, aber der Wert übersteht einen Neustart der App. Er wird schon
  * beim Setzen geschrieben, nicht erst beim Rendern: Der Bildschirm kann im

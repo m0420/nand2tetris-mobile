@@ -181,3 +181,54 @@ test("Spickzettel Tabelle: gleiche Spalten, die Ziffern mittig unter dem Kopf", 
     );
   }
 });
+
+/** Luft zwischen Kachelrand und Schalter, oben und unten, in pt. */
+const luft = (blatt: Locator) =>
+  blatt.locator("button[data-kachel]").evaluateAll((kacheln) =>
+    Math.min(
+      ...kacheln.flatMap((kachel) => {
+        const rand = kachel.getBoundingClientRect();
+        const [name, schalter] = [...kachel.children].map((kind) =>
+          kind.getBoundingClientRect(),
+        );
+        return [name.top - rand.top, rand.bottom - schalter.bottom];
+      }),
+    ),
+  );
+
+test("Spickzettel Kachel: Schalter mit Luft zum Rand, Raster ohne Seitenstreifen", async ({
+  page,
+}) => {
+  const nand = await oeffne(page, "01", "Nand");
+  expect(await luft(nand)).toBeGreaterThanOrEqual(3);
+  const schienen = nand.locator('[data-testid="schaltplan"] > [data-seite]');
+  for (const schiene of await schienen.filter({ hasNotText: /./ }).all()) {
+    await expect(schiene).toBeHidden();
+  }
+  // Umkehrprobe: Mit der Zeilenhöhe des Editors stößt der Schalter an.
+  await page.addStyleTag({
+    content: "button[data-kachel] * { line-height: 24px !important }",
+  });
+  expect(await luft(nand)).toBeLessThan(3);
+});
+
+test("Platine Grundstein: der Satz steht mittig zur Kachel", async ({
+  page,
+}) => {
+  await page.goto("bauen/platine/01");
+  const versatz = () =>
+    chip(page, /^Nand, built in/).evaluate((knopf) => {
+      const [kachel, satz] = [...knopf.children].map((kind) => {
+        const r = kind.getBoundingClientRect();
+        return r.top + r.height / 2;
+      });
+      return Math.abs(kachel - satz);
+    });
+  expect(await versatz()).toBeLessThanOrEqual(1);
+  // Umkehrprobe: Mittig zu Kachel und Name zusammen läge er tiefer.
+  await page.addStyleTag({
+    content:
+      '[data-schicht^="platine/"] button > :nth-child(2) { grid-row: span 2 }',
+  });
+  expect(await versatz()).toBeGreaterThan(4);
+});

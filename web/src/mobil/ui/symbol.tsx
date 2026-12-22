@@ -37,6 +37,12 @@ export const SYMBOL_NAMEN = [
   "takt",
   "pause",
   "close",
+  "search",
+  "comment",
+  "arrowUp",
+  "arrowDown",
+  "outdent",
+  "folder",
 ] as const;
 
 export type SymbolName = (typeof SYMBOL_NAMEN)[number];

@@ -1,7 +1,13 @@
 // Das Symbol eines eingebauten Chips für den Spickzettel: ein Baustein zwischen
 // seinen Eingängen links und Ausgängen rechts, wie im Schaltplan gezeichnet. Nur
 // Anschlüsse und Namen: Das Innere bleibt verborgen (Lernschutz).
-import { type Flaeche, type Kachel, masse, type Szene } from "./leitung";
+import {
+  type Flaeche,
+  type Kachel,
+  masse,
+  pinHoehe,
+  type Szene,
+} from "./leitung";
 import type { LeitungBild } from "./schaltbild";
 
 export interface ChipPin {
@@ -56,7 +62,7 @@ export function chipZeichnung(
     aus: ausgaenge.map(kachel),
     faktor,
   };
-  const { breite, hoehe } = masse(teil, faktor);
+  const { breite } = masse(teil, faktor);
   return {
     szene,
     leitungen: [...eingaenge.map(leitung(0)), ...ausgaenge.map(leitung(1))],
@@ -65,7 +71,10 @@ export function chipZeichnung(
       lagen: {
         chip: {
           x: Math.round((flaeche.breite - breite) / 2),
-          y: Math.round((flaeche.hoehe - hoehe) / 2),
+          // Die Mitte der Pins steht auf der Mitte der Kacheln, nicht die des
+          // Kastens: Ein einzelner Anschluss läuft gerade, mehrere spiegelgleich.
+          // Sonst knickt eine Leitung um wenige Punkte.
+          y: Math.round(flaeche.hoehe / 2 - pinHoehe(teil, 0, 1)),
         },
       },
       roll: { ein: 0, aus: 0 },

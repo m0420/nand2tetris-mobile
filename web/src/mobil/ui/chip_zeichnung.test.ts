@@ -46,6 +46,53 @@ describe("chipZeichnung", () => {
     }
   });
 
+  /** Höhenunterschied zwischen den Enden je Leitung. */
+  const stufen = (bild: ReturnType<typeof chipZeichnung>) => {
+    const { orte, kacheln } = ortsplan(bild.szene, bild.stand, FLAECHE);
+    return bild.leitungen.map((l) => {
+      const [kachel, am] = l.tiefe === 0 ? [l.von, l.nach] : [l.nach, l.von];
+      const k = kacheln.get(kachel);
+      const p = orte.get(am);
+      if (!k || !p) throw new Error(l.id);
+      return Math.abs(k.oben + k.hoehe / 2 - p.y);
+    });
+  };
+  /** Weder gerade noch eine deutliche Stufe. */
+  const winzig = (dy: number) => dy > 0.5 && dy < 8;
+  const zeichne = (ein: string[], aus: string[]) =>
+    chipZeichnung(
+      "Nand",
+      ein.map((n) => pin(n)),
+      aus.map((n) => pin(n)),
+      FLAECHE,
+    );
+
+  it("knickt keine Leitung um wenige Punkte", () => {
+    for (const [ein, aus] of [
+      [["a", "b"], ["out"]],
+      [["in"], ["out"]],
+      [["a", "b", "sel"], ["out"]],
+      [
+        ["in", "sel"],
+        ["a", "b"],
+      ],
+    ]) {
+      expect(
+        stufen(zeichne(ein, aus)).filter(winzig),
+        `${ein} → ${aus}`,
+      ).toEqual([]);
+    }
+  });
+
+  it("Umkehrprobe: mittig nach dem Kasten knickt `b` um wenige Punkte", () => {
+    const bild = zeichne(["a", "b"], ["out"]);
+    const { kaesten } = ortsplan(bild.szene, bild.stand, FLAECHE);
+    const k = kaesten.get("chip");
+    if (!k) throw new Error("kein Baustein");
+    bild.stand.lagen.chip.y = (FLAECHE.hoehe - k.hoehe) / 2;
+    expect(stufen(bild).filter(winzig)).toEqual([2]);
+  });
+
   it("gibt einem Bus keine Farbe", () => {
     const bus = chipZeichnung("Not16", [pin("in", 5, 16)], [], FLAECHE);
     expect(bus.leitungen[0]).toMatchObject({ bus: true, wert: undefined });

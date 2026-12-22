@@ -92,10 +92,10 @@ export function Auftrag({
       </Text>
       <Stapel abstand="1">
         <Text als="p" trennen={false}>
-          {eingaenge}
+          {markiert(`\`${eingaenge}\``)}
         </Text>
         <Text als="p" trennen={false}>
-          {ausgaenge}
+          {markiert(`\`${ausgaenge}\``)}
         </Text>
       </Stapel>
       {tabelle && (

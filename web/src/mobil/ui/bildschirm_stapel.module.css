@@ -48,6 +48,12 @@
   /* biome-ignore lint/plugin: S16: verdeckter Bildschirm, keine Lücke */
   visibility: hidden;
   content-visibility: hidden;
+
+  /* Beim Zurück-Wischen liegt er frei. */
+  &[data-gezogen] {
+    visibility: visible;
+    content-visibility: visible;
+  }
 }
 
 /*

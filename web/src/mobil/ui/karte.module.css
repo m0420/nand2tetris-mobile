@@ -56,6 +56,22 @@
   border-width: 0;
 }
 
+/*
+ * Die Karte erkennt ihren Grund. Auf einem Blatt und in
+ * einer anderen Karte ist er schon Blattfarbe: Eine stille Karte bekommt dort
+ * den Rand in Linienfarbe, eine Liste verliert ihre Fläche.
+ */
+:global(:is([data-flaeche], [data-karte])) :is(.still, .zeile, .kachel) {
+  border-color: var(--karte-rand, var(--farbe-rule));
+}
+
+/* Auf dem Blatt ist eine Liste keine Fläche: liste.module.css nimmt ihren
+   Zeilen den Einzug, sie beginnen auf der Linie der Überschrift. */
+:global([data-flaeche]) .liste {
+  overflow: visible;
+  background-color: transparent;
+}
+
 /* Antippbare Karten: Skalierung und Abdunkeln, nur transform und opacity (R3). */
 .druck {
   cursor: pointer;
@@ -90,9 +106,6 @@
   border-radius: var(--radius-pill);
   background: transparent;
   color: var(--farbe-ink-3);
-  font:
-    var(--schrift-title-gewicht) var(--schrift-title-groesse) /
-    var(--schrift-title-zeile) var(--schrift-title-schrift);
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
 }

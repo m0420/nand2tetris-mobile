@@ -16,6 +16,7 @@ import { Modal } from "../ebenen/modal";
 import { Auswahl } from "../ui/auswahl";
 import { Knopf } from "../ui/knopf";
 import { Liste, Zeile } from "../ui/liste";
+import { Rueckfrage } from "../ui/rueckfrage";
 import { Stapel } from "../ui/stapel";
 import { Text } from "../ui/text";
 
@@ -192,7 +193,7 @@ export function Dateien() {
               );
             })}
             <Knopf
-              variante="primaer"
+              variante={ueberschreibt ? "zerstoerend" : "primaer"}
               deaktiviert={!pfade.some(Boolean)}
               onDruck={() => schreibe(plan, ordner).catch(scheitert)}
             >
@@ -202,45 +203,38 @@ export function Dateien() {
         )}
       </Modal>
 
-      <Modal
+      <Rueckfrage
         id="ich/zuruecksetzen"
         titel={t`Reset files`}
         offen={fragt}
-        schliessKnopf="abbrechen"
         onSchliessen={() => {
           setFragt(false);
           setSicherungFehlt(false);
         }}
+        satz={
+          <Trans>
+            All project files go back to the course templates. Your progress and
+            settings are erased.
+          </Trans>
+        }
+        knopf={t`Reset`}
+        onBestaetigen={() => void setzeZurueck().catch(scheitert)}
       >
-        <Stapel abstand="4">
+        {appFiles && (
           <Text als="p">
-            <Trans>
-              All project files go back to the course templates. Your progress
-              and settings are erased.
-            </Trans>
+            <Trans>A backup is saved in the Files app first.</Trans>
           </Text>
-          {appFiles && (
-            <Text als="p">
-              <Trans>A backup is saved in the Files app first.</Trans>
+        )}
+        {sicherungFehlt && (
+          <div role="alert">
+            <Text als="p" farbe="coral">
+              <Trans>
+                Your files could not be backed up, so nothing was reset.
+              </Trans>
             </Text>
-          )}
-          {sicherungFehlt && (
-            <div role="alert">
-              <Text als="p" farbe="coral">
-                <Trans>
-                  Your files could not be backed up, so nothing was reset.
-                </Trans>
-              </Text>
-            </div>
-          )}
-          <Knopf
-            variante="zerstoerend"
-            onDruck={() => setzeZurueck().catch(scheitert)}
-          >
-            <Trans>Reset</Trans>
-          </Knopf>
-        </Stapel>
-      </Modal>
+          </div>
+        )}
+      </Rueckfrage>
 
       <Modal
         id="ich/meldung"

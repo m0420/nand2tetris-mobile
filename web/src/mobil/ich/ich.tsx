@@ -20,6 +20,7 @@ import type { SymbolName } from "../ui/symbol";
 import { Text } from "../ui/text";
 import { Wochenpunkte } from "../ui/wochenpunkte";
 import { useFortschritt } from "../zustand/use_fortschritt";
+import { abzeichenTitel } from "./abzeichen_texte";
 import { Einstellungen } from "./einstellungen";
 
 /** Das Zeichen im Siegel jedes Abzeichens; die Namen stehen in ui/symbol.tsx. */
@@ -113,7 +114,8 @@ export function IchAnsicht({
         </Stapel>
         <Abschnitt titel={<Trans>Badges</Trans>}>
           <Raster spalten={3} abstand="2" beiAx={1}>
-            {BADGES.map(({ id, title }) => {
+            {BADGES.map(({ id }) => {
+              const title = abzeichenTitel(id);
               const verliehen = Boolean(fortschritt.badges[id]);
               return (
                 <Abzeichen

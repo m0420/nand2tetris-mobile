@@ -11,6 +11,9 @@
   --diff-highlight-correct-cell-bg-color: #285d17;
 }
 
+// Width of the line number column.
+$gutter: 36px;
+
 .Editor {
   display: flex;
   flex-direction: column;
@@ -42,6 +45,8 @@
   }
 
   .cm-editor {
+    // Keeps the z-index of the header card inside the editor.
+    isolation: isolate;
     height: 100%;
     background-color: var(--farbe-paper);
     color: var(--farbe-ink);
@@ -109,7 +114,7 @@
   }
 
   .cm-lineNumbers .cm-gutterElement {
-    min-width: 36px;
+    min-width: $gutter;
     // Same 24 pt row as the code (.cm-scroller), so the numbers line up.
     line-height: 24px;
   }
@@ -170,9 +175,13 @@
     display: flex;
     align-items: baseline;
     box-sizing: border-box;
-    width: calc(100% - 2 * var(--abstand-2));
+    // Across the number column, on the page margin of both sides.
+    position: relative;
+    z-index: 201; // above CodeMirror's gutters (200)
+    width: calc(100% + #{$gutter} - 2 * var(--abstand-4));
     min-height: var(--groesse-target);
-    margin: var(--abstand-1) var(--abstand-2);
+    margin: var(--abstand-1) 0 var(--abstand-1)
+      calc(var(--abstand-4) - #{$gutter});
     padding: 0 var(--abstand-3);
     border: var(--strich-hair) solid var(--farbe-rule);
     border-radius: var(--radius-control);
@@ -181,7 +190,41 @@
     font: italic 15px / var(--groesse-target) var(--schrift-display);
   }
 
-  // The title gives way; `pre` keeps the space behind the range.
+  // The folded card stands in a line of text, which CodeMirror pads with 2px on
+  // the right and 6px on the left. In a flex row its widget buffers take no
+  // room (as blocks they added two empty rows) and the card's margin counts
+  // into the line's height. Hiding the buffers instead would drop the comment
+  // from "Select All".
+  .cm-line:has(> .cm-header-comment) {
+    display: flex;
+  }
+
+  .cm-line > .cm-header-comment {
+    flex: none;
+    width: calc(100% + #{$gutter} + 8px - 2 * var(--abstand-4));
+    margin-left: calc(var(--abstand-4) - #{$gutter} - 6px);
+  }
+
+  .cm-header-chevron {
+    flex: none;
+    align-self: center;
+    width: var(--groesse-symbol-small);
+    height: var(--groesse-symbol-small);
+    margin-left: var(--abstand-1);
+
+    svg {
+      display: block;
+      width: 100%;
+      height: 100%;
+      stroke-width: var(--strich-symbol);
+    }
+  }
+
+  .cm-header-comment[aria-expanded="true"] .cm-header-chevron {
+    transform: rotate(90deg);
+  }
+
+  // The title gives way; `pre` keeps the space before the title.
   .cm-header-comment > span:last-child {
     min-width: 0;
     overflow: hidden;

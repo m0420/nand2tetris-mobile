@@ -26,17 +26,15 @@ export function Eingebaut({
       data-animiert={stempelt || undefined}
       onClick={onDruck}
     >
-      <span className={stile.spalte}>
-        <span className={stile.bild} />
-        <span className={stile.name}>
-          <Text art="footnote" trennen={false} farbe="ink-2">
-            {name}
-          </Text>
-        </span>
-      </span>
+      <span className={stile.bild} />
       <Text art="footnote" farbe="ink-2">
         {satz}
       </Text>
+      <span className={stile.name}>
+        <Text art="footnote" trennen={false} farbe="ink-2">
+          {name}
+        </Text>
+      </span>
     </button>
   );
 }

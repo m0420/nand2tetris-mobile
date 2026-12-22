@@ -66,8 +66,8 @@ export function befundVon(
         return {
           art: "fertig",
           text: plural(alle, {
-            one: "# row matches ✓",
-            other: "All # rows match ✓",
+            one: "# row matches",
+            other: "All # rows match",
           }),
           ton: "gruen",
         };

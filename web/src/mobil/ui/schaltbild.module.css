@@ -63,6 +63,11 @@
   background: var(--farbe-sunken);
   pointer-events: none;
 
+  /* Ein Bild zum Ansehen rollt nichts darunter weg: Das Raster läuft durch. */
+  [data-statisch] > & {
+    display: none;
+  }
+
   &[data-seite="ein"] {
     left: 0;
   }
@@ -278,7 +283,7 @@
   display: flex;
   box-sizing: border-box;
   flex-direction: column;
-  gap: 0;
+  gap: var(--abstand-1);
   align-items: center;
   justify-content: center;
   width: calc(var(--schiene) - var(--abstand-2));
@@ -327,7 +332,9 @@
   max-width: 100%;
   font-family: var(--schrift-digits-schrift);
   font-size: var(--schrift-code-gutter-groesse);
-  line-height: var(--schrift-code-gutter-zeile);
+  /* So hoch wie die Schrift, die hier nicht mitwächst: Zwei Zeilen lassen in der
+     Kachel oben und unten Luft, auch bei AX. */
+  line-height: var(--schrift-code-gutter-groesse);
   white-space: nowrap;
 }
 
@@ -338,6 +345,7 @@
 /* Beide Stellungen stehen immer da; hinterlegt ist die, die gilt. */
 .stellen {
   display: flex;
+  padding-block: var(--strich-part);
   border-radius: var(--radius-control);
   background: var(--farbe-sunken);
 

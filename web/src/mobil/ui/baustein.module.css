@@ -75,10 +75,8 @@
 }
 
 .zeichen {
+  display: flex;
   color: var(--farbe-on-blue);
-  font:
-    var(--schrift-title-gewicht) var(--schrift-title-groesse) /
-    var(--schrift-title-zeile) var(--schrift-title-schrift);
 }
 
 .breite {

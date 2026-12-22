@@ -4,7 +4,7 @@ export const zustaende = [
   {
     id: "verliehen",
     darstellung: (
-      <Abzeichen titel="Erstes Grün" verliehen label="Erstes Grün" />
+      <Abzeichen titel="First green" verliehen label="First green" />
     ),
   },
   {

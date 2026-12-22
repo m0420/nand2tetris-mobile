@@ -60,7 +60,7 @@ test("Tastaturzeile: Kopfkommentar, Bauteile und Randnotiz", async ({
 
   // Eingeklappt bis zur echten Zeile 9.
   const header = page.locator(".cm-header-comment");
-  await expect(header).toHaveText("1–8 ▸ Header comment: Exclusive-or gate");
+  await expect(header).toHaveText("1–8 Header comment: Exclusive-or gate");
   await expect(line(page, "File name")).toHaveCount(0);
   await expect(lineNumber(page, "9")).toBeVisible();
 

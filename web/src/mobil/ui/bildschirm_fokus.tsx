@@ -39,7 +39,11 @@ export function BildschirmFokus({
     <>
       {befund && !ueberBlatt && (
         <div className={stil.oben} data-ton={befund.ton}>
-          <Knopf variante="still" onDruck={befund.onDruck}>
+          <Knopf
+            variante="still"
+            symbol={befund.ton === "gruen" && <Symbol name="check" />}
+            onDruck={befund.onDruck}
+          >
             {markiert(befund.text)}
           </Knopf>
         </div>

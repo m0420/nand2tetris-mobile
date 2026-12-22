@@ -1,8 +1,11 @@
 /* Die eingebaute Zeile: gestrichelter, schraffierter Baustein und Erklärtext. */
 .eingebaut {
-  display: flex;
+  display: grid;
+  /* Der Satz steht mittig zur Kachel, der Name darunter. */
+  grid-template-columns: fit-content(50%) 1fr;
   align-items: center;
-  gap: var(--abstand-3);
+  column-gap: var(--abstand-3);
+  row-gap: var(--abstand-1);
   width: 100%;
   margin: 0;
   padding: var(--abstand-2) 0;
@@ -14,17 +17,8 @@
   -webkit-tap-highlight-color: transparent;
 }
 
-.spalte {
-  display: flex;
-  flex: none;
-  flex-direction: column;
-  align-items: center;
-  gap: var(--abstand-1);
-  min-width: var(--groesse-builtin-row);
-  max-width: 50%;
-}
-
 .bild {
+  justify-self: center;
   box-sizing: border-box;
   width: var(--groesse-builtin-row);
   aspect-ratio: 1.15;
@@ -37,6 +31,12 @@
     var(--farbe-sunken) calc(var(--abstand-1) * 1.25)
       calc(var(--abstand-1) * 1.25 + var(--strich-hair) * 2)
   );
+}
+
+.name {
+  grid-column: 1;
+  justify-self: center;
+  min-width: 0;
 }
 
 .name > * {
@@ -54,15 +54,11 @@
   }
 }
 
-.eingebaut > :last-child {
+.eingebaut > * {
   min-width: 0;
 }
 
 :global(:root[data-schrift="ax"]) {
-  .spalte {
-    min-width: var(--groesse-target);
-  }
-
   .bild {
     width: var(--groesse-target);
   }

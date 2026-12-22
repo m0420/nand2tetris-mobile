@@ -10,7 +10,6 @@ import { Abschnitt } from "../ui/abschnitt";
 import { Bildschirm } from "../ui/bildschirm";
 import { Liste, Zeile } from "../ui/liste";
 import { markiert } from "../ui/markiert";
-import { Navigationsleiste } from "../ui/navigationsleiste";
 import { Schicht } from "../ui/schicht";
 import { Stapel } from "../ui/stapel";
 import { Text } from "../ui/text";
@@ -63,10 +62,7 @@ export function BauplanAnsicht({
   }, []);
 
   return (
-    <Bildschirm
-      schluessel="bauplan"
-      kopf={<Navigationsleiste titel={t`Blueprint`} gross />}
-    >
+    <Bildschirm schluessel="bauplan" grosserTitel={t`Blueprint`}>
       <Stapel abstand="4">
         <Text als="p" farbe="ink-2">
           {markiert(

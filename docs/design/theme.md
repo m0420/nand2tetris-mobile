@@ -263,6 +263,8 @@ Darüber zeigt **langer Druck** (500 ms) auf ein Element einer Leiste ein große
 
 **Platine** wird bei AX zur Liste: eine Zeile je Chip in voller Breite, links ein Mini-Baustein von 44 pt mit dem Zustand (gefüllt = gebaut, Korrekturpunkt = Abweichung, Punkt = zuletzt geöffnet), rechts der Name in Body und darunter der Zustand als Fußnote („gebaut“, „offen“, „weicht ab“, „als Nächstes“). Chipnamen werden nie getrennt; reicht die Breite nicht, bricht der Name als Ganzes in die nächste Zeile. Gruppenüberschriften, Nand-Zeile und Reihenfolge bleiben. Die Weiter-Karte stapelt: Text oben, Knopf in voller Breite darunter. Im Bauplan stehen Nummer und Titel einer Schicht übereinander.
 
+**Seitentitel.** Der große Titel („Blueprint“, „Learn“, „Me“) rollt mit dem Inhalt und wächst wie eine Leiste höchstens auf das 1,35-Fache. Ist er hinaus, steht er klein und mittig in der Leiste. Eine Leiste ohne Knöpfe nimmt über ihm keinen Platz und erscheint erst dann. Auf jeder Seite steht unter der Leiste eine Haarlinie (`--rule`), solange Inhalt darunter liegt, sonst nicht; ohne sichtbare Leiste steht sie an der Oberkante der Fläche. Passt der Zurück-Text nicht ganz neben den Pfeil, steht nur der Pfeil da; der Text bleibt der Name des Knopfs.
+
 **Werkbank-Blatt.**
 - Stufe „klein“ ist so hoch wie ihr Inhalt, mindestens 96. Statuszeile und Knopf stapeln: Text oben, „▶ Testen“ in voller Breite darunter.
 - Nach einem Testlauf steigt das Blatt auf „groß“ statt auf „mittel“, weil 46 % bei AX kaum eine Zeile fassen.

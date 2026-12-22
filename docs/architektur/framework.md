@@ -90,8 +90,8 @@ Nur diese Bausteine berühren Tokens. Jeder hat eine Datei `*.zustaende.tsx`, di
 
 | Baustein | Aufgabe | Wichtige Regeln |
 |---|---|---|
-| `Bildschirm` | Wurzel jedes Stapel-Bildschirms | Einziger Ort für `env(safe-area-inset-*)` und den Abstand zur Tastatur. Scrollt selbst, merkt sich die Scrollposition über `useBildschirmZustand`. Kein `100vh`, nur `100dvh`. |
-| `Navigationsleiste` | Titel, Zurück, bis zu zwei Aktionen | Höhe 44, großer Titel optional. Zurück löst `nav.zurueck()` aus, nie `history.back()`. |
+| `Bildschirm` | Wurzel jedes Stapel-Bildschirms | Einziger Ort für `env(safe-area-inset-*)` und den Abstand zur Tastatur. Scrollt selbst, merkt sich die Scrollposition je Schlüssel, ohne zu rendern. Entscheidet über Haarlinie (`data-gerollt`) und kleinen Titel (`data-titel-weg`), direkt am Element. Mit `grosserTitel` rollt der Titel mit und `Bildschirm` baut die Leiste selbst. Kein `100vh`, nur `100dvh`. |
+| `Navigationsleiste` | Titel, Zurück, bis zu zwei Aktionen | Höhe 44. `gross`: Leiste zum großen Titel, ohne Knöpfe ohne eigenen Platz. Passt der Zurück-Text nicht ganz, bleibt nur der Pfeil (gemessen, direkt am Element). Zurück löst `nav.zurueck()` aus, nie `history.back()`. |
 | `TabLeiste` | `Bauen | Lernen | Ich` | Höhe 49 plus Safe Area. Bleibt bei großer Schrift einzeilig (Abschnitt 9). |
 | `Stapel`, `Reihe`, `Raster` | Layout | Props `abstand`, `ausrichtung`, `umbruch` nur als Token-Typen. Kein `className`, kein `style` von außen. |
 | `Abschnitt` | Gruppe mit Überschrift | Überschrift in Typo „Gruppe“. |
@@ -162,7 +162,7 @@ Bildschirme unter dem obersten bleiben gemountet, aber `inert` und `content-visi
 
 ### 6.3 Übergänge
 
-Hinein: von rechts, `--dauer-ui` mit `--kurve-ease-out`. Zurück-Wischen folgt dem Finger und entscheidet beim Loslassen nach Weg (> 35 % Breite) oder Geschwindigkeit. Unter reduzierter Bewegung wird überblendet statt geschoben, ebenfalls über `dauer()`.
+Hinein: von rechts, `--dauer-ui` mit `--kurve-ease-out`. Zurück-Wischen folgt dem Finger und entscheidet beim Loslassen nach Weg (> 35 % Breite) oder Geschwindigkeit. Die Lage steht während des Zugs direkt an den Elementen, ein abgebrochener Zug gleitet zurück (`ebenen/gleiten.ts`). Unter reduzierter Bewegung wird überblendet statt geschoben, ebenfalls über `dauer()`.
 
 ### 6.4 Alte Werkzeuge
 

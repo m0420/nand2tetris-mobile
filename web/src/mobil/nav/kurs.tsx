@@ -4,7 +4,6 @@ import { EINHEITEN, type Einheit } from "../lektionen/verzeichnis";
 import { Abschnitt } from "../ui/abschnitt";
 import { Bildschirm } from "../ui/bildschirm";
 import { Liste, Zeile } from "../ui/liste";
-import { Navigationsleiste } from "../ui/navigationsleiste";
 import { Stapel } from "../ui/stapel";
 // biome-ignore lint/suspicious/noShadowRestrictedNames: framework.md 4.4 nennt den Baustein <Symbol>
 import { Symbol } from "../ui/symbol";
@@ -36,10 +35,7 @@ export function KursAnsicht({
     />
   );
   return (
-    <Bildschirm
-      schluessel="kurs"
-      kopf={<Navigationsleiste titel={t`Learn`} gross onZurueck={onZurueck} />}
-    >
+    <Bildschirm schluessel="kurs" grosserTitel={t`Learn`} onZurueck={onZurueck}>
       <Stapel abstand="4">
         {kapitel.map((nummer) => (
           <Abschnitt key={nummer} titel={t`Chapter ${nummer}`}>

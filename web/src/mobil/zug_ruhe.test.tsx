@@ -9,6 +9,7 @@ import { Profiler, useRef, useState } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { Blatt } from "./ebenen/blatt";
 import { EbenenWurzel } from "./ebenen/ebenen_wurzel";
+import { BildschirmStapel, type Schicht } from "./ui/bildschirm_stapel";
 
 afterEach(() => {
   cleanup();
@@ -93,5 +94,46 @@ describe("Zug ohne React-Render", () => {
     }
     expect(vorher).toBeGreaterThan(0);
     expect(commits - vorher).toBe(0);
+  });
+
+  it("Zurück-Wischen zwischen Bildschirmen rendert nichts", () => {
+    vi.spyOn(HTMLElement.prototype, "offsetWidth", "get").mockReturnValue(400);
+    const onZurueck = vi.fn();
+    const schicht = (schluessel: string): Schicht => ({
+      schluessel,
+      mitLeiste: true,
+      inhalt: () => schluessel,
+    });
+    let commits = 0;
+    render(
+      <Profiler id="stapel" onRender={() => commits++}>
+        <BildschirmStapel
+          stapel={{ bauen: [schicht("unten"), schicht("oben")] }}
+          aktiv="bauen"
+          leiste={null}
+          onZurueck={onZurueck}
+        />
+      </Profiler>,
+    );
+    const bildschirm = (name: string) =>
+      document.querySelector(`[data-schicht="${name}"]`) as HTMLElement;
+    const kante = document.querySelector("[data-langdruck]") as HTMLElement;
+    const vorher = commits;
+    // Ohne `pointerdown` hört die Geste nicht zu.
+    const finger = { pointerId: 1, isPrimary: true, clientY: 0 };
+    fireEvent.pointerDown(kante, { ...finger, clientX: 0 });
+    for (let i = 1; i <= 60; i++) {
+      fireEvent.pointerMove(kante, { ...finger, clientX: i * 2 });
+    }
+    expect(bildschirm("oben").style.transform).toBe("translateX(120px)");
+    expect(bildschirm("unten").style.transform).toBe("translateX(-84px)");
+    expect(bildschirm("unten").dataset.gezogen).toBe("");
+    // Unter 35 % der Breite und ohne Schwung: abgebrochen.
+    fireEvent.pointerCancel(kante);
+    expect(commits - vorher).toBe(0);
+    expect(onZurueck).not.toHaveBeenCalled();
+    expect(bildschirm("oben").style.transform).toBe("");
+    expect(bildschirm("unten").style.transform).toBe("");
+    expect(bildschirm("unten").dataset.gezogen).toBeUndefined();
   });
 });

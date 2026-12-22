@@ -38,7 +38,8 @@ export function blende(
 }
 
 /**
- * Schiebt `element` per transform von `von` nach `nach` (pt nach unten, R3).
+ * Schiebt `element` per transform von `von` nach `nach` (pt entlang `achse`,
+ * nach unten oder rechts, R3).
  * `nach: 0` ist die Endlage im DOM, jede andere hält bis zum Aushängen. Unter
  * reduzierter Bewegung liefert `dauer` 0: Es springt sofort in die Endlage.
  *
@@ -52,6 +53,7 @@ export function gleite(
   nach: number,
   kurve: "ease-out" | "ease-in-out",
   fertig?: () => void,
+  achse: "X" | "Y" = "Y",
 ) {
   if (!element || von === nach) {
     fertig?.();
@@ -60,8 +62,8 @@ export function gleite(
   bewege(
     element,
     [
-      { transform: `translateY(${von}px)` },
-      { transform: `translateY(${nach}px)` },
+      { transform: `translate${achse}(${von}px)` },
+      { transform: `translate${achse}(${nach}px)` },
     ],
     {
       duration: dauer("sheet"),

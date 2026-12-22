@@ -1,6 +1,7 @@
 import { type ReactNode, useLayoutEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import type { GestenAusgang } from "../ebenen/geste";
+import { gleite } from "../ebenen/gleiten";
 import { useGeste } from "../ebenen/use_geste";
 import { dauer } from "../theme/bewegung";
 import stile from "./bildschirm_stapel.module.css";
@@ -121,8 +122,6 @@ export function BildschirmStapel<Id extends string>({
   });
   // Der weggewischte Bildschirm ist schon draußen und geht nicht noch einmal.
   const [gewischt, setGewischt] = useState<string>();
-  // Weg des Fingers beim Zurück-Wischen; `null` in Ruhe.
-  const [zug, setZug] = useState<number | null>(null);
 
   let { wechsel } = stand;
   if (stand.aktiv !== aktiv || !gleich(stand.schichten, schichten)) {
@@ -140,13 +139,27 @@ export function BildschirmStapel<Id extends string>({
     if (wechsel?.geht && wechsel.geht.schluessel === gewischt) wechsel = null;
     setStand({ aktiv, schichten, wechsel });
     setGewischt(undefined);
-    setZug(null);
   }
 
   const oben = schichten[schichten.length - 1];
   const unten = schichten.at(-2);
   const knoten = useRef(new Map<string, HTMLDivElement>());
   const fokus = useRef(new Map<string, HTMLElement>());
+  // Weg des Fingers beim Zurück-Wischen; `null` in Ruhe. Die Lage steht direkt
+  // an den Elementen, nie im Zustand: Ein Zug rendert nichts (S24).
+  const zug = useRef<number>(null);
+
+  /** Nimmt den Bildschirmen, was der Zug an sie geschrieben hat. */
+  const raeume = () => {
+    zug.current = null;
+    for (const element of knoten.current.values()) {
+      element.style.transform = "";
+      delete element.dataset.gezogen;
+    }
+  };
+
+  // Wechselt der Stapel mitten im Zug, bleibt nichts verschoben stehen.
+  useLayoutEffect(raeume, [aktiv, oben.schluessel]);
 
   useLayoutEffect(() => {
     if (!wechsel) return;
@@ -206,45 +219,74 @@ export function BildschirmStapel<Id extends string>({
   const geste = useGeste(
     () => true,
     (ausgang: GestenAusgang) => {
-      if (ausgang.art === "ziehen") {
-        setZug(Math.max(0, ausgang.dx));
-        return;
-      }
       const element = knoten.current.get(`${aktiv}/${oben.schluessel}`);
       const darunter = knoten.current.get(`${aktiv}/${unten?.schluessel}`);
-      const breite = element?.offsetWidth ?? 0;
+      if (!element || !darunter) return;
+      const breite = element.offsetWidth;
+      /** Wo der untere Bildschirm steht, wenn der obere um `x` gezogen ist. */
+      const ausgewichen = (x: number) => -AUSWEICHEN * Math.max(0, breite - x);
+
+      if (ausgang.art === "ziehen") {
+        // Ein Zurückgleiten von eben läge über dem Finger.
+        if (zug.current === null) {
+          for (const e of [element, darunter]) {
+            for (const animation of e.getAnimations?.() ?? []) {
+              animation.cancel();
+            }
+          }
+        }
+        const x = Math.max(0, ausgang.dx);
+        zug.current = x;
+        element.style.transform = `translateX(${x}px)`;
+        darunter.style.transform = `translateX(${ausgewichen(x)}px)`;
+        darunter.dataset.gezogen = "";
+        return;
+      }
+      const von = zug.current;
       const zurueck =
         (ausgang.art === "wischen" && ausgang.richtung === "rechts") ||
         (ausgang.art === "loslassen" && ausgang.dx > breite * ZURUECK_ANTEIL);
       if (!zurueck) {
-        setZug(null);
+        if (von === null) return;
+        zug.current = null;
+        element.style.transform = "";
+        gleite(element, von, 0, "ease-in-out", undefined, "X");
+        // Der untere bleibt sichtbar, bis er wieder an seinem Platz ist.
+        gleite(
+          darunter,
+          ausgewichen(von),
+          ausgewichen(0),
+          "ease-in-out",
+          () => {
+            // Erst verdecken, dann fällt die gehaltene Endlage weg (R5).
+            delete darunter.dataset.gezogen;
+            darunter.style.transform = "";
+            for (const animation of darunter.getAnimations?.() ?? []) {
+              animation.cancel();
+            }
+          },
+          "X",
+        );
         return;
       }
-      const von = zug ?? 0;
       bewege(darunter, [
-        { transform: darunter?.style.transform || LINKS },
+        { transform: darunter.style.transform || LINKS },
         { transform: MITTE },
       ]);
+      // Die Endlage steht schon darunter, die Animation liegt darüber.
+      element.style.transform = `translateX(${breite}px)`;
       bewege(
         element,
-        [{ transform: `translateX(${von}px)` }, { transform: RECHTS }],
+        [{ transform: `translateX(${von ?? 0}px)` }, { transform: RECHTS }],
         () => {
           setGewischt(oben.schluessel);
-          setZug(null);
           onZurueck();
+          // Führt Zurück nicht vom Bildschirm weg, steht er wieder da.
+          raeume();
         },
       );
-      setZug(breite);
     },
   );
-
-  /** Wie weit der untere Bildschirm beim Ziehen noch ausweicht. */
-  const rest = () => {
-    const breite = knoten.current.get(
-      `${aktiv}/${oben.schluessel}`,
-    )?.offsetWidth;
-    return breite ? Math.max(0, 1 - (zug ?? 0) / breite) : 1;
-  };
 
   return (
     <div className={stile.flaeche}>
@@ -256,20 +298,10 @@ export function BildschirmStapel<Id extends string>({
             tab === aktiv && schicht.schluessel === oben.schluessel;
           const istGehend = schicht === geht;
           const istDarunter =
-            tab === aktiv && zug !== null
-              ? schicht.schluessel === unten?.schluessel
-              : wechsel !== null &&
-                wechsel.art !== "zurueck" &&
-                tab === (wechsel.darunterTab ?? aktiv) &&
-                schicht.schluessel === wechsel.darunter;
-          const transform =
-            zug === null
-              ? undefined
-              : istOben
-                ? `translateX(${zug}px)`
-                : istDarunter
-                  ? `translateX(${-AUSWEICHEN * 100 * rest()}%)`
-                  : undefined;
+            wechsel !== null &&
+            wechsel.art !== "zurueck" &&
+            tab === (wechsel.darunterTab ?? aktiv) &&
+            schicht.schluessel === wechsel.darunter;
           return (
             <div
               key={schluessel}
@@ -286,7 +318,6 @@ export function BildschirmStapel<Id extends string>({
                 istOben && wechsel?.art === "blende" ? stile.ueber : "",
                 istOben || istGehend || istDarunter ? "" : stile.verdeckt,
               ].join(" ")}
-              style={{ transform }}
               data-schicht={schicht.schluessel}
               data-oben={istOben ? "" : undefined}
               inert={!istOben}

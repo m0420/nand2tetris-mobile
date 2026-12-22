@@ -13,7 +13,6 @@ import type { ReactNode } from "react";
 import { Abschnitt } from "../ui/abschnitt";
 import { Abzeichen } from "../ui/abzeichen";
 import { Bildschirm } from "../ui/bildschirm";
-import { Navigationsleiste } from "../ui/navigationsleiste";
 import { Serienzahl } from "../ui/serie";
 import { Raster, Stapel } from "../ui/stapel";
 import type { SymbolName } from "../ui/symbol";
@@ -70,10 +69,7 @@ export function IchAnsicht({
     });
 
   return (
-    <Bildschirm
-      schluessel="ich"
-      kopf={<Navigationsleiste titel={t`Me`} gross />}
-    >
+    <Bildschirm schluessel="ich" grosserTitel={t`Me`}>
       <Stapel abstand="6">
         <Stapel>
           <Stapel abstand="1">

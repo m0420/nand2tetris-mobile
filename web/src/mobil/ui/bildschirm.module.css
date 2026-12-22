@@ -30,6 +30,16 @@
   outline-offset: calc(var(--groesse-focus-width) * -1);
 }
 
+/* Als `margin`: Die Unterkante des Blocks ist die des Titels. */
+.gross {
+  margin-bottom: var(--abstand-4);
+}
+
+/* Die kleine Leiste legt sich über die Fläche: Kein Feld rückt darunter. */
+.verdeckbar {
+  scroll-padding-top: var(--groesse-nav-bar);
+}
+
 .randlos {
   display: flex;
   flex-direction: column;

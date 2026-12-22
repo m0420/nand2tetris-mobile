@@ -1,6 +1,8 @@
 # Unsigniertes .ipa selbst signieren
 
-Das Repo baut ein `.ipa` ohne Signatur. Signieren und Installieren machst du selbst, mit deinem eigenen Zertifikat und Profil. Agenten signieren nie, und Zertifikate, Profile oder Schlüssel gehören nicht ins Repo.
+Das Repo baut ein `.ipa` ohne Signatur. Signieren und Installieren machst du selbst, mit deinem eigenen Zertifikat und Profil. Agenten signieren dieses `.ipa` nie, und Zertifikate, Profile oder Schlüssel gehören nicht ins Repo.
+
+Einzige Ausnahme (seit 2026-12-20): Die [Gerätetests](../../DEVELOPMENT.md#device-tests) (`npm run geraet -w web`) signieren die Test-App `local.nand2tetris.mobile.uitest` selbst, nur mit „Apple Development“.
 
 ## 1. Bauen
 

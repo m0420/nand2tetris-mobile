@@ -75,6 +75,7 @@
     "build:ios": "vite build --mode ios",
     "ios:sync": "npm run build:ios && CAP_TELEMETRY_DISABLED=1 cap sync ios",
     "ipa": "sh ./scripts/build-ipa.sh",
+    "geraet": "sh ./scripts/geraetetest.sh",
     "postbuild": "node ./scripts/predeploy.js",
     "test": "vitest run",
     "extract": "lingui extract",

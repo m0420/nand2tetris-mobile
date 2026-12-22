@@ -6,7 +6,7 @@ Stand 2026-12-20, Zweig `mobile/architektur`. Dieses Dokument legt fest, wie die
 
 1. **Seiten setzen nur zusammen.** Farben, Abstände, Schriften, Radien, Schatten, Dauern und Symbole fasst nur die Schicht `ui/` an. Eine Seite besteht aus Grundbausteinen und Daten. Eine Regel in Biome verbietet alles andere (siehe [qualitaet.md](qualitaet.md) Stufe 1).
 2. **Inhalt ist Daten.** Kapitel, Chips, Gruppen, Werkzeuge und Blatt-Reiter stehen in einem Manifest pro Kapitel. Ein neues Kapitel ist zuerst ein neues Manifest, nicht neuer Seitencode.
-3. **Zustand ist ein reiner Reducer.** Jeder Ablauf mit mehr als zwei Zuständen (Navigation, Ebenen, Testlauf, Blatt-Stufe, Gesten, Verbinden im Schaltplan) ist ein reiner Reducer mit vereinigtem Typ für die Zustände und hat Unit-Tests. React hält nur, was der Reducer liefert.
+3. **Zustand ist ein reiner Reducer.** Jeder Ablauf mit mehr als zwei Zuständen (Navigation, Ebenen samt Blatt-Stufe, Testlauf, Gesten, Verbinden im Schaltplan) ist ein reiner Reducer mit vereinigtem Typ für die Zustände und hat Unit-Tests. React hält nur, was der Reducer liefert.
 4. **Der Kern bleibt die Datenquelle.** `simulator/`, `projects/` und die Stores in `components/src/stores` bleiben unverändert die Wahrheit. Die neue Oberfläche liest sie und schickt ihnen Aktionen. Sie kopiert keinen Zustand, den ein Store schon hält.
 5. **Keine neue Bibliothek ohne Rechnung.** Wer eine Abhängigkeit hinzufügt, schreibt in die Aufgabe, was sie kostet (Bytes, Pflege, Lernaufwand) und was sie spart. Die einfachste tragfähige Lösung gewinnt. Für Welle 0 ist genau eine neue Abhängigkeit vorgesehen: `@axe-core/playwright`, nur in `e2e/` (Entscheidung des Nutzers).
 
@@ -236,8 +236,7 @@ type Testlauf =
 | Automat | Ort | Zustände | Aufgabe |
 |---|---|---|---|
 | Navigation | `nav/modell.ts` | Tab, Stapel je Tab | K1 (W0-5 liefert den Reducer) |
-| Ebenen | `ebenen/modell.ts` | Stapel der Ebenen | W0-4 |
-| Blatt-Stufe | `ebenen/blatt_stufen.ts` | klein, mittel, groß | W0-4 |
+| Ebenen | `ebenen/modell.ts` | Stapel der Ebenen, dazu die Stufe des dauerhaften Blatts | W0-4 |
 | Geste | `ebenen/geste.ts` | ruhend, gedrückt, ziehend, entschieden | W0-4, K4 nutzt ihn |
 | Testlauf | `werkbank/testlauf.ts` | siehe oben | K3 |
 | Verbinden | `werkbank/schaltplan/verbinden.ts` | ruhend, Quelle gewählt, Name fragen | K4 |

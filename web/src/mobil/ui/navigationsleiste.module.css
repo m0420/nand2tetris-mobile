@@ -2,6 +2,10 @@
   position: relative;
   z-index: var(--ebene-bar);
   flex: none;
+  /* Quer reicht sie bis an den Rand, wie die Tab-Leiste; ihr Inhalt nicht. */
+  margin-inline: calc(-1 * var(--rand-links, 0px))
+    calc(-1 * var(--rand-rechts, 0px));
+  padding-inline: var(--rand-links, 0px) var(--rand-rechts, 0px);
   color: var(--farbe-ink);
 
   /* Haarlinie, solange Inhalt darunter liegt; das sagt `Bildschirm`. */
@@ -9,9 +13,8 @@
     content: "";
     position: absolute;
     top: 100%;
-    /* Quer bis an den Rand, wie die Linie der Tab-Leiste. */
-    right: calc(-1 * var(--rand-rechts, 0px));
-    left: calc(-1 * var(--rand-links, 0px));
+    right: 0;
+    left: 0;
     height: var(--strich-hair);
     background: var(--farbe-rule);
     opacity: 0;

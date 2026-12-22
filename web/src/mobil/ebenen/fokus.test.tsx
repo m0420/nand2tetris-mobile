@@ -232,6 +232,44 @@ describe("Fokus", () => {
     expect(gesperrt()).toHaveLength(0);
   });
 
+  it("kehrt vom Menü über die Rückfrage zum Öffner des Menüs zurück", () => {
+    // Wie werkbank/menue: Die Zeile schließt das Menü und öffnet die Frage.
+    function MitFrage() {
+      const [offen, setOffen] = useState("");
+      const zu = () => setOffen("");
+      return (
+        <>
+          <button type="button" onClick={() => setOffen("menue")}>
+            More
+          </button>
+          <Blatt
+            id="menue"
+            titel="Not"
+            offen={offen === "menue"}
+            onSchliessen={zu}
+          >
+            <button type="button" onClick={() => setOffen("frage")}>
+              Reset
+            </button>
+          </Blatt>
+          <Modal
+            id="frage"
+            titel="Sure?"
+            offen={offen === "frage"}
+            onSchliessen={zu}
+            schliessKnopf="abbrechen"
+          />
+        </>
+      );
+    }
+    zeige(<MitFrage />);
+    klick("More");
+    klick("Reset");
+    klick("Cancel");
+    expect(screen.getByRole("button", { name: "More" })).toHaveFocus();
+    expect(gesperrt()).toHaveLength(0);
+  });
+
   it("sperrt gestapelt die untere Ebene und kehrt Stufe für Stufe zurück", () => {
     zeige(<Seite darueber />);
     klick("Parts");

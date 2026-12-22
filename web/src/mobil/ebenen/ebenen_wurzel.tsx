@@ -18,18 +18,22 @@ const FOKUSSIERBAR =
 // Safari fokussiert beim Antippen keine Knöpfe, `document.activeElement` nennt
 // den Auslöser also nicht. Ein Klick (auch von VoiceOver) tut es.
 let zuletztGedrueckt: HTMLElement | null = null;
+// Eine Menüzeile verschwindet mit ihrem Menü; dann zählt, was das Menü öffnete.
+let dessenAusloeser: HTMLElement | null = null;
 
 export function ausloeser(): HTMLElement | null {
   if (zuletztGedrueckt?.isConnected) return zuletztGedrueckt;
+  if (dessenAusloeser?.isConnected) return dessenAusloeser;
   const aktiv = document.activeElement;
   return aktiv instanceof HTMLElement && aktiv !== document.body ? aktiv : null;
 }
 
 function merke({ target }: Event) {
-  zuletztGedrueckt =
-    target instanceof Element
-      ? target.closest<HTMLElement>(FOKUSSIERBAR)
-      : null;
+  const element = target instanceof Element ? target : null;
+  const id = element?.closest<HTMLElement>("[data-ebene]")?.dataset.ebene;
+  zuletztGedrueckt = element?.closest<HTMLElement>(FOKUSSIERBAR) ?? null;
+  dessenAusloeser =
+    ebenen.zustand().stapel.find((e) => e.id === id)?.ausloeser ?? null;
 }
 
 function fokussiere(element: HTMLElement) {

@@ -14,7 +14,7 @@ Gerät: iOS-Simulator iPhone 17 Pro Max (iOS 26.3), Debug-Build der App nach dem
 
 Dazu ohne Bild: „Learn“, „Me“ quer, Werkbank mit der größten Schrift.
 
-Dabei gefunden und behoben: gepunkteter Rahmen von CodeMirror unter dem Umschalter, sobald der Editor den Fokus hat; Haarlinie der Leiste endete quer vor dem Rand (Letzteres prüft nur das Auge, WebKit in Playwright hat keinen Sicherheitsbereich).
+Dabei gefunden und behoben: gepunkteter Rahmen von CodeMirror unter dem Umschalter, sobald der Editor den Fokus hat; Haarlinie der Leiste endete quer vor dem Rand.
 
 Einmal gesehen, nicht nachstellbar: Nach „hell schalten, in Zeile 14 tippen, Part +, Done, größte Schrift“ stand der Cursor am Anfang von Zeile 9. Sechs Wiederholungen der Schritte, einzeln und in Folge, ließen ihn richtig stehen.
 

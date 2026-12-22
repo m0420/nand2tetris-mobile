@@ -51,9 +51,7 @@ async function reiterSichtbar(page: Page) {
         if (!kopf || !leiste || !roller) return "fehlt";
         const innen = kopf.getBoundingClientRect();
         const aussen = leiste.getBoundingClientRect();
-        // Der Roller ist nur so weit gerollt, wie das Blatt offen steht.
-        const offen = window.innerHeight - blatt.getBoundingClientRect().top;
-        return aussen.top >= innen.bottom && offen >= aussen.bottom - innen.top
+        return aussen.top >= innen.bottom && aussen.bottom <= window.innerHeight
           ? "ok"
           : `gerollt um ${roller.scrollTop}`;
       }),

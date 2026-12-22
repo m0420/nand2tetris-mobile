@@ -76,13 +76,29 @@ Everything that differs between web and app belongs in `web/src/platform.ts`.
 
 ### Unsigned IPA
 
-`npm run ipa -w web` syncs the iOS shell and archives it for a generic iOS device without a signature. It writes `web/build/ios/Nand2Tetris-<version>.ipa`, where the version comes from the root `package.json`. The script removes older `.ipa` files first, so one remains. Nothing is signed: you sign the file with your own distribution certificate and profile, as [docs/mobil/signieren.md](../docs/mobil/signieren.md) describes. Agents never sign, and certificates and profiles never enter the repository.
+`npm run ipa -w web` syncs the iOS shell and archives it for a generic iOS device without a signature. It writes `web/build/ios/Nand2Tetris-<version>.ipa`, where the version comes from the root `package.json`. The script removes older `.ipa` files first, so one remains. Nothing is signed: you sign the file with your own distribution certificate and profile, as [docs/mobil/signieren.md](./docs/mobil/signieren.md) describes. Agents never sign it. The only signing they may do is the development build of the [device tests](#device-tests). Certificates and profiles never enter the repository.
 
 ```bash
 N2T_BUNDLE_ID=local.nand2tetris.mobile npm run ipa -w web
 ```
 
 The bundle identifier and version reach `xcodebuild` as build settings for that run only. The Xcode project is not changed.
+
+### Device Tests
+
+`npm run geraet -w web` builds the libraries and the app, signs a Debug build with your `Apple Development` certificate, installs it on a paired iPhone 15, and runs the XCUITests in `web/ios/App/AppUITests`. Screenshots, the log and the `.xcresult` land in `web/build/geraet/<time>/` until the next web build empties `web/build`. To select tests, append `-only-testing:`, `-skip-testing:`, `-test-iterations <n>`, or `-run-tests-until-failure`, for example `npm run geraet -w web -- -only-testing:AppUITests/RauchTest`. The script rejects other arguments, so none can replace the bundle ID or the signing identity.
+
+The test app has its own bundle ID, `local.nand2tetris.mobile.uitest`, so an installed app keeps its progress. Launched with `-uitest-reset`, this Debug build erases its data first; no other build does.
+
+Once, on the iPhone, turn on Settings › Developer › Enable UI Automation. During a run the phone must be unlocked. `N2T_DEVICE` picks another device by UDID and `N2T_TEAM_ID` another team.
+
+| Exit code | Meaning |
+|---|---|
+| `0` | All tests pass |
+| `1` | A test or the build failed |
+| `2` | The device is not ready: missing, locked, in use, app limit, or signing. Do not retry in a loop |
+
+With a free Apple team, a device holds at most three self-signed apps, and the test needs two of them. The script never removes an app.
 
 ## Conventions
 

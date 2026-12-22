@@ -1,4 +1,4 @@
-import { expect, type Page, test } from "@playwright/test";
+import { expect, type Locator, type Page, test } from "@playwright/test";
 
 const hdl = (page: Page) => page.getByTestId("editor-hdl");
 const row = (page: Page) =>
@@ -48,7 +48,7 @@ test("Not über die Tastaturzeile fertigschreiben", async ({ page }) => {
   await expect(hdl(page)).toContainText("Nand(a=in, b=in, out=out);");
 
   await key(page, "Test").tap();
-  await expect(page.getByRole("status")).toHaveText("All 2 rows match ✓");
+  await expect(page.getByRole("status")).toHaveText("All 2 rows match");
 });
 
 test("Teil + fügt leere Anschlüsse ein", async ({ page }) => {
@@ -60,6 +60,24 @@ test("Teil + fügt leere Anschlüsse ein", async ({ page }) => {
     picker.getByRole("button", { name: new RegExp(`^${name} `) });
   await expect(part("Nand")).toBeVisible();
   await expect(part("HalfAdder")).toHaveCount(0);
+  // Suchfeld, Hinweis und Gruppen im Rhythmus: Nichts stößt an den Fokusring.
+  const unten = async (ziel: Locator) => {
+    const box = await ziel.boundingBox();
+    return (box?.y ?? 0) + (box?.height ?? 0);
+  };
+  const hinweis = picker.getByText("Computation always uses");
+  const feld = picker.getByRole("textbox", { name: "Search parts" });
+  // Erst messen, wenn das Blatt ruht.
+  await expect
+    .poll(async () => (await hinweis.boundingBox())!.y - (await unten(feld)))
+    .toBeGreaterThanOrEqual(12);
+  await expect
+    .poll(
+      async () =>
+        (await picker.getByRole("heading", { name: "Built in" }).boundingBox())!
+          .y - (await unten(hinweis)),
+    )
+    .toBeGreaterThanOrEqual(12);
   await picker.getByRole("textbox", { name: "Search parts" }).fill("nan");
   await part("Nand").tap();
 
@@ -160,7 +178,7 @@ test("Editor ruhig: beim Tippen kein Fehlerblock und keine Verschiebung", async 
   await expect(hdl(page)).toContainText("Nand(a=in, b=in, out=out);");
 
   await key(page, "Test").tap();
-  await expect(page.getByRole("status")).toHaveText("All 2 rows match ✓");
+  await expect(page.getByRole("status")).toHaveText("All 2 rows match");
 });
 
 const liste = (page: Page) => page.locator(".cm-tooltip-autocomplete");
@@ -227,17 +245,51 @@ test("Editor Kopfkommentar: Karte klappt per Tipp auf und zu", async ({
   await expect(karte).toHaveCount(1);
   const box = await karte.boundingBox();
   expect(box?.height).toBeGreaterThanOrEqual(44);
-  await expect(karte).toContainText("▸");
+  await expect(karte.locator("svg")).toBeVisible();
+  // Rechts wie links im Seitenrand, und keine leere Zeile darüber.
+  const seite = page.viewportSize()?.width ?? 0;
+  const amRand = async () => {
+    const k = await karte.boundingBox();
+    expect(k?.x).toBeCloseTo(16, 0);
+    expect((k?.x ?? 0) + (k?.width ?? 0)).toBeCloseTo(seite - 16, 0);
+    const oben = await page.locator(".cm-content").boundingBox();
+    expect((k?.y ?? 0) - (oben?.y ?? 0)).toBeLessThanOrEqual(16);
+  };
+  await amRand();
   await expect(karte).toHaveAttribute("aria-expanded", "false");
   await expect(zeile("File name")).toHaveCount(0);
 
   await karte.tap();
   await expect(zeile("File name")).toHaveCount(1);
-  await expect(karte).toContainText("▾");
   await expect(karte).toHaveAttribute("aria-expanded", "true");
   expect((await karte.boundingBox())?.height).toBeGreaterThanOrEqual(44);
+  await amRand();
 
   await karte.tap();
   await expect(zeile("File name")).toHaveCount(0);
-  await expect(karte).toContainText("▸");
+  await expect(karte).toHaveAttribute("aria-expanded", "false");
+
+  // Die Zeilennummern bleiben neben ihrer Zeile.
+  await expect
+    .poll(async () => {
+      const chip = await zeile("CHIP Xor").boundingBox();
+      const nummer = await page
+        .locator(".cm-lineNumbers .cm-gutterElement")
+        .getByText("9", { exact: true })
+        .boundingBox();
+      return Math.abs((chip?.y ?? 0) - (nummer?.y ?? 0));
+    })
+    .toBeLessThanOrEqual(1);
+  // Umkehrprobe: Als Blöcke legen die Platzhalter eine Leerzeile darüber.
+  await page.addStyleTag({
+    content:
+      ".Editor .cm-line:has(> .cm-header-comment) { display: block !important }",
+  });
+  await expect
+    .poll(async () => {
+      const k = await karte.boundingBox();
+      const oben = await page.locator(".cm-content").boundingBox();
+      return (k?.y ?? 0) - (oben?.y ?? 0);
+    })
+    .toBeGreaterThan(16);
 });

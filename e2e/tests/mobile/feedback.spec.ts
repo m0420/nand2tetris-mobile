@@ -18,8 +18,8 @@ test("Abschluss-Karte nach dem ersten grünen Not", async ({ page }) => {
 
   // The card does not block the page, and the badge follows it.
   await built.getByRole("button", { name: "Continue" }).tap();
-  await expect(card(page, "Erstes Grün")).toBeVisible();
-  await card(page, "Erstes Grün")
+  await expect(card(page, "First green")).toBeVisible();
+  await card(page, "First green")
     .getByRole("button", { name: "Continue" })
     .tap();
   await expect(page.getByRole("dialog")).toHaveCount(0);

@@ -214,7 +214,7 @@ export const kapitel01: Record<string, Lektion> = {
         art: "text",
         text: msg({
           message:
-            "▶ compares your *chip* with the expected table. Red shows you the first row that differs.",
+            "Test compares your *chip* with the expected table. Red shows you the first row that differs.",
         }),
       },
       {

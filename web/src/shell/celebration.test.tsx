@@ -79,7 +79,7 @@ describe("Celebration", () => {
 
     act(() => screen.getByRole("button", { name: "Continue" }).click());
     expect(
-      screen.getByRole("dialog", { name: "Erstes Grün" }),
+      screen.getByRole("dialog", { name: "First green" }),
     ).toBeInTheDocument();
     act(() => screen.getByRole("button", { name: "Continue" }).click());
     await run(true);

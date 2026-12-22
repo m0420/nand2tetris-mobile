@@ -10,12 +10,12 @@ const tab = (page: Page, name: string) =>
 const chip = (page: Page, name: RegExp) =>
   page.locator('[data-schicht="platine/01"]').getByRole("button", { name });
 
-test("Platine nach Not: grün, Abzeichen Erstes Grün und Serie 1", async ({
+test("Platine nach Not: grün, Abzeichen First green und Serie 1", async ({
   page,
 }) => {
   await writeNot(page, "Nand(a=in, b=in, out=out);");
   await testen(page);
-  for (const name of ["Not built", "Erstes Grün"]) {
+  for (const name of ["Not built", "First green"]) {
     await dialog(page, name).getByRole("button", { name: "Continue" }).tap();
   }
 
@@ -27,7 +27,7 @@ test("Platine nach Not: grün, Abzeichen Erstes Grün und Serie 1", async ({
 
   await tab(page, "Me").tap();
   await expect(
-    page.getByRole("img", { name: "Erstes Grün, earned" }),
+    page.getByRole("img", { name: "First green, earned" }),
   ).toBeVisible();
   await expect(page.getByText("1 day in a row", { exact: true })).toBeVisible();
 });

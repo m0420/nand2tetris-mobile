@@ -25,7 +25,7 @@ const EVENTS: FeedbackEvent[] = [
   { type: "firstGreen", project: "01", file: "Not" },
   {
     type: "badge",
-    badge: { id: "first-green", title: "Erstes Grün", earned: () => true },
+    badge: { id: "first-green", earned: () => true },
   },
   { type: "compileError" },
 ];

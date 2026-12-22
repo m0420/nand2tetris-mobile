@@ -42,9 +42,8 @@ export function projectComplete(
 }
 
 export interface Badge {
+  /** The interface names each badge after its id, in its own language. */
   id: string;
-  /** Names what was built, never how. */
-  title: string;
   earned: (progress: ProgressData, bestStreak: number) => boolean;
 }
 
@@ -63,35 +62,31 @@ const anyGreenIn = (project: string) => (progress: ProgressData) =>
 export const BADGES: Badge[] = [
   {
     id: "first-green",
-    title: "Erstes Grün",
     earned: (progress) =>
       Object.values(progress.files).some((entry) => entry.passed),
   },
   {
     id: "gates",
-    title: "Projekt 01: Logikgatter",
     earned: isComplete("01"),
   },
-  { id: "alu", title: "ALU", earned: isGreen("02", "ALU") },
-  { id: "ram16k", title: "RAM16K", earned: isGreen("03", "RAM16K") },
+  { id: "alu", earned: isGreen("02", "ALU") },
+  { id: "ram16k", earned: isGreen("03", "RAM16K") },
   {
     id: "hack-program",
-    title: "Erstes Hack-Programm",
     earned: (progress) =>
       isGreen("04", "Mult")(progress) ||
       isGreen("04", "FillAutomatic")(progress),
   },
-  { id: "cpu", title: "CPU", earned: isGreen("05", "CPU") },
-  { id: "computer", title: "Computer", earned: isGreen("05", "Computer") },
-  { id: "assembler", title: "Assembler", earned: isComplete("06") },
-  { id: "vm-1", title: "VM-Übersetzer, Teil 1", earned: isComplete("07") },
-  { id: "vm-2", title: "VM-Übersetzer, Teil 2", earned: isComplete("08") },
-  { id: "compiler-1", title: "Compiler, Teil 1", earned: anyGreenIn("10") },
-  { id: "compiler-2", title: "Compiler, Teil 2", earned: anyGreenIn("11") },
-  { id: "os", title: "Betriebssystem", earned: isComplete("12") },
+  { id: "cpu", earned: isGreen("05", "CPU") },
+  { id: "computer", earned: isGreen("05", "Computer") },
+  { id: "assembler", earned: isComplete("06") },
+  { id: "vm-1", earned: isComplete("07") },
+  { id: "vm-2", earned: isComplete("08") },
+  { id: "compiler-1", earned: anyGreenIn("10") },
+  { id: "compiler-2", earned: anyGreenIn("11") },
+  { id: "os", earned: isComplete("12") },
   {
     id: "streak-7",
-    title: "Sieben Tage in Serie",
     earned: (_progress, bestStreak) => bestStreak >= 7,
   },
 ];

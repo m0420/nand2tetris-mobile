@@ -7,6 +7,9 @@
 
   position: relative;
   display: flex;
+  /* Passen die längsten Wörter nicht nebeneinander, rückt eine Option in die
+     nächste Zeile, statt im Wort zu brechen. */
+  flex-wrap: wrap;
   box-sizing: border-box;
   min-width: 0;
   margin: 0;
@@ -30,7 +33,7 @@
   display: flex;
   box-sizing: border-box;
   flex: 1 1 0;
-  min-width: var(--groesse-target);
+  min-width: min-content;
   min-height: var(--groesse-target);
   width: auto;
   margin: 0;
@@ -57,13 +60,28 @@
   }
 }
 
+/* Die helle Fläche unter der gewählten Option. segment.tsx legt sie auf deren
+   Maße; nur bei einem Wechsel gleitet sie (`data-gleitet`), per transform. */
+.anzeige {
+  position: absolute;
+  top: 0;
+  left: 0;
+  border-radius: var(--radius-control);
+  background: var(--farbe-sheet);
+  pointer-events: none;
+
+  &[data-gleitet] {
+    transition: transform var(--dauer-ui) var(--kurve-ease-out);
+  }
+}
+
 .pille {
   display: flex;
   box-sizing: border-box;
   flex: 1;
   align-items: center;
   justify-content: center;
-  min-width: 0;
+  min-width: var(--groesse-target);
   padding: 0 var(--abstand-3);
   border-radius: var(--radius-control);
   font-family: var(--schrift-footnote-schrift);
@@ -71,10 +89,6 @@
   font-weight: var(--schrift-group-gewicht);
   line-height: var(--schrift-footnote-zeile);
   text-align: center;
-  overflow-wrap: anywhere;
-  hyphens: auto;
-
-  .option[aria-pressed="true"] & {
-    background: var(--farbe-sheet);
-  }
+  overflow-wrap: break-word;
+  hyphens: manual;
 }

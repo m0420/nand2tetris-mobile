@@ -127,10 +127,12 @@ test("Werkbank Menü: auf Vorlage zurücksetzen", async ({ page }) => {
     .getByRole("dialog")
     .getByRole("button", { name: "Reset to template …" })
     .tap();
-  await page
-    .getByRole("dialog", { name: "Reset to template" })
-    .getByRole("button", { name: "Reset", exact: true })
-    .tap();
+  const frage = page.getByRole("dialog", { name: "Reset to template" });
+  await expect(frage).toBeVisible();
+  // Das Fenster steht sofort da; die Ebene nimmt erst nach einem Doppeltipp
+  // (300 ms) Tipps an, sonst löste dieser die Rückfrage gleich mit aus.
+  await page.waitForTimeout(400);
+  await frage.getByRole("button", { name: "Reset", exact: true }).tap();
 
   await expect(line(page, "Replace this comment")).toHaveCount(1);
   await expect(line(page, "Or(a=a")).toHaveCount(0);

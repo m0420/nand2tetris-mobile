@@ -128,9 +128,15 @@ Alle sind mindestens 44 pt hoch und breit, haben 8 pt Innenabstand oben und unte
 
 Antippbares trägt app-weit `touch-action: manipulation` (kein Doppeltipp-Zoom, keine 300 ms Wartezeit) und keinen Tipp-Schimmer; die Wurzel zieht kein Gummiband (`overscroll-behavior: none`, gerollt wird in den Bildschirmen mit `contain`). Das steht einmal in `ui/grund.css`.
 
+### Menü und Rückfrage
+
+Jedes Menü ist `ui/menue`: ein Blatt mit Zeilen, jede mit Symbol, bündig zur Überschrift. Löschendes und Verwerfendes steht in Koralle am Ende. Was sich nicht zurücknehmen lässt, fragt über `ui/rueckfrage`: ein Fenster mit einem Satz, dem zerstörenden Knopf und „Cancel“. Ein Listeneintrag, der sich gleich wieder anlegen lässt, hat den Papierkorb `EntfernKnopf` ohne Frage.
+
+Karten und Listen erkennen ihren Grund selbst: Auf einem Blatt oder in einer Karte bekommen `still`, `zeile` und `kachel` einen Rand in Linienfarbe. Eine Liste auf dem Blatt hat keine Fläche und reicht bis an dessen Rand. Getrennt wird nur Lesetext (`reading`) und Text bei AX-Schrift, nie in Reitern und Knöpfen. Den Abstand zwischen Gruppen setzt allein `Stapel`. Die helle Fläche der Reiter gleitet beim Wechsel per `transform` (`--dauer-ui`).
+
 ## Symbole
 
-SF Symbols, Gewicht „regular“, Größe passend zur Textrolle. Verwendete Symbole: `play.fill` (Testen), `chevron.left` (zurück), `ellipsis.circle` (Menü), `arrow.up.left.and.arrow.down.right` (Fokus), `plus.square` (Bauteil +), `arrow.uturn.backward` / `arrow.uturn.forward` (Rückgängig / Wiederholen), `keyboard.chevron.compact.down` (Tastatur ab), `book` (Auftrag), `checkmark` (bestanden), `flame` (Serie), `pip.enter` (Bild-in-Bild). Im HTML-Prototyp stehen gezeichnete SVG-Pfade mit gleicher Strichstärke an ihrer Stelle.
+SF Symbols, Gewicht „regular“, Größe passend zur Textrolle. Verwendete Symbole: `play.fill` (Testen), `chevron.left` (zurück), `ellipsis.circle` (Menü), `arrow.up.left.and.arrow.down.right` (Fokus), `plus.square` (Bauteil +), `arrow.uturn.backward` / `arrow.uturn.forward` (Rückgängig / Wiederholen), `keyboard.chevron.compact.down` (Tastatur ab), `book` (Auftrag), `checkmark` (bestanden), `flame` (Serie), `pip.enter` (Bild-in-Bild). In der App stehen an ihrer Stelle eigene SVG-Pfade mit gleicher Strichstärke (`web/src/mobil/assets/symbole/`, Raster 24).
 
 ## Bewegung
 

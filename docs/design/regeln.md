@@ -69,6 +69,10 @@ Neue Ursache? Erst die Zeile hier, dann die Regel, dann die Probe. Kann ein Must
 | Der Toast ist im Dunkelmodus fast weiß (Tinte statt Blatt, Welle D, N3, R2) | `einheit.test.ts` („der Toast nimmt im Dunkelmodus die Blattfläche“, mit Umkehrprobe) | `npm test -w web -- einheit` |
 | Spalten der großen Tabelle (Spickzettel) wachsen mit dem Inhalt und verschieben sich (F4; Fix `table-layout: fixed` in `ui/tabelle.module.css`). Ohne Quelltextmuster, das eine Regel von anderem CSS trennt | Gemessen vom UI-Wächter (Überlauf, abgeschnittene Bedienelemente) und „Spickzettel Zeile“ am Bild | `--grep "UI-Wächter"`, `--grep "Spickzettel Zeile"` |
 | Ziel kleiner als 44 pt, Überlauf, verdeckte oder abgeschnittene Bedienelemente | `ui_waechter.spec.ts` | `--grep "UI-Wächter"` |
+| Menü und Löschfrage je Stelle aus `Blatt`, `Liste` und `Knopf` gebaut: ohne Symbole, Löschendes unauffällig, mal „Done“, mal „Cancel“ (U3) | `einheit.test.ts` („Einheit Menü und Rückfrage“): kein `Blatt` mit `Zeile` und kein `zerstoerend` außerhalb von `ui/menue` und `ui/rueckfrage`, Ausnahmen mit Grund in der Liste des Tests; mit Umkehrprobe | `npm test -w web -- einheit` |
+| Karte oder Liste weiß nicht, ob sie auf Papier oder auf einem Blatt liegt: unsichtbare Karte, doppelter Einzug (U3). `ui/karte.module.css` entscheidet es selbst | „Einheit Grund“ (`einheit.spec.ts`): Katalog und Werkbank-Auftrag, hell und dunkel; „Einheit Grund Probe“ | `--grep "Einheit"` |
+| Silbentrennung als Voreinstellung zerreißt Wörter in Reitern und Knöpfen (U3). Getrennt wird nur Lesetext und bei AX-Schrift | „UI-Wächter Worttrennung“ (`ui_waechter.spec.ts`), auch mit der Test-Locale `lang`; „Worttrennung Probe“ | `--grep "UI-Wächter"` |
+| Zwei Bausteine setzen denselben Abstand (53 statt 24 pt, U3). Zwischen Gruppen setzt ihn nur `Stapel` | „Einheit Gruppenabstand“ (`einheit.spec.ts`) | `--grep "Einheit"` |
 
 ## Bewusst ausgenommen
 

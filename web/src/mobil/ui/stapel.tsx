@@ -21,7 +21,10 @@ export function Stapel({
   return (
     <div
       className={`${stile.stapel} ${stile[ausrichtung]}`}
-      style={gap(abstand)}
+      style={{
+        ...gap(abstand),
+        ["--stapel-abstand" as string]: `var(--abstand-${abstand})`,
+      }}
     >
       {children}
     </div>

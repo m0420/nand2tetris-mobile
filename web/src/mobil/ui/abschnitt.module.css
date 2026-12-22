@@ -19,8 +19,3 @@
   height: var(--strich-part);
   background: var(--farbe-rule);
 }
-
-/* Zwischen Gruppen 24 pt (theme.md). */
-.abschnitt + .abschnitt {
-  margin-top: var(--abstand-6);
-}

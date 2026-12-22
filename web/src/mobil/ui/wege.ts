@@ -102,6 +102,26 @@ const KOSTEN = {
   knick: 10,
 };
 
+/** Was schon liegt, nach `bei` geordnet: Gefragt wird nur nach einem Streifen. */
+class Gelegt {
+  readonly stuecke: (Stueck & { netz: number })[] = [];
+
+  /** Der erste Index mit `bei >= wert`. */
+  ab(wert: number): number {
+    let [lo, hi] = [0, this.stuecke.length];
+    while (lo < hi) {
+      const m = (lo + hi) >> 1;
+      if (this.stuecke[m].bei < wert) lo = m + 1;
+      else hi = m;
+    }
+    return lo;
+  }
+
+  lege(t: Stueck, netz: number) {
+    this.stuecke.splice(this.ab(t.bei), 0, { ...t, netz });
+  }
+}
+
 /**
  * Führt alle Strecken, eine nach der anderen in fester Reihenfolge; jede weicht
  * denen aus, die schon liegen. `getragen` ist der Baustein am Finger: Seine
@@ -120,7 +140,9 @@ export function fuehre(
   const spur = Math.max(4.5, 9 * m);
   const luft = Math.max(3, 7 * m);
   const radius = Math.max(4, 8 * m);
-  const liegt: (Stueck & { netz: number })[] = [];
+  const [waagerechte, senkrechte] = [new Gelegt(), new Gelegt()];
+  /** Die Stücke jedes Netzes, die schon liegen, in ihrer Reihenfolge. */
+  const stamm = new Map<number, Stueck[]>();
   const wege = new Map<string, Weg>();
   const haengt = (s: Strecke) =>
     getragen !== undefined && (s.von === getragen || s.nach === getragen);
@@ -129,11 +151,21 @@ export function fuehre(
     ...strecken.filter(haengt),
   ];
 
+  /** Die Kästen mit der Luft, die Leitungen zu ihnen halten. */
+  const alle = [...kaesten].map(([id, k]) => ({
+    id,
+    k,
+    links: k.x - luft + 0.5,
+    rechts: k.x + k.breite + luft - 0.5,
+    oben: k.y - luft + 0.5,
+    unten: k.y + k.hoehe + luft - 0.5,
+  }));
+  const ohneGetragen = alle.filter(({ id }) => id !== getragen);
+
   for (const s of folge) {
     const { a, b } = s;
-    const hindernisse = [...kaesten].filter(
-      ([id]) => id !== getragen || haengt(s),
-    );
+    const hindernisse = haengt(s) ? alle : ohneGetragen;
+    const geschwister = stamm.get(s.netz) ?? [];
     let beste: Punkt[] = [a, b];
     let preis = Number.POSITIVE_INFINITY;
     const kosten = (punkte: readonly Punkt[]): number => {
@@ -141,40 +173,53 @@ export function fuehre(
       let summe = (zug.length - 1) * KOSTEN.knick;
       for (const t of zug) summe += t.bis - t.ab;
       /** So viel kann ein gemeinsamer Stamm höchstens noch sparen. */
-      const nachlass = summe * 0.6;
-      for (const [i, t] of zug.entries()) {
+      const nachlass = geschwister.length > 0 ? summe * 0.6 : 0;
+      for (let i = 0; i < zug.length; i++) {
+        const t = zug[i];
         if (summe - nachlass > preis) return summe;
-        for (const [id, k] of hindernisse) {
+        for (const h of hindernisse) {
           // Am eigenen Baustein beginnt und endet die Leitung.
-          if (i === 0 && id === s.von) continue;
-          if (i === zug.length - 1 && id === s.nach) continue;
-          const [quer, weit, lang, ende] = t.waagerecht
-            ? [k.y, k.hoehe, k.x, k.breite]
-            : [k.x, k.breite, k.y, k.hoehe];
+          if (i === 0 && h.id === s.von) continue;
+          if (i === zug.length - 1 && h.id === s.nach) continue;
           if (
-            t.bei > quer - luft + 0.5 &&
-            t.bei < quer + weit + luft - 0.5 &&
-            t.bis > lang - luft + 0.5 &&
-            t.ab < lang + ende + luft - 0.5
+            t.waagerecht
+              ? t.bei > h.oben &&
+                t.bei < h.unten &&
+                t.bis > h.links &&
+                t.ab < h.rechts
+              : t.bei > h.links &&
+                t.bei < h.rechts &&
+                t.bis > h.oben &&
+                t.ab < h.unten
           ) {
             summe += KOSTEN.baustein;
           }
         }
-        for (const l of liegt) {
-          if (l.waagerecht === t.waagerecht) {
-            const gemeinsam = Math.min(l.bis, t.bis) - Math.max(l.ab, t.ab);
-            if (l.netz === s.netz) {
-              if (l.bei === t.bei && gemeinsam > 0) summe -= gemeinsam * 0.6;
-            } else if (
-              gemeinsam > -spur / 2 &&
-              Math.abs(l.bei - t.bei) < spur * 0.7
-            ) {
-              summe += KOSTEN.verdeckt + gemeinsam;
-            }
+        const laengs = t.waagerecht ? waagerechte : senkrechte;
+        const quer = t.waagerecht ? senkrechte : waagerechte;
+        const neben = laengs.stuecke;
+        for (let n = laengs.ab(t.bei - spur * 0.7); n < neben.length; n++) {
+          const l = neben[n];
+          if (l.bei > t.bei + spur * 0.7) break;
+          const gemeinsam = Math.min(l.bis, t.bis) - Math.max(l.ab, t.ab);
+          if (l.netz === s.netz) {
+            if (l.bei === t.bei && gemeinsam > 0) summe -= gemeinsam * 0.6;
           } else if (
+            gemeinsam > -spur / 2 &&
+            Math.abs(l.bei - t.bei) < spur * 0.7
+          ) {
+            summe += KOSTEN.verdeckt + gemeinsam;
+          }
+        }
+        // Ab hier wird dieses Stück nur noch teurer.
+        if (summe - nachlass > preis) return summe;
+        const kreuzend = quer.stuecke;
+        for (let n = quer.ab(t.ab); n < kreuzend.length; n++) {
+          const l = kreuzend[n];
+          if (l.bei >= t.bis) break;
+          if (
             l.netz !== s.netz &&
             l.bei > t.ab &&
-            l.bei < t.bis &&
             t.bei > l.ab &&
             t.bei < l.bis
           ) {
@@ -196,7 +241,6 @@ export function fuehre(
       b.x - stummel - (s.schild ?? 0) * m,
       Math.min(b.x - stummel, vorn),
     );
-    const geschwister = liegt.filter((l) => l.netz === s.netz);
 
     if (b.x > a.x && Math.abs(a.y - b.y) < 0.75) {
       versuche([a, { x: b.x, y: a.y }]);
@@ -211,10 +255,10 @@ export function fuehre(
     if (hinten >= vorn) {
       const xs = [
         ...geschwister.flatMap((l) => (l.waagerecht ? [] : [l.bei])),
-        ...hindernisse.flatMap(([, k]) => [k.x - luft, k.x + k.breite + luft]),
+        ...hindernisse.flatMap(({ k }) => [k.x - luft, k.x + k.breite + luft]),
       ];
       for (let k = 0; k < 7; k++) xs.push(hinten - k * spur, vorn + k * spur);
-      for (const x of xs) if (x >= vorn && x <= hinten) knick(x);
+      for (const x of new Set(xs)) if (x >= vorn && x <= hinten) knick(x);
     } else if (b.x - a.x > 8) {
       knick((a.x + b.x) / 2);
     }
@@ -222,7 +266,7 @@ export function fuehre(
     if (preis >= KOSTEN.baustein) {
       const ys = [(a.y + b.y) / 2];
       for (const l of geschwister) if (l.waagerecht) ys.push(l.bei);
-      for (const [, k] of hindernisse) {
+      for (const { k } of hindernisse) {
         for (let n = 0; n < 4; n++) {
           ys.push(k.y - luft - n * spur, k.y + k.hoehe + luft + n * spur);
         }
@@ -240,15 +284,23 @@ export function fuehre(
         ];
         if (versuche(punkte)) bogen = v;
       };
+      const hoehen = new Set(ys);
       for (let runde = 0; runde < 2; runde++) {
-        for (const y of ys) umweg({ y });
+        const { x1, x2 } = bogen;
+        for (const y of hoehen) umweg({ y });
         for (let k = 0; k < 6; k++) umweg({ x1: vorn + k * spur });
         for (let k = 0; k < 6; k++) umweg({ x2: hinten - k * spur });
+        // Mit denselben Seiten käme in der nächsten Runde dasselbe heraus.
+        if (bogen.x1 === x1 && bogen.x2 === x2) break;
       }
     }
     const punkte = schlank(beste);
     wege.set(s.id, { d: pfad(punkte, radius), punkte });
-    for (const t of stuecke(punkte)) liegt.push({ ...t, netz: s.netz });
+    const gelegt = stuecke(punkte);
+    for (const t of gelegt) {
+      (t.waagerecht ? waagerechte : senkrechte).lege(t, s.netz);
+    }
+    stamm.set(s.netz, [...geschwister, ...gelegt]);
   }
   return wege;
 }

@@ -423,8 +423,11 @@ export function Schaltplan({
    * es noch keine gibt: beim ersten Bild und nach dem Drehen des Telefons.
    */
   const offeneSicht = useRef(gemerkt === null);
-  const zeige = (neu: Partial<Stand>) => {
+  const setzeStand = (neu: Partial<Stand>) => {
     stand.current = { ...stand.current, ...neu };
+  };
+  const zeige = (neu: Partial<Stand>) => {
+    setzeStand(neu);
     bild.current?.male();
   };
   /**
@@ -479,13 +482,18 @@ export function Schaltplan({
       ? verschoben
       : sicht;
   };
-  /** Schiebt die Sicht, aber nie so weit, dass nichts mehr zu sehen ist. */
+  /**
+   * Schiebt die Sicht, aber nie so weit, dass nichts mehr zu sehen ist. Malt
+   * nicht: Das tut `folge`, einmal je Bild.
+   */
   const schiebe = (sicht: Sicht) => {
     const kaesten = Object.entries(stand.current.lagen).map(([id, p]) => ({
       ...p,
       ...groesse(id),
     }));
-    zeige({ sicht: flaeche ? haltImBild(sicht, kaesten, flaeche) : sicht });
+    setzeStand({
+      sicht: flaeche ? haltImBild(sicht, kaesten, flaeche) : sicht,
+    });
   };
   const merkeSicht = () => {
     offeneSicht.current = false;
@@ -852,7 +860,7 @@ export function Schaltplan({
           (seite === "ein" ? ein : aus).length,
           flaeche?.hoehe ?? 0,
         );
-        zeige({
+        setzeStand({
           roll: {
             ...roll,
             [seite]: Math.max(0, Math.min(weg, roll[seite] - w.dy)),
@@ -915,8 +923,9 @@ export function Schaltplan({
         break;
     }
   };
-  // Ziehen rendert nicht je `pointermove`: Was der Finger hält, folgt ihm
-  // direkt im DOM, höchstens einmal je Bild.
+  // Kein Zug rendert je `pointermove`: Was der Finger hält oder schiebt, folgt
+  // ihm direkt im DOM, höchstens einmal je Bild. Zwei Finger melden sich je Bild
+  // mindestens zweimal, und Messen nach dem Malen erzwänge jedes Mal ein Layout.
   /** Wo der gezogene Baustein lag, als der Finger ihn griff (Welt). */
   const griffEcke = useRef<Punkt>(undefined);
   const folge = () => {
@@ -962,6 +971,9 @@ export function Schaltplan({
       folgeNeu.splice(platz, 0, pin);
       setSchwebeReihen({ ...reihen, [seite]: folgeNeu });
       signal({ type: "key" });
+    } else {
+      // Schieben, zoomen, rollen: Den Stand hat `wirke` schon gesetzt.
+      bild.current?.male();
     }
   };
   const folgeRef = useRef(folge);
@@ -1039,8 +1051,14 @@ export function Schaltplan({
         merkeSicht();
       }
     }
-    if (neu.art === "teil" || neu.art === "draht" || neu.art === "ordnen") {
-      plane();
+    switch (neu.art) {
+      case "teil":
+      case "draht":
+      case "ordnen":
+      case "schwenk":
+      case "zwei":
+      case "rollen":
+        plane();
     }
   };
 

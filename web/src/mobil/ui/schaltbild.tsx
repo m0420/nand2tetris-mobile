@@ -171,6 +171,10 @@ export function Schaltbild({
   const flaeche = useRef<HTMLDivElement>(null);
   const groesse = useRef<Flaeche>({ breite: 0, hoehe: 0 });
   const gemalt = useRef<{ plan: Ortsplan; wege: Map<string, Weg> }>(undefined);
+  /** Die letzten Wege und woraus sie entstanden. */
+  const gefuehrt = useRef<{ geometrie: string; wege: Map<string, Weg> }>(
+    undefined,
+  );
   /** Je `data-mal` die Elemente, die sich mit ihm bewegen. */
   const elemente = useRef(new Map<string, Element[]>());
 
@@ -202,7 +206,9 @@ export function Schaltbild({
     ) => {
       for (const e of elemente.current.get(schluessel) ?? []) {
         for (const [name, wert] of Object.entries(attribute)) {
-          e.setAttribute(name, String(wert));
+          // Nur anfassen, was sich ändert.
+          const neu = String(wert);
+          if (e.getAttribute(name) !== neu) e.setAttribute(name, neu);
         }
       }
     };
@@ -278,7 +284,21 @@ export function Schaltbild({
         });
       }
     }
-    const wege = fuehre(strecken, imWeg, sicht.zoom, gehoben);
+    // Führen ist das Teuerste hier. Die meisten Renders färben nur um: Solange
+    // alles liegt, wo es lag, gelten die alten Wege.
+    const geometrie = JSON.stringify([
+      strecken,
+      [...imWeg],
+      sicht.zoom,
+      gehoben,
+    ]);
+    if (gefuehrt.current?.geometrie !== geometrie) {
+      gefuehrt.current = {
+        geometrie,
+        wege: fuehre(strecken, imWeg, sicht.zoom, gehoben),
+      };
+    }
+    const { wege } = gefuehrt.current;
     for (const [leitungId, weg] of wege) {
       mal(`leitung:${leitungId}`, { d: weg.d });
       const ziel = weg.punkte[weg.punkte.length - 1];

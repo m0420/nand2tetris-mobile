@@ -122,11 +122,14 @@ function HdlWerkbank({
 
   const [datei, setDatei] = useState<"laedt" | "da" | "fehlt">("laedt");
   const [skript, setSkript] = useState("");
+  // Die Vergleichsdatei als Tabelle, solange kein Lauf eine hat. Sie zu lesen
+  // dauert länger als alles andere hier: nur, wenn sich die Datei ändert.
+  const [vergleich, setVergleich] = useState("");
+  const vorgabe = useMemo(() => bewerte(vergleich, vergleich), [vergleich]);
   // Zählt hoch, wenn eine Datei des Tests ersetzt wurde.
   const [skriptStand, setSkriptStand] = useState(0);
   // Die Dateien, die ein geladenes Testskript ersetzen würde.
   const [skriptFrage, setSkriptFrage] = useState<Skripte>();
-  const [vergleich, setVergleich] = useState("");
   // Übersetzen läuft nacheinander; der Wert sagt, ob es gelang.
   const uebersetzt = useRef(Promise.resolve(true));
   // Der Text ändert sich bei jedem Tastendruck, übersetzt wird erst nach Ruhe.
@@ -198,6 +201,16 @@ function HdlWerkbank({
     muster?.remove();
     return getaktet;
   }, [chip]);
+  const text = vorlage(chip);
+  // Die Spalten der Tabelle kommen aus der Vorlage, nicht aus dem Text: Der
+  // kann gerade kaputt sein.
+  const vorlageEingaenge = useMemo(
+    () =>
+      (text && anschluesse(text)?.[0])
+        ?.replace(/^IN |\[\d+\]/g, "")
+        .split(", "),
+    [text],
+  );
   const uhr = useClockface();
 
   const breiten = Object.fromEntries(
@@ -447,15 +460,9 @@ function HdlWerkbank({
   const bauteile =
     gebaut && !state.controls.usingBuiltin ? bauteileVon(gebaut) : [];
 
-  const text = vorlage(chip);
   const eingangsNamen = state.sim.inPins.map(({ pin }) => pin.name);
-  const tabelle = ergebnisVon(lauf) ?? bewerte(vergleich, vergleich);
-  // Die Spalten der Tabelle kommen aus der Vorlage, nicht aus dem Text: Der
-  // kann gerade kaputt sein.
-  const tabellenEingaenge =
-    (text && anschluesse(text)?.[0])
-      ?.replace(/^IN |\[\d+\]/g, "")
-      .split(", ") ?? eingangsNamen;
+  const tabelle = ergebnisVon(lauf) ?? vorgabe;
+  const tabellenEingaenge = vorlageEingaenge ?? eingangsNamen;
 
   const stelleZeile = (zeile: number) => {
     if (!tabelle) return;

@@ -5,7 +5,7 @@ import { isOk, Ok } from "@davidsouther/jiffies/result.ts";
 import { useLingui } from "@lingui/react/macro";
 import { CHIPS } from "@nand2tetris/projects/project_01/index.js";
 import { HDL } from "@nand2tetris/simulator/languages/hdl.js";
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { KAPITEL_MANIFESTE } from "../kapitel";
 import { Karte } from "../ui/karte";
 import { Leerzustand } from "../ui/leerzustand";
@@ -61,6 +61,14 @@ export function Auftrag({
   );
   const [schreibt] = useState(!gesehen);
   useEffect(() => setGesehen(true), [setGesehen]);
+  // Beides liest ein Parser; die Werkbank rendert bei jeder Eingabe.
+  const [tabelle, pins] = useMemo(() => {
+    const vergleich = DATEIEN[`${chip}.cmp`] ?? "";
+    return [
+      bewerte(vergleich, vergleich),
+      text === undefined ? undefined : anschluesse(text),
+    ];
+  }, [chip, text]);
 
   if (!text) {
     return (
@@ -74,11 +82,7 @@ export function Auftrag({
   const auftrag = KAPITEL_MANIFESTE.find((k) => k.nummer === kapitel)?.auftrag[
     chip
   ];
-  const tabelle = bewerte(
-    DATEIEN[`${chip}.cmp`] ?? "",
-    DATEIEN[`${chip}.cmp`] ?? "",
-  );
-  const [eingaenge, ausgaenge] = anschluesse(text) ?? ["", ""];
+  const [eingaenge, ausgaenge] = pins ?? ["", ""];
   const istEingang = (name: string) =>
     new RegExp(`\\b${name}\\b`).test(eingaenge);
   return (

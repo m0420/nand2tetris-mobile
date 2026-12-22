@@ -81,6 +81,7 @@ Screenshots und Bilder sehen Sessions und Prüfer selbst mit dem Read-Tool an, n
 | `d1-sprache.md` | Deutsch und Englisch nach Gerätesprache | A2, B1, B2 | Sonnet |
 | `c1-a11y-leistung.md` | VoiceOver, Textgröße, Kontrast, Bildrate, Akku | B1, B2 | Sonnet |
 | `c2-ipa.md` | Unsigniertes `.ipa` zum Selbstsignieren | alle | Haiku |
+| `t1-trainer.md` | Üben: Logik, Wahrheitstabellen (Kap. 1), Arithmetik (Kap. 2); in T1a/T1b/T1c | T1a –; T1b T1a (+ K3 für HDL-Modus); T1c T1b | Sonnet |
 
 Wellen, die parallel laufen können (getrennte Dateien):
 

@@ -1,6 +1,6 @@
 # U: Blätter, Seitentitel und billige Kleinigkeiten
 
-Stand 2026-12-22, geplant gegen `mobile/main` (`1167f4e` plus offene Änderungen). Status: **Entwurf, wartet auf Freigabe.**
+Stand 2026-12-22, geplant gegen `mobile/main` (`1167f4e` plus offene Änderungen). Status: **U1 bis U5 umgesetzt**, Sichtprüfung in [../mobil/uebergabe/u-gesamt-sicht.md](../mobil/uebergabe/u-gesamt-sicht.md).
 Entwurf zum Anfassen: [../design/prototyp/blatt.html](../design/prototyp/blatt.html).
 
 ## Auftrag des Nutzers

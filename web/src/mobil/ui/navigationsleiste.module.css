@@ -9,8 +9,9 @@
     content: "";
     position: absolute;
     top: 100%;
-    right: 0;
-    left: 0;
+    /* Quer bis an den Rand, wie die Linie der Tab-Leiste. */
+    right: calc(-1 * var(--rand-rechts, 0px));
+    left: calc(-1 * var(--rand-links, 0px));
     height: var(--strich-hair);
     background: var(--farbe-rule);
     opacity: 0;

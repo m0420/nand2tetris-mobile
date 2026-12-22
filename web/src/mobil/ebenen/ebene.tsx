@@ -95,8 +95,8 @@ export function Ebene({
 
   if (!offen || stelle === "weg" || !schicht) return null;
   return createPortal(
-    // biome-ignore lint/a11y/noStaticElementInteractions: der Tipp daneben; schließen lässt sich die Ebene auch mit ihrem Knopf
-    // biome-ignore lint/a11y/useKeyWithClickEvents: siehe oben
+    // `onClick` ist der Tipp daneben; schließen lässt sich die Ebene auch mit
+    // ihrem Knopf.
     <div
       className={styles.ebene}
       data-ebene={id}

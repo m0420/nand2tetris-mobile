@@ -110,7 +110,6 @@ export default function Katalog() {
           className={`${stile.buehne} ${id && RANDLOS.test(id) ? "" : stile.rand}`}
           data-buehne
           // Scrollt bei großer Schrift, wie ein Bildschirm.
-          // biome-ignore lint/a11y/noNoninteractiveTabindex: siehe oben
           tabIndex={0}
         >
           {id ? (

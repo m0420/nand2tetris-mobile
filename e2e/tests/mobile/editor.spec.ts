@@ -51,6 +51,15 @@ test("Not über die Tastaturzeile fertigschreiben", async ({ page }) => {
   await expect(page.getByRole("status")).toHaveText("All 2 rows match");
 });
 
+// CodeMirror draws a dotted frame around a focused editor; its top edge showed
+// as a line under the view switch. The cursor marks the focus.
+test("Editor mit Fokus hat keinen Rahmen", async ({ page }) => {
+  await openNot(page);
+  const editor = page.locator(".cm-editor");
+  await expect(editor).toHaveClass(/cm-focused/);
+  await expect(editor).toHaveCSS("outline-style", "none");
+});
+
 test("Teil + fügt leere Anschlüsse ein", async ({ page }) => {
   await openNot(page);
 

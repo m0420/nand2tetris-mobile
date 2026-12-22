@@ -6,8 +6,10 @@
   height: 100dvh;
   max-height: 100%;
   padding-top: env(safe-area-inset-top);
-  padding-right: env(safe-area-inset-right);
-  padding-left: env(safe-area-inset-left);
+  --rand-rechts: env(safe-area-inset-right);
+  --rand-links: env(safe-area-inset-left);
+  padding-right: var(--rand-rechts);
+  padding-left: var(--rand-links);
   background: var(--farbe-paper);
   color: var(--farbe-ink);
   font:

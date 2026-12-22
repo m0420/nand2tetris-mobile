@@ -55,6 +55,11 @@ $gutter: 36px;
     font-size: 16px;
   }
 
+  // CodeMirror frames a focused editor with dots; the cursor marks the focus.
+  .cm-editor.cm-focused {
+    outline: none;
+  }
+
   &.dynamic-height .cm-editor {
     height: auto;
   }

@@ -343,7 +343,6 @@ export function DauerBlatt({
                 )}
               </div>
               {/* Rollt mit den Pfeiltasten; ohne Zeiger nur mit Fokus. */}
-              {/* biome-ignore lint/a11y/noNoninteractiveTabindex: siehe oben */}
               <div ref={inhalt} className={styles.inhalt} tabIndex={0}>
                 {children}
               </div>

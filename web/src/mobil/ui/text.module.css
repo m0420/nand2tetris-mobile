@@ -4,11 +4,7 @@
   margin: 0;
   min-width: 0;
   overflow-wrap: anywhere;
-  hyphens: auto;
-}
-
-.ganz {
-  overflow-wrap: break-word;
+  /* Getrennt wird nur Lesetext und bei AX-Schrift. */
   hyphens: manual;
 }
 
@@ -69,4 +65,20 @@
     var(--schrift-group-zeile) var(--schrift-group-schrift);
   letter-spacing: var(--schrift-group-laufweite);
   text-transform: var(--schrift-group-schreibung);
+}
+
+.reading,
+:global(:root[data-schrift="ax"]) .text:not(.ganz) {
+  hyphens: auto;
+}
+
+/* Namen werden nie getrennt. */
+.text.ganz {
+  overflow-wrap: break-word;
+  hyphens: manual;
+}
+
+/* In Knöpfen wird auch bei AX nicht getrennt. */
+:global(:root[data-schrift="ax"] button) .text:not(.ganz) {
+  hyphens: manual;
 }

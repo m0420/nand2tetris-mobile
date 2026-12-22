@@ -2,6 +2,8 @@ import type { ReactNode } from "react";
 import { signal } from "../../shell/feedback";
 import fokus from "./fokus.module.css";
 import stile from "./karte.module.css";
+// biome-ignore lint/suspicious/noShadowRestrictedNames: framework.md 4.4 nennt den Baustein <Symbol>
+import { Symbol } from "./symbol";
 
 export type KartenArt =
   | "still"
@@ -35,7 +37,7 @@ export function Karte({
   children,
 }: {
   art?: KartenArt;
-  /** Ein × oben rechts, mit Namen für VoiceOver. */
+  /** Ein Kreuz oben rechts, mit Namen für VoiceOver. */
   schliessen?: { label: string; onDruck: () => void };
   children: ReactNode;
 }) {
@@ -55,7 +57,7 @@ export function Karte({
             schliessen.onDruck();
           }}
         >
-          <span aria-hidden="true">×</span>
+          <Symbol name="close" groesse="klein" />
         </button>
       )}
     </div>

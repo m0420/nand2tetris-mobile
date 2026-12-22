@@ -1,7 +1,6 @@
 // Das ⋯-Menü der Platine: was das ganze Kapitel betrifft.
 import { useLingui } from "@lingui/react/macro";
-import { Blatt } from "../ebenen/blatt";
-import { Liste, Zeile } from "../ui/liste";
+import { Menue } from "../ui/menue";
 
 export function PlatineMenue({
   kapitel,
@@ -23,16 +22,19 @@ export function PlatineMenue({
     tu();
   };
   return (
-    <Blatt
+    <Menue
       id={`platine/${kapitel}/menue`}
       offen={offen}
       titel={t`Chapter ${Number(kapitel)}`}
       onSchliessen={onSchliessen}
-    >
-      <Liste>
-        <Zeile titel={t`Test all chips`} onDruck={dann(onAlleTesten)} />
-        <Zeile titel={t`Share chapter`} onDruck={dann(onTeilen)} />
-      </Liste>
-    </Blatt>
+      eintraege={[
+        {
+          titel: t`Test all chips`,
+          symbol: "flask",
+          onDruck: dann(onAlleTesten),
+        },
+        { titel: t`Share chapter`, symbol: "share", onDruck: dann(onTeilen) },
+      ]}
+    />
   );
 }

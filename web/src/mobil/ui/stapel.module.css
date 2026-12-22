@@ -4,6 +4,12 @@
   min-width: 0;
 }
 
+/* Zwischen zwei Gruppen 24 pt (theme.md), gleich welchen Abstand der Stapel
+   sonst hat. Nur hier: `Abschnitt` setzt selbst keinen. */
+.stapel > :global([data-abschnitt]) + :global([data-abschnitt]) {
+  margin-top: calc(var(--abstand-6) - var(--stapel-abstand));
+}
+
 .reihe {
   display: flex;
   flex-direction: row;

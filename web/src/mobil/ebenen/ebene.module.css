@@ -173,7 +173,7 @@
   width: auto;
   max-width: 100%;
   overflow-wrap: anywhere;
-  hyphens: auto;
+  hyphens: manual;
   min-width: var(--groesse-target);
   min-height: var(--groesse-target);
   margin: 0;

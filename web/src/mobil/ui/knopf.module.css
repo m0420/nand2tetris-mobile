@@ -22,8 +22,9 @@
   font-weight: var(--schrift-group-gewicht);
   line-height: var(--schrift-body-zeile);
   text-align: center;
+  /* Ohne Trennung: Im Wort bricht nur, was allein nicht passt. */
   overflow-wrap: anywhere;
-  hyphens: auto;
+  hyphens: manual;
   touch-action: manipulation;
   user-select: none;
   -webkit-user-select: none;

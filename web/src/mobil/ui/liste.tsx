@@ -19,6 +19,8 @@ interface ZeileProps {
   onDruck?: () => void;
   /** Symbol links vor dem Titel. */
   symbol?: SymbolName;
+  /** Die ganze Zeile in Koralle: Sie löscht oder verwirft etwas. */
+  ton?: "warnung";
   /** Chevron rechts; zeigt an, dass die Zeile in eine Ansicht führt. */
   pfeil?: boolean;
 }
@@ -29,6 +31,7 @@ export function Zeile({
   ende,
   onDruck,
   symbol,
+  ton,
   pfeil = false,
 }: ZeileProps) {
   const inhalt = (
@@ -64,6 +67,7 @@ export function Zeile({
         <button
           type="button"
           className={`${stile.zeile} ${stile.knopf} ${fokus.ring}`}
+          data-ton={ton}
           onClick={onDruck}
         >
           {inhalt}

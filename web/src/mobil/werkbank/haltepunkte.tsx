@@ -6,9 +6,8 @@ import { useState } from "react";
 import { Blatt } from "../ebenen/blatt";
 import { Auswahl } from "../ui/auswahl";
 import { Knopf } from "../ui/knopf";
+import { EntfernKnopf } from "../ui/menue";
 import { Kopfzeile, Reihe, Stapel } from "../ui/stapel";
-// biome-ignore lint/suspicious/noShadowRestrictedNames: framework.md 4.4 nennt den Baustein <Symbol>
-import { Symbol } from "../ui/symbol";
 import { Text } from "../ui/text";
 import { type Format, Zahlenblock } from "../ui/zahlenblock";
 import { formatiere, lies } from "./zahlen";
@@ -124,10 +123,7 @@ export function HaltepunktListe({
         return (
           <Kopfzeile key={text}>
             <Text als="p">{text}</Text>
-            <Knopf
-              variante="zerstoerend"
-              nurSymbol
-              symbol={<Symbol name="trash" />}
+            <EntfernKnopf
               label={t`Remove breakpoint ${text}`}
               onDruck={() => onAendern(liste.filter((h) => h !== halt))}
             />

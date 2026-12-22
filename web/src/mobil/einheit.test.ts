@@ -140,6 +140,8 @@ const ZERSTOEREND_AUSNAHMEN: Record<string, string> = {
   "src/mobil/werkbank/schaltplan/schaltplan.tsx":
     "Werkzeugleiste des Schaltplans, wird dort umgestellt",
   "src/mobil/lektionen/lektion.tsx": "Antwortfarbe einer falschen Antwort",
+  "src/mobil/ich/dateien.tsx":
+    "Import ist ein Formular mit Ordnerwahl; rot, sobald es überschreibt",
   "src/mobil/ui/knopf.tsx": "der Knopf selbst",
 };
 const EIGENE_BAUSTEINE = /ui\/(menue|rueckfrage)\.tsx$/;

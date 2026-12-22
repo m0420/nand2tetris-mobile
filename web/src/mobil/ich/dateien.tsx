@@ -193,7 +193,7 @@ export function Dateien() {
               );
             })}
             <Knopf
-              variante="primaer"
+              variante={ueberschreibt ? "zerstoerend" : "primaer"}
               deaktiviert={!pfade.some(Boolean)}
               onDruck={() => schreibe(plan, ordner).catch(scheitert)}
             >

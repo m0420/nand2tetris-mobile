@@ -1,3 +1,14 @@
+# nand2tetris mobile
+
+Unofficial iOS app for [Nand to Tetris](https://www.nand2tetris.org), built on [nand2tetris/web-ide](https://github.com/nand2tetris/web-ide). The app lives in `web/src/mobil` and `web/ios`. Not affiliated with the upstream project or the course authors.
+
+## License
+
+- Original contributions made in this repository are dedicated to the public domain under [CC0 1.0](LICENSE-CC0).
+- Everything from the upstream web-ide, including upstream files modified here, stays under its [MIT license](LICENSE). Course material and third-party dependencies keep their own terms.
+
+---
+
 # Nand2Tetris Software Suite
 
 A Javascript reimplementation of the software suite described in www.nand2tetris.org and in "The Elements of Computing Systems" by Nisan and Schocken, MIT Press (2nd edition, 2021). The repo also includes the project files described in the website and in the book.
